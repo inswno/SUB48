@@ -1257,6 +1257,57 @@
       border-color: transparent;
       box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.28);
     }
+    .gsi-material-button {
+      -moz-user-select: none;
+      -webkit-user-select: none;
+      -ms-user-select: none;
+      -webkit-appearance: none;
+      background-color: #FFFFFF;
+      background-image: none;
+      border: 1px solid #747775;
+      border-radius: 9999px;
+      box-sizing: border-box;
+      color: #1F1F1F;
+      cursor: pointer;
+      font-family: 'Inter', 'Roboto', Arial, sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      height: 40px;
+      letter-spacing: 0.2px;
+      outline: none;
+      overflow: hidden;
+      padding: 0 16px;
+      position: relative;
+      text-align: center;
+      transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .gsi-material-button .gsi-material-button-content-wrapper {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 100%;
+    }
+    .gsi-material-button .gsi-material-button-icon {
+      height: 18px;
+      width: 18px;
+      min-width: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gsi-material-button:hover:not(:disabled) {
+      box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.25), 0 1px 3px 1px rgba(60, 64, 67, 0.12);
+      background-color: #F8FAFD;
+    }
+    .gsi-material-button:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
     .sch-team-toggle {
       display: inline-flex;
       align-items: center;
@@ -1720,66 +1771,80 @@
         <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[#17231D] whitespace-nowrap">SURABAYA48</span>
       </div>
 
-      <!-- Zone 2: Clean ALL-CAPS Menu Navigation -->
-      <nav aria-label="Menu Utama" class="nav-menu-shell p-1 rounded-2xl inline-flex flex-wrap items-center gap-0.5 sm:gap-1 shrink-0">
+      <!-- Zone 2: Clean ALL-CAPS Menu Navigation + GSheets Sync Action -->
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <nav aria-label="Menu Utama" class="nav-menu-shell p-1 rounded-2xl inline-flex flex-wrap items-center gap-0.5 sm:gap-1 shrink-0">
+          <button
+            type="button"
+            id="menu-btn-informasi"
+            onclick="switchMenu('informasi')"
+            class="nav-menu-btn is-active px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
+            aria-current="page"
+          >
+            INFORMASI
+          </button>
+          <button
+            type="button"
+            id="menu-btn-tracklist"
+            onclick="switchMenu('tracklist')"
+            class="nav-menu-btn px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            TRACKLIST
+          </button>
+          <button
+            type="button"
+            id="menu-btn-senbatsu"
+            onclick="switchMenu('senbatsu')"
+            class="nav-menu-btn px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            SENBATSU
+          </button>
+          <button
+            type="button"
+            id="menu-btn-teater"
+            onclick="switchMenu('teater')"
+            class="nav-menu-btn px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            TEATER
+          </button>
+          <button
+            type="button"
+            id="menu-btn-jadwal"
+            onclick="switchMenu('jadwal')"
+            class="nav-menu-btn px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            JADWAL
+          </button>
+          <button
+            type="button"
+            id="menu-btn-events"
+            onclick="switchMenu('events')"
+            class="nav-menu-btn px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            EVENTS
+          </button>
+          <button
+            type="button"
+            id="menu-btn-birthday"
+            onclick="switchMenu('birthday')"
+            class="nav-menu-btn nav-menu-btn-birthday px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            BIRTHDAY
+          </button>
+        </nav>
         <button
           type="button"
-          id="menu-btn-informasi"
-          onclick="switchMenu('informasi')"
-          class="nav-menu-btn is-active px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
-          aria-current="page"
+          id="header-gsheets-btn"
+          onclick="openSpreadsheetModal()"
+          class="btn-soft px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+          title="Sinkronisasi Google Sheets"
         >
-          INFORMASI
+          <svg id="header-gsheets-icon" class="w-3.5 h-3.5 text-[#51625A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8M12 13v4"/>
+          </svg>
+          <span>GSheets</span>
         </button>
-        <button
-          type="button"
-          id="menu-btn-tracklist"
-          onclick="switchMenu('tracklist')"
-          class="nav-menu-btn px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          TRACKLIST
-        </button>
-        <button
-          type="button"
-          id="menu-btn-senbatsu"
-          onclick="switchMenu('senbatsu')"
-          class="nav-menu-btn px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          SENBATSU
-        </button>
-        <button
-          type="button"
-          id="menu-btn-teater"
-          onclick="switchMenu('teater')"
-          class="nav-menu-btn px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          TEATER
-        </button>
-        <button
-          type="button"
-          id="menu-btn-jadwal"
-          onclick="switchMenu('jadwal')"
-          class="nav-menu-btn px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          JADWAL
-        </button>
-        <button
-          type="button"
-          id="menu-btn-events"
-          onclick="switchMenu('events')"
-          class="nav-menu-btn px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          EVENTS
-        </button>
-        <button
-          type="button"
-          id="menu-btn-birthday"
-          onclick="switchMenu('birthday')"
-          class="nav-menu-btn nav-menu-btn-birthday px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          BIRTHDAY
-        </button>
-      </nav>
+      </div>
     </header>
 
     <!-- Main Workspace -->
@@ -2247,6 +2312,29 @@
     // =========================================================================
     const STORAGE_KEY = "sub48_info_portal_v2";
     const SHEET_CONFIG_KEY = "sub48_gsheets_config_v2";
+    const FRESH_ZERO_FLAG_KEY = "sub48_fresh_zero_v1";
+    (function ensureFreshZeroStartOnce() {
+      try {
+        if (!localStorage.getItem(FRESH_ZERO_FLAG_KEY)) {
+          [
+            "sub48_info_portal_v2",
+            "sub48_tracklist_v1",
+            "sub48_theater_v1",
+            "sub48_theater_schedule_v1",
+            "sub48_theater_team_mgmt_v1",
+            "sub48_events_v1",
+            "sub48_mng_v1",
+            "sub48_birthday_events_v1",
+            "sub48_birthday_mng_v1",
+            "sub48_sousenkyo_v1",
+            "sub48_janken_v1",
+            "sub48_shuffle_draft_v1",
+            "sub48_shuffle_history_v1"
+          ].forEach(k => localStorage.removeItem(k));
+          localStorage.setItem(FRESH_ZERO_FLAG_KEY, "1");
+        }
+      } catch (e) {}
+    })();
     const DEFAULT_WEB_APP_URL = "";
 
     const TEAM_OPTIONS = ["Team S", "Team U", "Team B", "Trainee", "Graduated"];
@@ -2425,217 +2513,7 @@
     // DATA SIMULASI BERSIH (CONTOH STRUKTUR LENGKAP DENGAN HISTORI SHUFFLE)
     // =========================================================================
     function createInitialMembers() {
-      const rawMembers = [
-        {
-          id: "m_s1",
-          fullName: "Nadia Putri Larasati",
-          nickName: "Nadia",
-          gen: 1,
-          dob: "14/03/2003",
-          joinDate: "10/01/2021",
-          gradDate: "",
-          currentTeam: "Team S",
-          isSub48Captain: true,
-          isTeamCaptain: true,
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "10/01/2021", note: "Debut Generasi 1" },
-            { team: "Team U", date: "18/06/2022", note: "Promosi Tim Pertama" },
-            { team: "Team S", date: "20/03/2024", note: "Shuffle Team 2024" }
-          ]
-        },
-        {
-          id: "m_s2",
-          fullName: "Rania Cahya Maharani",
-          nickName: "Rania",
-          gen: 2,
-          dob: "22/07/2004",
-          joinDate: "15/02/2022",
-          gradDate: "",
-          currentTeam: "Team S",
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "15/02/2022", note: "Debut Generasi 2" },
-            { team: "Team B", date: "05/08/2023", note: "Promosi Team B" },
-            { team: "Team U", date: "12/05/2024", note: "Shuffle Team Mei 2024" },
-            { team: "Team S", date: "01/03/2025", note: "Shuffle Team 2025" }
-          ]
-        },
-        {
-          id: "m_s3",
-          fullName: "Dinda Aulia Kusuma",
-          nickName: "Dinda",
-          gen: 3,
-          dob: "09/11/2005",
-          joinDate: "04/03/2023",
-          gradDate: "",
-          currentTeam: "Team S",
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "04/03/2023", note: "Debut Generasi 3" },
-            { team: "Team S", date: "10/02/2025", note: "Promosi ke Team S" }
-          ]
-        },
-        {
-          id: "m_u1",
-          fullName: "Keisha Anindita Pratiwi",
-          nickName: "Keisha",
-          gen: 1,
-          dob: "19/05/2004",
-          joinDate: "10/01/2021",
-          gradDate: "",
-          currentTeam: "Team U",
-          isTeamCaptain: true,
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "10/01/2021", note: "Debut Generasi 1" },
-            { team: "Team S", date: "18/06/2022", note: "Formasi Awal Team S" },
-            { team: "Team U", date: "20/03/2024", note: "Shuffle Team 2024" }
-          ]
-        },
-        {
-          id: "m_u2",
-          fullName: "Salsa Kirana Wijaya",
-          nickName: "Salsa",
-          gen: 2,
-          dob: "28/08/2005",
-          joinDate: "15/02/2022",
-          gradDate: "",
-          currentTeam: "Team U",
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "15/02/2022", note: "Debut Generasi 2" },
-            { team: "Team U", date: "11/11/2023", note: "Promosi ke Team U" }
-          ]
-        },
-        {
-          id: "m_u3",
-          fullName: "Tania Febriani Utami",
-          nickName: "Tania",
-          gen: 4,
-          dob: "11/01/2006",
-          joinDate: "20/04/2024",
-          gradDate: "",
-          currentTeam: "Team U",
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "20/04/2024", note: "Debut Generasi 4" },
-            { team: "Team B", date: "15/01/2025", note: "Promosi Sementara" },
-            { team: "Team U", date: "02/02/2026", note: "Shuffle Team 2026" }
-          ]
-        },
-        {
-          id: "m_b1",
-          fullName: "Bintang Arum Maheswari",
-          nickName: "Bintang",
-          gen: 2,
-          dob: "16/04/2005",
-          joinDate: "15/02/2022",
-          gradDate: "",
-          currentTeam: "Team B",
-          isTeamCaptain: true,
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "15/02/2022", note: "Debut Generasi 2" },
-            { team: "Team S", date: "05/08/2023", note: "Promosi ke Team S" },
-            { team: "Team B", date: "01/03/2025", note: "Shuffle Team 2025" }
-          ]
-        },
-        {
-          id: "m_b2",
-          fullName: "Larasati Dewi Puspita",
-          nickName: "Laras",
-          gen: 3,
-          dob: "30/10/2006",
-          joinDate: "04/03/2023",
-          gradDate: "",
-          currentTeam: "Team B",
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "04/03/2023", note: "Debut Generasi 3" },
-            { team: "Team B", date: "20/09/2024", note: "Promosi ke Team B" }
-          ]
-        },
-        {
-          id: "m_b3",
-          fullName: "Alya Nirmala Santoso",
-          nickName: "Alya",
-          gen: 4,
-          dob: "25/12/2007",
-          joinDate: "20/04/2024",
-          gradDate: "",
-          currentTeam: "Team B",
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "20/04/2024", note: "Debut Generasi 4" },
-            { team: "Team B", date: "02/02/2026", note: "Promosi ke Team B" }
-          ]
-        },
-        {
-          id: "m_t1",
-          fullName: "Citra Melati Rahma",
-          nickName: "Citra",
-          gen: 5,
-          dob: "04/03/2008",
-          joinDate: "12/05/2025",
-          gradDate: "",
-          currentTeam: "Trainee",
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "12/05/2025", note: "Debut Generasi 5" }
-          ]
-        },
-        {
-          id: "m_t2",
-          fullName: "Vina Puspitasari Nugroho",
-          nickName: "Vina",
-          gen: 5,
-          dob: "18/08/2008",
-          joinDate: "12/05/2025",
-          gradDate: "",
-          currentTeam: "Trainee",
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "12/05/2025", note: "Debut Generasi 5" }
-          ]
-        },
-        {
-          id: "m_g1",
-          fullName: "Mutiara Azzahra Hidayat",
-          nickName: "Mutiara",
-          gen: 1,
-          dob: "02/05/2001",
-          joinDate: "10/01/2021",
-          gradDate: "28/09/2025",
-          exitType: "graduate",
-          currentTeam: "Graduated",
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "10/01/2021", note: "Debut Generasi 1" },
-            { team: "Team S", date: "18/06/2022", note: "Formasi Awal Team S" },
-            { team: "Team U", date: "20/03/2024", note: "Shuffle Team 2024" },
-            { team: "Graduated", date: "28/09/2025", note: "Graduation Concert" }
-          ]
-        },
-        {
-          id: "m_g2",
-          fullName: "Klara Senja Pramudita",
-          nickName: "Klara",
-          gen: 2,
-          dob: "15/12/2002",
-          joinDate: "15/02/2022",
-          gradDate: "14/06/2026",
-          exitType: "resign",
-          currentTeam: "Graduated",
-          photoUrl: "",
-          teamHistory: [
-            { team: "Trainee", date: "15/02/2022", note: "Debut Generasi 2" },
-            { team: "Team B", date: "05/08/2023", note: "Promosi ke Team B" },
-            { team: "Graduated", date: "14/06/2026", note: "Resign" }
-          ]
-        }
-      ];
-      return rawMembers.map(normalizeMemberRecord);
+      return [];
     }
 
     // =========================================================================
@@ -2644,102 +2522,7 @@
     const RELEASE_STORAGE_KEY = "sub48_tracklist_v1";
 
     function createInitialReleases() {
-      return [
-        {
-          id: "rel_1",
-          type: "Single",
-          code: "1st Single",
-          title: "Cahaya Dermaga",
-          releaseDate: "14/05/2025",
-          mainSong: {
-            title: "Cahaya Dermaga",
-            centerMemberId: "m_s1",
-            centerName: "Nadia Putri Larasati",
-            memberIds: ["m_s1", "m_s2", "m_s3", "m_u1", "m_u2", "m_b1", "m_b2", "m_b3"],
-            blockingEnabled: true,
-            blockingOrder: ["m_u2", "m_b1", "m_s2", "m_s1", "m_u1", "m_b2", "m_s3", "m_b3"],
-            participantsCount: 8
-          },
-          couplingSongs: [
-            {
-              id: "cs_1a",
-              title: "Bintang di Atas Jembatan",
-              centerMemberId: "m_u1",
-              centerName: "Keisha Anindita Pratiwi",
-              memberIds: ["m_u1", "m_u2", "m_u3", "m_s2", "m_b2"],
-              participantsCount: 5
-            },
-            {
-              id: "cs_1b",
-              title: "Langkah Pertama",
-              centerMemberId: "m_t1",
-              centerName: "Citra Melati Rahma",
-              memberIds: ["m_t1", "m_t2"],
-              participantsCount: 2
-            }
-          ]
-        },
-        {
-          id: "rel_2",
-          type: "Single",
-          code: "2nd Single",
-          title: "Angin Timur Pagi",
-          releaseDate: "22/11/2025",
-          mainSong: {
-            title: "Angin Timur Pagi",
-            centerMemberId: "m_u1",
-            centerName: "Keisha Anindita Pratiwi",
-            memberIds: ["m_u1", "m_s1", "m_s2", "m_s3", "m_u2", "m_u3", "m_b1", "m_b2", "m_b3"],
-            blockingEnabled: true,
-            blockingOrder: ["m_s2", "m_b2", "m_u2", "m_s1", "m_u1", "m_b1", "m_s3", "m_u3", "m_b3"],
-            participantsCount: 9
-          },
-          couplingSongs: [
-            {
-              id: "cs_2a",
-              title: "Kompas Biru",
-              centerMemberId: "m_b1",
-              centerName: "Bintang Arum Maheswari",
-              memberIds: ["m_b1", "m_b2", "m_b3", "m_s3"],
-              participantsCount: 4
-            }
-          ]
-        },
-        {
-          id: "rel_3",
-          type: "Album",
-          code: "1st Album",
-          title: "Gema Kota Pahlawan",
-          releaseDate: "18/06/2026",
-          mainSong: {
-            title: "Gema Kota Pahlawan",
-            centerMemberId: "m_b1",
-            centerName: "Bintang Arum Maheswari",
-            memberIds: ["m_b1", "m_s1", "m_s2", "m_s3", "m_u1", "m_u2", "m_u3", "m_b2", "m_b3", "m_t1", "m_t2"],
-            blockingEnabled: true,
-            blockingOrder: ["m_s2", "m_u2", "m_b2", "m_s1", "m_u1", "m_b1", "m_s3", "m_u3", "m_b3", "m_t1", "m_t2"],
-            participantsCount: 11
-          },
-          couplingSongs: [
-            {
-              id: "cs_3a",
-              title: "Pelabuhan Senja",
-              centerMemberId: "m_s2",
-              centerName: "Rania Cahya Maharani",
-              memberIds: ["m_s1", "m_s2", "m_s3"],
-              participantsCount: 3
-            },
-            {
-              id: "cs_3b",
-              title: "Senyum Kota Tua",
-              centerMemberId: "m_u2",
-              centerName: "Salsa Kirana Wijaya",
-              memberIds: ["m_u1", "m_u2", "m_u3"],
-              participantsCount: 3
-            }
-          ]
-        }
-      ].map(normalizeReleaseRecord);
+      return [];
     }
 
     function normalizeMemberIdList(list) {
@@ -2818,6 +2601,7 @@
     function saveReleases() {
       try {
         localStorage.setItem(RELEASE_STORAGE_KEY, JSON.stringify(releases));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("releases");
       } catch (e) {
         showToast("Gagal menyimpan data tracklist ke browser.", "error");
       }
@@ -3041,161 +2825,7 @@
     }
 
     function createInitialTheaterSetlists() {
-      const song = (id, code, title, isUnit, centerId, centerName, count, blocking = []) => ({
-        id, kind: "song", code, title, isUnit: Boolean(isUnit),
-        centerMemberId: centerId || "", centerName: centerName || "",
-        participantsCount: Number(count) || 0, blockingOrder: blocking
-      });
-      const div = (id, code) => ({ id, kind: "divider", code, title: code });
-
-      return [
-        {
-          id: "th_s1",
-          category: "Team S",
-          code: "S1",
-          title: "Aturan Anti Cinta",
-          premiereDate: "20/02/2016",
-          senshuurakuDate: "",
-          isInactive: false,
-          extraBackupCount: 0,
-          m01Blocking: buildSeedM01Blocking(
-            ["m_s1", "m_s2", "m_s3", "m_u1", "m_u2", "m_b1", "m_b2", "m_b3", "m_t1", "m_t2"],
-            ["m_s2", "m_s3", "m_s1", "m_b1", "m_u3", "m_u1", "m_t1", "m_t2"],
-            ["m_s3", "m_u1", "m_b2", "m_u2", "m_b3"]
-          ),
-          tracks: [
-            song("s1_m00", "M00", "Overture SUB48 ver.", false, "", "", 0, []),
-            song("s1_m01", "M01", "Cahaya Panjang", false, "m_s1", "Nadia", 16, ["m_s1", "m_s2", "m_s3", "m_u1", "m_u2", "m_b1", "m_b2", "m_b3", "m_t1", "m_t2"]),
-            song("s1_m02", "M02", "Di Tengah Hujan Badai Tiba-Tiba", false, "m_s1", "Nadia", 16, []),
-            song("s1_m03", "M03", "Gadis SMA Putri Tidur", false, "m_s2", "Rania", 16, []),
-            song("s1_m04", "M04", "Jatuh Cinta Setiap Bertemu Denganmu", false, "m_s1", "Nadia", 16, []),
-            div("s1_mc1", "MC"),
-            song("s1_m05", "M05", "Malaikat Hitam", true, "m_s1", "Nadia", 3, ["m_s1", "m_s2", "m_s3"]),
-            song("s1_m06", "M06", "Virus Tipe Hati", true, "m_s2", "Rania", 3, ["m_s2", "m_s1", "m_s3"]),
-            song("s1_m07", "M07", "Aturan Anti Cinta", true, "m_s3", "Dinda", 3, ["m_s3", "m_s2", "m_s1"]),
-            song("s1_m08", "M08", "Tsundere!", true, "m_s2", "Rania", 3, []),
-            song("s1_m09", "M09", "Mawar Natal Musim Panas", true, "m_s1", "Nadia", 4, []),
-            div("s1_mc2", "MC"),
-            song("s1_m10", "M10", "Switch", false, "m_s1", "Nadia", 16, []),
-            song("s1_m11", "M11", "109 (Maryuku)", false, "m_s2", "Rania", 16, []),
-            song("s1_m12", "M12", "Jejak Awan Pesawat", false, "m_s1", "Nadia", 16, []),
-            div("s1_mc3", "MC"),
-            song("s1_m13", "M13", "Sneaker Waktu Itu", false, "m_s1", "Nadia", 16, []),
-            div("s1_enc", "ENC"),
-            song("s1_m14", "M14", "SUB Datang!", false, "m_s1", "Nadia", 16, []),
-            song("s1_m15", "M15", "Nafas Dalam Air Mata", false, "m_s1", "Nadia", 16, [])
-          ]
-        },
-        {
-          id: "th_sub1",
-          category: "SUB48",
-          code: "SUB1",
-          title: "Fajar Surabaya",
-          premiereDate: "10/08/2026",
-          senshuurakuDate: "",
-          isInactive: false,
-          extraBackupCount: 0,
-          m01Blocking: buildSeedM01Blocking(
-            ["m_s1", "m_u1", "m_b1", "m_s2", "m_u2", "m_b2", "m_s3", "m_u3", "m_b3"],
-            ["m_u1", "m_b1", "m_s2", "m_t1", "m_t2"],
-            ["m_b1", "m_s3", "m_u3"]
-          ),
-          tracks: [
-            song("sub1_m00", "M00", "Overture SUB48 ver.", false, "", "", 0, []),
-            song("sub1_m01", "M01", "Lampu Tunjungan", false, "m_s1", "Nadia", 16, ["m_s1", "m_u1", "m_b1", "m_s2", "m_u2", "m_b2", "m_s3", "m_u3", "m_b3"]),
-            song("sub1_m02", "M02", "Langkah Pertama", false, "m_u1", "Keisha", 16, []),
-            song("sub1_m03", "M03", "Angin Selatan", false, "m_b1", "Bintang", 16, []),
-            song("sub1_m04", "M04", "Catatan Malam Minggu", false, "m_s1", "Nadia", 16, []),
-            div("sub1_mc1", "MC"),
-            song("sub1_m05", "M05", "Mahkota Giok", true, "m_s1", "Nadia", 3, ["m_s1", "m_u1", "m_b1"]),
-            song("sub1_m06", "M06", "Surat Merah Muda", true, "m_u1", "Keisha", 3, ["m_u1", "m_u2", "m_t1"]),
-            song("sub1_m07", "M07", "Cahaya Bintang Timur", true, "m_b1", "Bintang", 4, ["m_b1", "m_b2", "m_b3", "m_s3"]),
-            div("sub1_mc2", "MC"),
-            song("sub1_m08", "M08", "Simfoni Kota", false, "m_s1", "Nadia", 16, []),
-            song("sub1_m09", "M09", "Pelabuhan Harapan", false, "m_b1", "Bintang", 16, []),
-            song("sub1_m10", "M10", "Harmoni Tiga Warna", false, "m_u1", "Keisha", 16, []),
-            div("sub1_enc", "ENC"),
-            song("sub1_m11", "M11", "SUB48 Selamanya", false, "m_s1", "Nadia", 16, [])
-          ]
-        },
-        {
-          id: "th_u1",
-          category: "Team U",
-          code: "U1",
-          title: "Pita Pelangi",
-          premiereDate: "15/05/2026",
-          senshuurakuDate: "",
-          isInactive: false,
-          extraBackupCount: 0,
-          m01Blocking: buildSeedM01Blocking(
-            ["m_u1", "m_u2", "m_u3", "m_t1", "m_t2"],
-            ["m_u2", "m_u3", "m_t1"],
-            ["m_u3", "m_t2"]
-          ),
-          tracks: [
-            song("u1_m00", "M00", "Overture SUB48 ver.", false, "", "", 0, []),
-            song("u1_m01", "M01", "Senyum Sakura", false, "m_u1", "Keisha", 16, ["m_u1", "m_u2", "m_u3", "m_t1", "m_t2"]),
-            song("u1_m02", "M02", "Balon Udara", false, "m_u2", "Salsa", 16, []),
-            song("u1_m03", "M03", "Kopi Susu Sore", false, "m_u1", "Keisha", 16, []),
-            song("u1_m04", "M04", "Janji Di Taman", false, "m_u3", "Tania", 16, []),
-            div("u1_mc1", "MC"),
-            song("u1_m05", "M05", "Permen Kapas", true, "m_u1", "Keisha", 3, ["m_u1", "m_u2", "m_u3"]),
-            song("u1_m06", "M06", "Ribbon Melody", true, "m_u2", "Salsa", 3, []),
-            div("u1_enc", "ENC"),
-            song("u1_m07", "M07", "Terima Kasih U!", false, "m_u1", "Keisha", 16, [])
-          ]
-        },
-        {
-          id: "th_b1",
-          category: "Team B",
-          code: "B1",
-          title: "Arus Malam",
-          premiereDate: "02/06/2026",
-          senshuurakuDate: "",
-          isInactive: false,
-          extraBackupCount: 0,
-          m01Blocking: buildSeedM01Blocking(
-            ["m_b1", "m_b2", "m_b3", "m_t1", "m_t2"],
-            ["m_b2", "m_b3", "m_t2"],
-            ["m_b3", "m_t1"]
-          ),
-          tracks: [
-            song("b1_m00", "M00", "Overture SUB48 ver.", false, "", "", 0, []),
-            song("b1_m01", "M01", "Detak Biru", false, "m_b1", "Bintang", 16, ["m_b1", "m_b2", "m_b3", "m_t1", "m_t2"]),
-            song("b1_m02", "M02", "Kilat Panggung", false, "m_b1", "Bintang", 16, []),
-            song("b1_m03", "M03", "Rhythm Breaker", false, "m_b2", "Laras", 16, []),
-            div("b1_mc1", "MC"),
-            song("b1_m04", "M04", "Midnight Pulse", true, "m_b1", "Bintang", 3, ["m_b1", "m_b2", "m_b3"]),
-            song("b1_m05", "M05", "Stage On Fire", true, "m_b3", "Alya", 4, []),
-            div("b1_enc", "ENC"),
-            song("b1_m06", "M06", "We Are Team B", false, "m_b1", "Bintang", 16, [])
-          ]
-        },
-        {
-          id: "th_t1",
-          category: "Trainee",
-          code: "T1",
-          title: "Langkah Awal",
-          premiereDate: "12/09/2026",
-          senshuurakuDate: "",
-          isInactive: false,
-          extraBackupCount: 0,
-          m01Blocking: buildSeedM01Blocking(
-            ["m_t1", "m_t2"],
-            ["m_t2", "m_t1"],
-            []
-          ),
-          tracks: [
-            song("t1_m00", "M00", "Overture SUB48 ver.", false, "", "", 0, []),
-            song("t1_m01", "M01", "Bintang Kecil", false, "m_t1", "Citra", 12, ["m_t1", "m_t2"]),
-            song("t1_m02", "M02", "Latihan Pagi", false, "m_t2", "Vina", 12, []),
-            div("t1_mc1", "MC"),
-            song("t1_m03", "M03", "Impian Berdua", true, "m_t1", "Citra", 2, ["m_t1", "m_t2"]),
-            div("t1_enc", "ENC"),
-            song("t1_m04", "M04", "Menuju Panggung Utama", false, "m_t1", "Citra", 12, [])
-          ]
-        }
-      ];
+      return [];
     }
 
     function normalizeTheaterTrack(tr, idx) {
@@ -3270,6 +2900,7 @@
     function saveTheaterSetlists() {
       try {
         localStorage.setItem(THEATER_STORAGE_KEY, JSON.stringify(theaterSetlists));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("theater");
       } catch (e) {
         showToast("Gagal menyimpan data teater ke browser.", "error");
       }
@@ -3492,18 +3123,37 @@
     function saveMembers() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("members");
       } catch (e) {
         showToast("Gagal menyimpan ke penyimpanan lokal browser.", "error");
       }
     }
 
     function loadSheetConfig() {
+      const defaults = {
+        url: DEFAULT_WEB_APP_URL,
+        autoSync: false,
+        intervalSec: 60,
+        lastSyncedAt: "",
+        lastStatus: "",
+        spreadsheetId: "",
+        spreadsheetTitle: "",
+        lastApiSyncAt: "",
+        lastApiAction: "",
+        gasUrl: "",
+        gasAutoSync: true,
+        gasPollSec: 10,
+        gasRevision: 0,
+        gasLastSyncAt: "",
+        gasLastAction: "",
+        gasSheetName: ""
+      };
       try {
         const raw = localStorage.getItem(SHEET_CONFIG_KEY);
-        if (!raw) return { url: DEFAULT_WEB_APP_URL, autoSync: false, intervalSec: 60, lastSyncedAt: "", lastStatus: "" };
-        return Object.assign({ url: "", autoSync: false, intervalSec: 60, lastSyncedAt: "", lastStatus: "" }, JSON.parse(raw));
+        if (!raw) return defaults;
+        return Object.assign({}, defaults, JSON.parse(raw));
       } catch (e) {
-        return { url: "", autoSync: false, intervalSec: 60, lastSyncedAt: "", lastStatus: "" };
+        return defaults;
       }
     }
 
@@ -4365,8 +4015,60 @@
     }
 
     function renderSheetStatusBar() {
+      const headerIcon = document.getElementById("header-gsheets-icon");
+      if (headerIcon) {
+        const isLinked = Boolean(sheetConfig.gasUrl || sheetConfig.spreadsheetId || sheetConfig.url);
+        headerIcon.classList.toggle("text-[#00A86B]", isLinked);
+        headerIcon.classList.toggle("text-[#51625A]", !isLinked);
+      }
       const bar = document.getElementById("gsheets-status-bar");
       if (!bar) return;
+      if (uiState.infoSubMenu === "shuffle") {
+        bar.classList.add("hidden");
+        bar.classList.remove("flex");
+        return;
+      }
+      if (sheetConfig.gasUrl) {
+        bar.classList.remove("hidden");
+        bar.classList.add("flex");
+        const titleLabel = sheetConfig.gasSheetName || "GSheets Multi-Browser";
+        const revLabel = sheetConfig.gasRevision ? `Rev ${sheetConfig.gasRevision}` : "Siap sync";
+        const timeLabel = sheetConfig.gasLastSyncAt ? `${sheetConfig.gasLastAction || "Sync"} ${sheetConfig.gasLastSyncAt}` : "Menunggu sinkronisasi";
+        bar.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span class="font-semibold text-[#2E8B57] truncate max-w-[260px]">${escapeHtml(titleLabel)}</span>
+            <span class="text-[#889B92]" aria-hidden="true">·</span>
+            <span class="text-[#51625A] tabular-nums">${escapeHtml(revLabel)}</span>
+            <span class="text-[#889B92]" aria-hidden="true">·</span>
+            <span class="text-[#51625A] tabular-nums">${escapeHtml(timeLabel)}</span>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <button type="button" onclick="pushToGasWebApp({ silent: false, force: false })" class="font-semibold text-[#2E8B57] hover:underline cursor-pointer">Kirim</button>
+            <button type="button" onclick="pullFromGasWebApp({ silent: false, onlyIfNewer: false })" class="font-semibold text-[#17231D] hover:underline cursor-pointer">Tarik</button>
+            <button type="button" onclick="openSpreadsheetModal()" class="font-semibold text-[#51625A] hover:text-[#17231D] hover:underline cursor-pointer">Atur</button>
+          </div>
+        `;
+        return;
+      }
+      if (sheetConfig.spreadsheetId) {
+        bar.classList.remove("hidden");
+        bar.classList.add("flex");
+        const titleLabel = sheetConfig.spreadsheetTitle || "Spreadsheet Terhubung";
+        const timeLabel = sheetConfig.lastApiSyncAt ? `${sheetConfig.lastApiAction || "Sync"} ${sheetConfig.lastApiSyncAt}` : "Belum disinkronkan";
+        bar.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span class="font-semibold text-[#2E8B57] truncate max-w-[260px]">${escapeHtml(titleLabel)}</span>
+            <span class="text-[#889B92]" aria-hidden="true">·</span>
+            <span class="text-[#51625A] tabular-nums">${escapeHtml(timeLabel)}</span>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <button type="button" onclick="confirmPushToGSheets()" class="font-semibold text-[#2E8B57] hover:underline cursor-pointer">Kirim</button>
+            <button type="button" onclick="confirmPullFromGSheets()" class="font-semibold text-[#17231D] hover:underline cursor-pointer">Tarik</button>
+            <button type="button" onclick="openSpreadsheetModal()" class="font-semibold text-[#51625A] hover:text-[#17231D] hover:underline cursor-pointer">Atur</button>
+          </div>
+        `;
+        return;
+      }
       if (!sheetConfig.url) {
         bar.classList.add("hidden");
         bar.classList.remove("flex");
@@ -4377,7 +4079,7 @@
       const timeLabel = sheetConfig.lastSyncedAt ? `Terakhir sync ${sheetConfig.lastSyncedAt}` : "Belum disinkronkan";
       bar.innerHTML = `
         <div class="flex flex-wrap items-center gap-2">
-          <span class="font-semibold text-[#2E8B57]">Google Sheets Terhubung</span>
+          <span class="font-semibold text-[#2E8B57]">Google Sheets CSV Terhubung</span>
           <span class="text-[#889B92]" aria-hidden="true">·</span>
           <span class="text-[#51625A]">${sheetConfig.autoSync ? `Auto-sync aktif (tiap ${sheetConfig.intervalSec} dtk)` : "Sync manual"}</span>
           <span class="text-[#889B92]" aria-hidden="true">·</span>
@@ -4754,6 +4456,7 @@
     function saveShuffleHistory() {
       try {
         localStorage.setItem(SHUFFLE_HISTORY_STORAGE_KEY, JSON.stringify(shuffleHistory));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("shuffle_history");
       } catch (e) {
         console.warn("Gagal menyimpan riwayat shuffle:", e);
       }
@@ -4823,6 +4526,7 @@
       try {
         shuffleDraft.updatedAt = new Date().toISOString();
         localStorage.setItem(SHUFFLE_DRAFT_STORAGE_KEY, JSON.stringify(shuffleDraft));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("shuffle_draft");
       } catch (e) {
         console.warn("Gagal menyimpan draf shuffle:", e);
       }
@@ -5625,6 +5329,7 @@
       }
       uiState.pendingImportRows = null;
       uiState.theaterBlockTarget = null;
+      currentSpreadsheetModalOpen = false;
     }
 
     document.getElementById("modal-backdrop").addEventListener("click", (e) => {
@@ -7029,14 +6734,14 @@
 
     function confirmResetDemoData() {
       openModal(
-        "Reset Data Simulasi",
-        "Kembalikan seluruh data member & tracklist ke contoh bawaan?",
+        "Reset Seluruh Data ke 0",
+        "Kosongkan semua data yang tersimpan di browser ini?",
         `
           <div class="space-y-5 text-sm text-[#51625A]">
-            <p>Tindakan ini akan mengganti data member dan tracklist yang tersimpan di browser dengan data contoh awal SURABAYA48.</p>
+            <p>Tindakan ini akan menghapus seluruh data member, tracklist, teater, jadwal, events, birthday, sousenkyo, janken, dan riwayat shuffle team agar mulai kembali dari 0. Koneksi Google Sheets tetap dipertahankan.</p>
             <div class="flex justify-end gap-2.5 pt-2">
               <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl font-semibold cursor-pointer">Batal</button>
-              <button type="button" onclick="doResetDemoData()" class="px-4 py-2 rounded-xl font-semibold text-white bg-[#F33A6A] hover:opacity-95 cursor-pointer">Ya, Reset Data</button>
+              <button type="button" onclick="doResetDemoData()" class="px-4 py-2 rounded-xl font-semibold text-white bg-[#F33A6A] hover:opacity-95 cursor-pointer">Ya, Kosongkan Semua</button>
             </div>
           </div>
         `
@@ -7044,97 +6749,1437 @@
     }
 
     function doResetDemoData() {
-      members = createInitialMembers();
-      releases = createInitialReleases();
-      theaterSetlists = createInitialTheaterSetlists();
+      members = [];
+      releases = [];
+      theaterSetlists = [];
+      if (typeof theaterSchedules !== "undefined") theaterSchedules = [];
+      if (typeof theaterTeamMgmt !== "undefined") theaterTeamMgmt = { presets: [], restMemberIds: [] };
+      if (typeof eventsList !== "undefined") eventsList = [];
+      if (typeof mngEvents !== "undefined") mngEvents = [];
+      if (typeof birthdayEventsList !== "undefined") birthdayEventsList = [];
+      if (typeof birthdayMngEvents !== "undefined") birthdayMngEvents = [];
+      if (typeof sousenkyoList !== "undefined") sousenkyoList = [];
+      if (typeof jankenList !== "undefined") jankenList = [];
+      if (typeof shuffleHistory !== "undefined") shuffleHistory = [];
+      if (typeof shuffleDraft !== "undefined") shuffleDraft = { assignments: {}, captains: {}, updatedAt: new Date().toISOString() };
+
+      uiState.sskSelectedId = "";
+      uiState.jankenSelectedId = "";
+      uiState.theaterBlockingSetlistId = "";
+
+      saveMembers();
       saveReleases();
       saveTheaterSetlists();
-      syncCenterHistoryToMembers();
-      saveMembers();
+      if (typeof saveTheaterSchedules === "function") saveTheaterSchedules();
+      if (typeof saveTheaterTeamMgmt === "function") saveTheaterTeamMgmt();
+      if (typeof saveEventsData === "function") saveEventsData();
+      if (typeof saveMngData === "function") saveMngData();
+      if (typeof saveBirthdayEventsData === "function") saveBirthdayEventsData();
+      if (typeof saveBirthdayMngData === "function") saveBirthdayMngData();
+      if (typeof saveSousenkyoData === "function") saveSousenkyoData();
+      if (typeof saveJankenData === "function") saveJankenData();
+      if (typeof saveShuffleHistory === "function") saveShuffleHistory();
+      if (typeof saveShuffleDraft === "function") saveShuffleDraft();
+
       closeModal();
+      rerenderAllPortalViews();
+      showToast("Seluruh data berhasil dikosongkan ke 0.", "info");
+    }
+
+    // =========================================================================
+    // SPREADSHEET UPLOAD (.xlsx, .xls, .csv) & SINKRONISASI GOOGLE SHEETS API
+    // =========================================================================
+
+    // =========================================================================
+    // MULTI-BROWSER REAL-TIME SYNC (CROSS-TAB + GOOGLE APPS SCRIPT WEB APP)
+    // =========================================================================
+    const APPS_SCRIPT_CODE_TEMPLATE = "/**\n * SURABAYA48 — Google Apps Script Web App Backend (Multi-Browser Sync)\n * ===================================================================\n * Cara Pasang (1x saja, gratis):\n * 1. Buka Google Sheets baru (https://sheets.new), beri nama mis: \"SURABAYA48 Database\".\n * 2. Klik menu: Ekstensi (Extensions) → Apps Script.\n * 3. Hapus seluruh kode bawaan, lalu tempel (paste) seluruh isi file Code.gs ini.\n * 4. Klik Simpan (Ctrl+S).\n * 5. Klik Terapkan (Deploy) → Deployment baru (New deployment).\n * 6. Pilih Jenis: Aplikasi Web (Web app).\n *    - Jalankan sebagai (Execute as): Saya (Me)\n *    - Siapa yang memiliki akses (Who has access): Siapa saja (Anyone)\n * 7. Klik Terapkan (Deploy) → izinkan akses akun Google Anda.\n * 8. Salin URL Web App yang berakhiran \"/exec\".\n * 9. Tempel URL tersebut di aplikasi SURABAYA48 → GSheets → tab \"Apps Script\".\n *\n * Fitur:\n * - Aman dipakai bersamaan di banyak browser/HP (LockService anti-bentrok).\n * - Deteksi revisi otomatis (optimistic concurrency) agar data tidak saling menimpa.\n * - Menyimpan 13 tab rapi untuk dibaca + tab \"_Backup\" (chunk 40.000 karakter) & \"_Meta\".\n */\n\nvar BACKUP_CHUNK_SIZE = 40000;\nvar SYNC_TABS = [\n  \"Ringkasan\",\n  \"Members\",\n  \"Tracklist\",\n  \"Teater\",\n  \"Jadwal\",\n  \"Events\",\n  \"MnG\",\n  \"Birthday\",\n  \"Birthday_MnG\",\n  \"Sousenkyo\",\n  \"Janken\",\n  \"Shuffle_History\",\n  \"Team_Mgmt\",\n  \"_Backup\",\n  \"_Meta\"\n];\n\nfunction jsonResponse(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction getOrCreateSheet(ss, name) {\n  var sheet = ss.getSheetByName(name);\n  if (!sheet) {\n    sheet = ss.insertSheet(name);\n  }\n  return sheet;\n}\n\nfunction ensureAllSheets(ss) {\n  for (var i = 0; i < SYNC_TABS.length; i++) {\n    getOrCreateSheet(ss, SYNC_TABS[i]);\n  }\n}\n\nfunction readMeta(ss) {\n  var sheet = getOrCreateSheet(ss, \"_Meta\");\n  var lastRow = sheet.getLastRow();\n  if (lastRow < 2) {\n    return { revision: 0, updatedAt: \"\", clientId: \"\", lastSummary: \"\" };\n  }\n  var values = sheet.getRange(1, 1, lastRow, 2).getValues();\n  var meta = { revision: 0, updatedAt: \"\", clientId: \"\", lastSummary: \"\" };\n  for (var i = 1; i < values.length; i++) {\n    var k = String(values[i][0] || \"\").trim();\n    var v = values[i][1];\n    if (k === \"revision\") meta.revision = Number(v) || 0;\n    else if (k === \"updatedAt\") meta.updatedAt = String(v || \"\");\n    else if (k === \"clientId\") meta.clientId = String(v || \"\");\n    else if (k === \"lastSummary\") meta.lastSummary = String(v || \"\");\n  }\n  return meta;\n}\n\nfunction writeMeta(ss, meta) {\n  var sheet = getOrCreateSheet(ss, \"_Meta\");\n  sheet.clearContents();\n  sheet.getRange(1, 1, 5, 2).setValues([\n    [\"Key\", \"Value\"],\n    [\"revision\", Number(meta.revision) || 0],\n    [\"updatedAt\", String(meta.updatedAt || new Date().toISOString())],\n    [\"clientId\", String(meta.clientId || \"\")],\n    [\"lastSummary\", String(meta.lastSummary || \"\")]\n  ]);\n}\n\nfunction readBackupSnapshot(ss) {\n  var sheet = getOrCreateSheet(ss, \"_Backup\");\n  var lastRow = sheet.getLastRow();\n  if (lastRow < 2) return null;\n  var values = sheet.getRange(2, 1, lastRow - 1, 4).getValues();\n  var buckets = {};\n  for (var i = 0; i < values.length; i++) {\n    var key = String(values[i][0] || \"\").trim();\n    var idx = Number(values[i][1]) || 0;\n    var chunk = String(values[i][3] === undefined || values[i][3] === null ? \"\" : values[i][3]);\n    if (!key) continue;\n    if (!buckets[key]) buckets[key] = [];\n    buckets[key][idx] = chunk;\n  }\n  var snapshot = {};\n  var keys = Object.keys(buckets);\n  if (!keys.length) return null;\n  for (var k = 0; k < keys.length; k++) {\n    var name = keys[k];\n    var joined = buckets[name].join(\"\");\n    try {\n      snapshot[name] = JSON.parse(joined);\n    } catch (e) {\n      snapshot[name] = null;\n    }\n  }\n  return snapshot;\n}\n\nfunction safeCell(val) {\n  if (val === null || val === undefined) return \"\";\n  var s = String(val);\n  return s.length > 49000 ? s.slice(0, 49000) : s;\n}\n\nfunction writeRowsToSheet(ss, name, rows) {\n  var sheet = getOrCreateSheet(ss, name);\n  sheet.clearContents();\n  if (!rows || !rows.length) return;\n  var cols = rows[0].length;\n  sheet.getRange(1, 1, rows.length, cols).setValues(rows);\n}\n\nfunction writeSnapshotTabs(ss, snapshot, revision, updatedAt) {\n  var snap = snapshot || {};\n  var members = Array.isArray(snap.members) ? snap.members : [];\n  var releases = Array.isArray(snap.releases) ? snap.releases : [];\n  var setlists = Array.isArray(snap.theaterSetlists) ? snap.theaterSetlists : [];\n  var schedules = Array.isArray(snap.theaterSchedules) ? snap.theaterSchedules : [];\n  var events = Array.isArray(snap.eventsList) ? snap.eventsList : [];\n  var mng = Array.isArray(snap.mngEvents) ? snap.mngEvents : [];\n  var bEvents = Array.isArray(snap.birthdayEventsList) ? snap.birthdayEventsList : [];\n  var bMng = Array.isArray(snap.birthdayMngEvents) ? snap.birthdayMngEvents : [];\n  var ssk = Array.isArray(snap.sousenkyoList) ? snap.sousenkyoList : [];\n  var janken = Array.isArray(snap.jankenList) ? snap.jankenList : [];\n  var shuffleHist = Array.isArray(snap.shuffleHistory) ? snap.shuffleHistory : [];\n  var teamMgmt = (snap.theaterTeamMgmt && typeof snap.theaterTeamMgmt === \"object\") ? snap.theaterTeamMgmt : {};\n\n  var activeCount = 0;\n  for (var i = 0; i < members.length; i++) {\n    var m = members[i] || {};\n    var isGrad = Boolean(m.exitType) || Boolean(m.gradDate) || String(m.currentTeam || \"\") === \"Graduated\";\n    if (!isGrad) activeCount++;\n  }\n\n  // Ringkasan\n  writeRowsToSheet(ss, \"Ringkasan\", [\n    [\"Portal\", \"SURABAYA48 Database Portal\"],\n    [\"Revisi\", revision],\n    [\"Terakhir Diperbarui (ISO)\", updatedAt],\n    [\"\", \"\"],\n    [\"Kategori\", \"Jumlah Data\"],\n    [\"Total Member\", members.length],\n    [\"Member Aktif\", activeCount],\n    [\"Graduate / Resign\", members.length - activeCount],\n    [\"Tracklist (Single/Album)\", releases.length],\n    [\"Setlist Teater\", setlists.length],\n    [\"Jadwal Teater\", schedules.length],\n    [\"Events / Konser\", events.length],\n    [\"Meet & Greet\", mng.length],\n    [\"Birthday Concert\", bEvents.length],\n    [\"Birthday Meet & Greet\", bMng.length],\n    [\"Sousenkyo\", ssk.length],\n    [\"Janken\", janken.length],\n    [\"Arsip Shuffle Team\", shuffleHist.length]\n  ]);\n\n  // Members\n  var memberRows = [[\"ID\", \"Nama Lengkap\", \"Panggilan\", \"Generasi\", \"Team Saat Ini\", \"Tanggal Lahir\", \"Tanggal Join\", \"Tanggal Graduate\", \"Tipe Keluar\", \"Kapten SUB48\", \"Kapten Team\", \"Center\", \"Histori Team\"]];\n  for (var mi = 0; mi < members.length; mi++) {\n    var mm = members[mi] || {};\n    var histText = \"\";\n    if (Array.isArray(mm.teamHistory)) {\n      var parts = [];\n      for (var hi = 0; hi < mm.teamHistory.length; hi++) {\n        var h = mm.teamHistory[hi] || {};\n        parts.push((h.team || \"\") + (h.date ? \" (\" + h.date + \")\" : \"\") + (h.note ? \" - \" + h.note : \"\"));\n      }\n      histText = parts.join(\" -> \");\n    }\n    memberRows.push([\n      safeCell(mm.id), safeCell(mm.fullName), safeCell(mm.nickName), safeCell(mm.gen),\n      safeCell(mm.currentTeam), safeCell(mm.dob), safeCell(mm.joinDate), safeCell(mm.gradDate),\n      safeCell(mm.exitType), mm.isSub48Captain ? \"Ya\" : \"Tidak\", mm.isTeamCaptain ? \"Ya\" : \"Tidak\",\n      mm.isCenter ? \"Ya\" : \"Tidak\", safeCell(histText)\n    ]);\n  }\n  writeRowsToSheet(ss, \"Members\", memberRows);\n\n  // Tracklist\n  var trackRows = [[\"ID\", \"Tipe\", \"Nomor\", \"Judul\", \"Tanggal Rilis\", \"Jumlah Lagu\", \"Center Utama\"]];\n  for (var ri = 0; ri < releases.length; ri++) {\n    var r = releases[ri] || {};\n    var tracks = Array.isArray(r.tracks) ? r.tracks : [];\n    var mainTrack = tracks[0] || {};\n    for (var ti = 0; ti < tracks.length; ti++) {\n      if (tracks[ti] && (tracks[ti].type === \"Main Song\" || tracks[ti].isMain)) {\n        mainTrack = tracks[ti];\n        break;\n      }\n    }\n    trackRows.push([\n      safeCell(r.id), safeCell(r.type), safeCell(r.number), safeCell(r.title),\n      safeCell(r.releaseDate), tracks.length, safeCell(mainTrack.centerName || mainTrack.center || \"\")\n    ]);\n  }\n  writeRowsToSheet(ss, \"Tracklist\", trackRows);\n\n  // Teater\n  var theaterRows = [[\"ID\", \"Kategori\", \"Judul Setlist\", \"Total Lagu\", \"Total Show (Jadwal)\"]];\n  for (var si = 0; si < setlists.length; si++) {\n    var sl = setlists[si] || {};\n    var showCount = 0;\n    for (var sci = 0; sci < schedules.length; sci++) {\n      if (schedules[sci] && schedules[sci].setlistId === sl.id) showCount++;\n    }\n    theaterRows.push([\n      safeCell(sl.id), safeCell(sl.category), safeCell(sl.title),\n      Array.isArray(sl.tracks) ? sl.tracks.length : 0, showCount\n    ]);\n  }\n  writeRowsToSheet(ss, \"Teater\", theaterRows);\n\n  // Jadwal\n  var setlistMap = {};\n  for (var sm = 0; sm < setlists.length; sm++) {\n    if (setlists[sm] && setlists[sm].id) setlistMap[setlists[sm].id] = setlists[sm].title || \"\";\n  }\n  var schRows = [[\"ID\", \"Tanggal\", \"Jam\", \"Tipe Show\", \"Setlist\", \"Tim\", \"Catatan\"]];\n  for (var ji = 0; ji < schedules.length; ji++) {\n    var sc = schedules[ji] || {};\n    schRows.push([\n      safeCell(sc.id), safeCell(sc.date), safeCell(sc.time || sc.startTime || \"\"),\n      safeCell(sc.showType || \"\"), safeCell(setlistMap[sc.setlistId] || sc.setlistTitle || sc.setlistId || \"\"),\n      safeCell(Array.isArray(sc.teams) ? sc.teams.join(\", \") : (sc.team || \"\")),\n      safeCell(sc.note || sc.notes || \"\")\n    ]);\n  }\n  writeRowsToSheet(ss, \"Jadwal\", schRows);\n\n  function mapGeneric(list, label) {\n    var rows = [[\"ID\", \"Judul\", \"Tanggal\", \"Lokasi\", \"Jumlah Track / Sesi\"]];\n    for (var idx = 0; idx < list.length; idx++) {\n      var ev = list[idx] || {};\n      var cnt = Array.isArray(ev.tracks) ? ev.tracks.length : (Array.isArray(ev.sessions) ? ev.sessions.length : (Array.isArray(ev.slots) ? ev.slots.length : 0));\n      rows.push([\n        safeCell(ev.id), safeCell(ev.title || ev.name || label),\n        safeCell(ev.date || ev.eventDate || \"\"), safeCell(ev.venue || ev.location || \"\"), cnt\n      ]);\n    }\n    return rows;\n  }\n\n  writeRowsToSheet(ss, \"Events\", mapGeneric(events, \"Event\"));\n  writeRowsToSheet(ss, \"MnG\", mapGeneric(mng, \"Meet & Greet\"));\n  writeRowsToSheet(ss, \"Birthday\", mapGeneric(bEvents, \"Birthday Concert\"));\n  writeRowsToSheet(ss, \"Birthday_MnG\", mapGeneric(bMng, \"Birthday MnG\"));\n  writeRowsToSheet(ss, \"Sousenkyo\", mapGeneric(ssk, \"Sousenkyo\"));\n  writeRowsToSheet(ss, \"Janken\", mapGeneric(janken, \"Janken\"));\n\n  // Shuffle_History\n  var shRows = [[\"ID\", \"Judul\", \"Tanggal\", \"Total Perubahan\", \"Promosi\", \"Transfer\", \"Demosi\", \"Ringkasan\"]];\n  for (var shi = 0; shi < shuffleHist.length; shi++) {\n    var sh = shuffleHist[shi] || {};\n    var mvParts = [];\n    if (Array.isArray(sh.moves)) {\n      for (var mvi = 0; mvi < sh.moves.length; mvi++) {\n        var mv = sh.moves[mvi] || {};\n        mvParts.push((mv.name || \"\") + \": \" + (mv.kind === \"kapten\" ? (\"Kapten \" + mv.toTeam) : (mv.fromTeam + \"->\" + mv.toTeam)));\n      }\n    }\n    shRows.push([\n      safeCell(sh.id), safeCell(sh.title), safeCell(sh.dateLabel || sh.dateIso || \"\"),\n      Number(sh.totalChanges) || 0, Number(sh.promosiCount) || 0,\n      Number(sh.transferCount) || 0, Number(sh.demosiCount) || 0, safeCell(mvParts.join(\"; \"))\n    ]);\n  }\n  writeRowsToSheet(ss, \"Shuffle_History\", shRows);\n\n  // Team_Mgmt\n  var tmRows = [[\"Key\", \"Value (JSON)\"]];\n  var tmKeys = Object.keys(teamMgmt);\n  for (var tk = 0; tk < tmKeys.length; tk++) {\n    var tKey = tmKeys[tk];\n    var tVal = teamMgmt[tKey];\n    tmRows.push([safeCell(tKey), safeCell(typeof tVal === \"string\" ? tVal : JSON.stringify(tVal))]);\n  }\n  writeRowsToSheet(ss, \"Team_Mgmt\", tmRows);\n\n  // _Backup (lossless chunked JSON for multi-browser round-trip sync)\n  var backupRows = [[\"Dataset\", \"ChunkIndex\", \"ChunkCount\", \"Data\"]];\n  var snapKeys = Object.keys(snap);\n  for (var bk = 0; bk < snapKeys.length; bk++) {\n    var dKey = snapKeys[bk];\n    var serialized = JSON.stringify(snap[dKey]);\n    var totalChunks = Math.max(1, Math.ceil(serialized.length / BACKUP_CHUNK_SIZE));\n    for (var ci = 0; ci < totalChunks; ci++) {\n      var chunk = serialized.slice(ci * BACKUP_CHUNK_SIZE, (ci + 1) * BACKUP_CHUNK_SIZE);\n      backupRows.push([dKey, ci, totalChunks, chunk]);\n    }\n  }\n  writeRowsToSheet(ss, \"_Backup\", backupRows);\n}\n\nfunction doGet(e) {\n  try {\n    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).toLowerCase() : \"pull\";\n    var ss = SpreadsheetApp.getActiveSpreadsheet();\n    ensureAllSheets(ss);\n    var meta = readMeta(ss);\n\n    if (action === \"ping\") {\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    if (action === \"version\") {\n      return jsonResponse({\n        ok: true,\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    var snapshot = readBackupSnapshot(ss);\n    return jsonResponse({\n      ok: true,\n      spreadsheetName: ss.getName(),\n      revision: meta.revision,\n      updatedAt: meta.updatedAt,\n      clientId: meta.clientId,\n      snapshot: snapshot\n    });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });\n  }\n}\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  if (!lock.tryLock(15000)) {\n    return jsonResponse({\n      ok: false,\n      busy: true,\n      error: \"Server Google Sheets sedang memproses browser lain. Mencoba ulang...\"\n    });\n  }\n\n  try {\n    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : \"{}\";\n    var body = JSON.parse(raw);\n    var action = String(body.action || \"push\").toLowerCase();\n    var ss = SpreadsheetApp.getActiveSpreadsheet();\n    ensureAllSheets(ss);\n    var meta = readMeta(ss);\n\n    if (action === \"version\") {\n      return jsonResponse({\n        ok: true,\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    if (action === \"pull\") {\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId,\n        snapshot: readBackupSnapshot(ss)\n      });\n    }\n\n    if (action === \"push\") {\n      var baseRev = Number(body.baseRevision);\n      var force = Boolean(body.force);\n      var clientId = String(body.clientId || \"browser\");\n\n      if (!force && !isNaN(baseRev) && meta.revision > baseRev && meta.clientId !== clientId) {\n        return jsonResponse({\n          ok: false,\n          conflict: true,\n          revision: meta.revision,\n          updatedAt: meta.updatedAt,\n          clientId: meta.clientId,\n          snapshot: readBackupSnapshot(ss),\n          error: \"Data baru terdeteksi dari browser lain.\"\n        });\n      }\n\n      var newRev = meta.revision + 1;\n      var nowIso = new Date().toISOString();\n      var snapshot = body.snapshot || {};\n      writeSnapshotTabs(ss, snapshot, newRev, nowIso);\n      writeMeta(ss, {\n        revision: newRev,\n        updatedAt: nowIso,\n        clientId: clientId,\n        lastSummary: String(body.summary || \"Sync multi-browser\")\n      });\n\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: newRev,\n        updatedAt: nowIso,\n        clientId: clientId\n      });\n    }\n\n    return jsonResponse({ ok: false, error: \"Action tidak dikenal: \" + action });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });\n  } finally {\n    lock.releaseLock();\n  }\n}\n";
+    const SUB48_CLIENT_ID = (() => {
+      try {
+        let id = sessionStorage.getItem("sub48_client_id_v1");
+        if (!id) {
+          id = "br_" + Math.random().toString(36).slice(2, 9) + "_" + Date.now().toString(36);
+          sessionStorage.setItem("sub48_client_id_v1", id);
+        }
+        return id;
+      } catch (e) {
+        return "br_" + Math.random().toString(36).slice(2, 10);
+      }
+    })();
+
+    const SYNC_CHANNEL_NAME = "sub48_portal_sync_v1";
+    let sub48BroadcastChannel = null;
+    let isApplyingRemoteSync = false;
+    let gasPushTimerId = null;
+    let gasPollTimerId = null;
+    let gasSyncInFlight = false;
+    let gasCodePreviewOpen = false;
+    let gasLastDirtyReason = "";
+
+    const SYNC_STORAGE_KEYS_SET = new Set([
+      "sub48_info_portal_v2",
+      "sub48_tracklist_v1",
+      "sub48_theater_v1",
+      "sub48_theater_schedule_v1",
+      "sub48_theater_team_mgmt_v1",
+      "sub48_events_v1",
+      "sub48_mng_v1",
+      "sub48_birthday_events_v1",
+      "sub48_birthday_mng_v1",
+      "sub48_sousenkyo_v1",
+      "sub48_janken_v1",
+      "sub48_shuffle_draft_v1",
+      "sub48_shuffle_history_v1"
+    ]);
+
+    function initCrossTabSync() {
+      try {
+        if (typeof BroadcastChannel === "function") {
+          sub48BroadcastChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+          sub48BroadcastChannel.onmessage = (ev) => {
+            const msg = ev && ev.data;
+            if (!msg || msg.clientId === SUB48_CLIENT_ID) return;
+            reloadAllLocalStateFromStorage();
+          };
+        }
+      } catch (e) {
+        sub48BroadcastChannel = null;
+      }
+    }
+
+    function reloadAllLocalStateFromStorage() {
+      if (isApplyingRemoteSync) return;
+      isApplyingRemoteSync = true;
+      try {
+        if (typeof loadMembers === "function") members = loadMembers();
+        if (typeof loadReleases === "function") releases = loadReleases();
+        if (typeof loadTheaterSetlists === "function") theaterSetlists = loadTheaterSetlists();
+        if (typeof loadTheaterTeamMgmt === "function") theaterTeamMgmt = loadTheaterTeamMgmt();
+        if (typeof loadTheaterSchedules === "function") theaterSchedules = loadTheaterSchedules();
+        if (typeof loadEventsData === "function") eventsList = loadEventsData();
+        if (typeof loadMngData === "function") mngEvents = loadMngData();
+        if (typeof loadBirthdayEventsData === "function") birthdayEventsList = loadBirthdayEventsData();
+        if (typeof loadBirthdayMngData === "function") birthdayMngEvents = loadBirthdayMngData();
+        if (typeof loadSousenkyoData === "function") sousenkyoList = loadSousenkyoData();
+        if (typeof loadJankenData === "function") jankenList = loadJankenData();
+        if (typeof loadShuffleHistory === "function") shuffleHistory = loadShuffleHistory();
+        if (typeof loadShuffleDraft === "function") shuffleDraft = loadShuffleDraft();
+        if (typeof loadSheetConfig === "function") {
+          const freshCfg = loadSheetConfig();
+          sheetConfig = Object.assign({}, sheetConfig, freshCfg);
+        }
+        renderSheetStatusBar();
+        if (typeof rerenderAllPortalViews === "function") rerenderAllPortalViews();
+      } catch (err) {
+        console.warn("Cross-tab reload skipped:", err);
+      } finally {
+        isApplyingRemoteSync = false;
+      }
+    }
+
+    function notifyPortalDataMutated(reason = "update") {
+      if (isApplyingRemoteSync) return;
+      try {
+        if (sub48BroadcastChannel) {
+          sub48BroadcastChannel.postMessage({ type: "mutated", reason, clientId: SUB48_CLIENT_ID, at: Date.now() });
+        }
+      } catch (e) {}
+      scheduleGasAutoPush(reason);
+    }
+
+    function isValidGasWebAppUrl(url) {
+      const s = String(url || "").trim();
+      return /^https:\/\/script\.google\.com\/.+/i.test(s);
+    }
+
+    function toggleGasCodePreview() {
+      gasCodePreviewOpen = !gasCodePreviewOpen;
+      if (currentSpreadsheetModalOpen) renderSpreadsheetModalBody();
+    }
+
+    function copyAppsScriptCode() {
+      if (typeof copyTextToClipboardSafe === "function") {
+        copyTextToClipboardSafe(APPS_SCRIPT_CODE_TEMPLATE, "Kode Code.gs berhasil disalin! Tempel ke Google Apps Script.");
+      }
+    }
+
+    function downloadAppsScriptCode() {
+      try {
+        const blob = new Blob([APPS_SCRIPT_CODE_TEMPLATE], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Code.gs";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("File Code.gs berhasil diunduh.", "success");
+      } catch (e) {
+        showToast("Gagal mengunduh Code.gs. Gunakan tombol Salin Kode.", "error");
+      }
+    }
+
+    async function saveAndConnectGasWebApp() {
+      const urlInput = document.getElementById("gas-webapp-url-input");
+      const autoToggle = document.getElementById("gas-autosync-toggle");
+      const pollSel = document.getElementById("gas-poll-select");
+      const rawUrl = String(urlInput?.value || "").trim();
+
+      if (!rawUrl || !isValidGasWebAppUrl(rawUrl)) {
+        gsheetsUiState.errorNotice = "Masukkan URL Web App Google Apps Script yang valid (diawali https://script.google.com/... dan berakhiran /exec).";
+        if (currentSpreadsheetModalOpen) renderSpreadsheetModalBody();
+        showToast("URL Web App Apps Script tidak valid.", "warning");
+        return;
+      }
+
+      gsheetsUiState.errorNotice = "";
+      setGSheetsBusy(true, "Menghubungkan ke Apps Script Web App...");
+      try {
+        const pingUrl = rawUrl + (rawUrl.includes("?") ? "&" : "?") + "action=ping&t=" + Date.now();
+        const res = await fetch(pingUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error(data?.error || "Respon Apps Script tidak valid.");
+
+        sheetConfig.gasUrl = rawUrl;
+        sheetConfig.gasAutoSync = autoToggle ? Boolean(autoToggle.checked) : true;
+        sheetConfig.gasPollSec = Math.max(5, Number(pollSel?.value || 10));
+        sheetConfig.gasSheetName = data.spreadsheetName || "SURABAYA48 GSheets";
+        saveSheetConfig();
+        renderSheetStatusBar();
+        setupGasPollingTimer();
+
+        const remoteRev = Number(data.revision) || 0;
+        if (remoteRev > 0) {
+          await pullFromGasWebApp({ silent: true, onlyIfNewer: false });
+          showToast(`Terhubung ke "${sheetConfig.gasSheetName}" (Rev ${sheetConfig.gasRevision}). Data tersinkron!`, "success");
+        } else {
+          await pushToGasWebApp({ silent: true, force: true });
+          showToast(`Terhubung ke "${sheetConfig.gasSheetName}". Database awal siap dipakai multi-browser!`, "success");
+        }
+      } catch (err) {
+        gsheetsUiState.errorNotice = `Gagal terhubung ke Apps Script: ${err.message}. Pastikan Deploy → Web app diset "Anyone" (Siapa saja).`;
+        showToast("Gagal terhubung ke Apps Script.", "error");
+      } finally {
+        setGSheetsBusy(false);
+      }
+    }
+
+    function updateGasAutoSyncSettings() {
+      const autoToggle = document.getElementById("gas-autosync-toggle");
+      const pollSel = document.getElementById("gas-poll-select");
+      sheetConfig.gasAutoSync = Boolean(autoToggle?.checked);
+      sheetConfig.gasPollSec = Math.max(5, Number(pollSel?.value || 10));
+      saveSheetConfig();
+      setupGasPollingTimer();
+      renderSheetStatusBar();
+    }
+
+    function disconnectGasWebApp() {
+      if (gasPushTimerId) { clearTimeout(gasPushTimerId); gasPushTimerId = null; }
+      sheetConfig.gasUrl = "";
+      sheetConfig.gasRevision = 0;
+      sheetConfig.gasLastSyncAt = "";
+      sheetConfig.gasLastAction = "";
+      sheetConfig.gasSheetName = "";
+      saveSheetConfig();
+      setupGasPollingTimer();
+      renderSheetStatusBar();
+      if (currentSpreadsheetModalOpen) renderSpreadsheetModalBody();
+      showToast("Koneksi Apps Script Multi-Browser diputuskan.", "info");
+    }
+
+    function scheduleGasAutoPush(reason = "update") {
+      if (!sheetConfig.gasUrl || !sheetConfig.gasAutoSync) return;
+      gasLastDirtyReason = reason;
+      if (gasPushTimerId) clearTimeout(gasPushTimerId);
+      gasPushTimerId = setTimeout(() => {
+        gasPushTimerId = null;
+        pushToGasWebApp({ silent: true, force: false, retryCount: 0 });
+      }, 1800);
+    }
+
+    async function pushToGasWebApp({ silent = false, force = false, retryCount = 0 } = {}) {
+      if (!sheetConfig.gasUrl) return;
+      if (gasSyncInFlight) {
+        if (retryCount < 3) {
+          setTimeout(() => pushToGasWebApp({ silent, force, retryCount: retryCount + 1 }), 1200);
+        }
+        return;
+      }
+      gasSyncInFlight = true;
+      if (!silent) {
+        gsheetsUiState.errorNotice = "";
+        setGSheetsBusy(true, "Mengirim data ke Google Sheets...");
+      }
+      try {
+        const snapshot = getAllSyncDatasetsSnapshot();
+        const res = await fetch(sheetConfig.gasUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "push",
+            clientId: SUB48_CLIENT_ID,
+            baseRevision: Number(sheetConfig.gasRevision) || 0,
+            force: Boolean(force),
+            summary: gasLastDirtyReason || "sync",
+            snapshot
+          })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        if (data && data.busy) {
+          gasSyncInFlight = false;
+          if (retryCount < 3) {
+            setTimeout(() => pushToGasWebApp({ silent, force, retryCount: retryCount + 1 }), 2000);
+          } else if (!silent) {
+            showToast("Google Sheets sedang sibuk dipakai browser lain. Coba lagi sebentar.", "warning");
+          }
+          return;
+        }
+
+        if (data && data.conflict) {
+          if (data.snapshot && typeof data.snapshot === "object") {
+            isApplyingRemoteSync = true;
+            try {
+              applyPulledFullSnapshot(data.snapshot);
+              if (sub48BroadcastChannel) {
+                sub48BroadcastChannel.postMessage({ type: "mutated", reason: "remote_conflict_merge", clientId: SUB48_CLIENT_ID, at: Date.now() });
+              }
+            } finally {
+              isApplyingRemoteSync = false;
+            }
+            sheetConfig.gasRevision = Number(data.revision) || sheetConfig.gasRevision;
+            sheetConfig.gasLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            sheetConfig.gasLastAction = "Pull";
+            saveSheetConfig();
+            renderSheetStatusBar();
+            rerenderAllPortalViews();
+            showToast("Perubahan terbaru dari browser lain dimuat otomatis agar data tidak bentrok.", "info");
+          }
+          return;
+        }
+
+        if (!data || !data.ok) throw new Error(data?.error || "Gagal menyimpan ke Google Sheets.");
+
+        sheetConfig.gasRevision = Number(data.revision) || (sheetConfig.gasRevision + 1);
+        if (data.spreadsheetName) sheetConfig.gasSheetName = data.spreadsheetName;
+        sheetConfig.gasLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        sheetConfig.gasLastAction = "Push";
+        saveSheetConfig();
+        renderSheetStatusBar();
+        if (!silent) {
+          showToast(`Berhasil mengirim ke "${sheetConfig.gasSheetName || "Google Sheets"}" (Rev ${sheetConfig.gasRevision}).`, "success");
+        }
+      } catch (err) {
+        if (!silent) {
+          gsheetsUiState.errorNotice = `Gagal kirim ke Apps Script: ${err.message}`;
+          showToast("Gagal mengirim data ke Apps Script.", "error");
+        }
+      } finally {
+        gasSyncInFlight = false;
+        if (!silent) setGSheetsBusy(false);
+      }
+    }
+
+    async function pullFromGasWebApp({ silent = true, onlyIfNewer = true } = {}) {
+      if (!sheetConfig.gasUrl || gasSyncInFlight) return;
+      if (gasPushTimerId) return; // Keep pending local edits intact while debouncing a push
+      gasSyncInFlight = true;
+      if (!silent) {
+        gsheetsUiState.errorNotice = "";
+        setGSheetsBusy(true, "Menarik pembaruan dari Google Sheets...");
+      }
+      try {
+        const sep = sheetConfig.gasUrl.includes("?") ? "&" : "?";
+        if (onlyIfNewer) {
+          const vRes = await fetch(sheetConfig.gasUrl + sep + "action=version&t=" + Date.now(), { cache: "no-store" });
+          if (!vRes.ok) throw new Error("HTTP " + vRes.status);
+          const vData = await vRes.json();
+          if (!vData || !vData.ok) throw new Error(vData?.error || "Gagal cek revisi.");
+          const remoteRev = Number(vData.revision) || 0;
+          const localRev = Number(sheetConfig.gasRevision) || 0;
+          if (remoteRev <= localRev || vData.clientId === SUB48_CLIENT_ID) {
+            return;
+          }
+        }
+
+        const pRes = await fetch(sheetConfig.gasUrl + sep + "action=pull&t=" + Date.now(), { cache: "no-store" });
+        if (!pRes.ok) throw new Error("HTTP " + pRes.status);
+        const pData = await pRes.json();
+        if (!pData || !pData.ok) throw new Error(pData?.error || "Gagal menarik data.");
+        if (pData.spreadsheetName) sheetConfig.gasSheetName = pData.spreadsheetName;
+
+        if (pData.snapshot && typeof pData.snapshot === "object") {
+          isApplyingRemoteSync = true;
+          try {
+            applyPulledFullSnapshot(pData.snapshot);
+            if (sub48BroadcastChannel) {
+              sub48BroadcastChannel.postMessage({ type: "mutated", reason: "remote_pull", clientId: SUB48_CLIENT_ID, at: Date.now() });
+            }
+          } finally {
+            isApplyingRemoteSync = false;
+          }
+          sheetConfig.gasRevision = Number(pData.revision) || sheetConfig.gasRevision;
+          sheetConfig.gasLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          sheetConfig.gasLastAction = "Pull";
+          saveSheetConfig();
+          renderSheetStatusBar();
+          rerenderAllPortalViews();
+          if (!silent) {
+            showToast(`Data terbaru ditarik dari "${sheetConfig.gasSheetName || "Google Sheets"}" (Rev ${sheetConfig.gasRevision}).`, "success");
+          }
+        } else if (!silent) {
+          showToast("Spreadsheet masih kosong. Klik Kirim untuk mengisi data awal.", "info");
+        }
+      } catch (err) {
+        if (!silent) {
+          gsheetsUiState.errorNotice = `Gagal tarik dari Apps Script: ${err.message}`;
+          showToast("Gagal menarik data dari Apps Script.", "error");
+        }
+      } finally {
+        gasSyncInFlight = false;
+        if (!silent) setGSheetsBusy(false);
+      }
+    }
+
+    function setupGasPollingTimer() {
+      if (gasPollTimerId) {
+        clearInterval(gasPollTimerId);
+        gasPollTimerId = null;
+      }
+      if (sheetConfig.gasUrl && sheetConfig.gasAutoSync) {
+        const ms = Math.max(5000, Number(sheetConfig.gasPollSec || 10) * 1000);
+        gasPollTimerId = setInterval(() => {
+          if (!document.hidden && navigator.onLine !== false) {
+            pullFromGasWebApp({ silent: true, onlyIfNewer: true });
+          }
+        }, ms);
+      }
+    }
+
+    window.addEventListener("storage", (e) => {
+      if (e && e.key && (SYNC_STORAGE_KEYS_SET.has(e.key) || e.key === SHEET_CONFIG_KEY)) {
+        reloadAllLocalStateFromStorage();
+      }
+    });
+
+    window.addEventListener("online", () => {
+      if (sheetConfig.gasUrl && sheetConfig.gasAutoSync) {
+        pullFromGasWebApp({ silent: true, onlyIfNewer: true });
+      }
+    });
+
+    window.addEventListener("unhandledrejection", (e) => {
+      console.warn("Unhandled async error safely caught:", e.reason);
+    });
+
+    initCrossTabSync();
+
+    const GSHEETS_API_BASE = "https://sheets.googleapis.com/v4/spreadsheets";
+    const GSHEETS_BACKUP_CHUNK_SIZE = 40000;
+    const GSHEETS_SYNC_TABS = [
+      "Ringkasan",
+      "Members",
+      "Tracklist",
+      "Teater",
+      "Jadwal",
+      "Events",
+      "MnG",
+      "Birthday",
+      "Birthday_MnG",
+      "Sousenkyo",
+      "Janken",
+      "Shuffle_History",
+      "Team_Mgmt",
+      "_Backup"
+    ];
+
+    let gsheetsUiState = {
+      isBusy: false,
+      busyLabel: "",
+      errorNotice: "",
+      needsReauth: false,
+      activeTab: "gas" // gas | api | file | csv
+    };
+    let currentSpreadsheetModalOpen = false;
+
+    function getGoogleAuthBridge() {
+      return window.sub48GAuth || null;
+    }
+
+    function getGoogleAuthState() {
+      const bridge = getGoogleAuthBridge();
+      if (!bridge) return { isCheckingAuth: true, needsAuth: true, user: null };
+      return bridge.getState();
+    }
+
+    function renderGoogleSignInButtonHtml(label = "Sign in with Google", clickHandler = "handleGoogleSheetsSignIn()") {
+      return `
+        <button type="button" onclick="${clickHandler}" class="gsi-material-button" ${gsheetsUiState.isBusy ? "disabled" : ""}>
+          <div class="gsi-material-button-content-wrapper">
+            <div class="gsi-material-button-icon">
+              <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display: block;">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+              </svg>
+            </div>
+            <span class="gsi-material-button-contents">${escapeHtml(label)}</span>
+          </div>
+        </button>
+      `;
+    }
+
+    function extractSpreadsheetId(input) {
+      const raw = String(input || "").trim();
+      if (!raw) return "";
+      const match = raw.match(/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (match) return match[1];
+      if (/^[a-zA-Z0-9-_]{20,}$/.test(raw)) return raw;
+      return "";
+    }
+
+    function stripOversizedDataUrls(obj) {
+      if (Array.isArray(obj)) return obj.map(stripOversizedDataUrls);
+      if (obj && typeof obj === "object") {
+        const out = {};
+        Object.keys(obj).forEach(k => {
+          const val = obj[k];
+          if (k === "lockedPhotoUrl" && typeof val === "string" && val.startsWith("data:") && val.length > 2000) {
+            out[k] = "";
+          } else {
+            out[k] = stripOversizedDataUrls(val);
+          }
+        });
+        return out;
+      }
+      return obj;
+    }
+
+    function preserveLocalLockedPhotos(incomingMembers, oldMembers) {
+      const oldById = new Map();
+      const oldByName = new Map();
+      (Array.isArray(oldMembers) ? oldMembers : []).forEach(m => {
+        if (!m) return;
+        if (m.id) oldById.set(m.id, m);
+        if (m.fullName) oldByName.set(String(m.fullName).toLowerCase(), m);
+      });
+      return (Array.isArray(incomingMembers) ? incomingMembers : []).map(item => {
+        const old = oldById.get(item.id) || oldByName.get(String(item.fullName || "").toLowerCase());
+        if (!old) return normalizeMemberRecord(item);
+        return normalizeMemberRecord(Object.assign({}, item, preserveLockedPhotoFields(item, old)));
+      });
+    }
+
+    function safeCell(val) {
+      if (val === null || val === undefined) return "";
+      const s = String(val);
+      return s.length > 49000 ? s.slice(0, 49000) : s;
+    }
+
+    function getAllSyncDatasetsSnapshot() {
+      const cleanMembers = stripOversizedDataUrls(members);
+      return {
+        members: cleanMembers,
+        releases: Array.isArray(releases) ? releases : [],
+        theaterSetlists: Array.isArray(theaterSetlists) ? theaterSetlists : [],
+        theaterSchedules: (typeof theaterSchedules !== "undefined" && Array.isArray(theaterSchedules)) ? theaterSchedules : [],
+        theaterTeamMgmt: (typeof theaterTeamMgmt !== "undefined" && theaterTeamMgmt) ? theaterTeamMgmt : {},
+        eventsList: (typeof eventsList !== "undefined" && Array.isArray(eventsList)) ? eventsList : [],
+        mngEvents: (typeof mngEvents !== "undefined" && Array.isArray(mngEvents)) ? mngEvents : [],
+        birthdayEventsList: (typeof birthdayEventsList !== "undefined" && Array.isArray(birthdayEventsList)) ? birthdayEventsList : [],
+        birthdayMngEvents: (typeof birthdayMngEvents !== "undefined" && Array.isArray(birthdayMngEvents)) ? birthdayMngEvents : [],
+        sousenkyoList: (typeof sousenkyoList !== "undefined" && Array.isArray(sousenkyoList)) ? sousenkyoList : [],
+        jankenList: (typeof jankenList !== "undefined" && Array.isArray(jankenList)) ? jankenList : [],
+        shuffleHistory: (typeof shuffleHistory !== "undefined" && Array.isArray(shuffleHistory)) ? shuffleHistory : [],
+        shuffleDraft: (typeof shuffleDraft !== "undefined" && shuffleDraft) ? shuffleDraft : {}
+      };
+    }
+
+    function buildGSheetsTabValues() {
+      const snap = getAllSyncDatasetsSnapshot();
+      const nowIso = new Date().toISOString();
+      const nowLocal = new Date().toLocaleString("id-ID");
+      const activeCount = members.filter(isActiveMember).length;
+
+      const summaryRows = [
+        ["Portal", "SURABAYA48 Database Portal"],
+        ["Terakhir Diperbarui", nowLocal],
+        ["Timestamp ISO", nowIso],
+        ["", ""],
+        ["Kategori", "Jumlah Data"],
+        ["Total Member", members.length],
+        ["Member Aktif", activeCount],
+        ["Graduate / Resign", members.length - activeCount],
+        ["Tracklist (Single/Album)", snap.releases.length],
+        ["Setlist Teater", snap.theaterSetlists.length],
+        ["Jadwal Teater", snap.theaterSchedules.length],
+        ["Events / Konser", snap.eventsList.length],
+        ["Meet & Greet", snap.mngEvents.length],
+        ["Birthday Concert", snap.birthdayEventsList.length],
+        ["Birthday Meet & Greet", snap.birthdayMngEvents.length],
+        ["Sousenkyo", snap.sousenkyoList.length],
+        ["Janken", snap.jankenList.length],
+        ["Arsip Shuffle Team", snap.shuffleHistory.length]
+      ];
+
+      const memberRows = [
+        ["ID", "Nama Lengkap", "Panggilan", "Generasi", "Team Saat Ini", "Tanggal Lahir", "Tanggal Join", "Tanggal Graduate", "Tipe Keluar", "Kapten SUB48", "Kapten Team", "Center", "Histori Team"]
+      ];
+      snap.members.forEach(m => {
+        const histText = Array.isArray(m.teamHistory)
+          ? m.teamHistory.map(h => `${h.team || ""}${h.date ? ` (${h.date})` : ""}${h.note ? ` - ${h.note}` : ""}`).join(" -> ")
+          : "";
+        memberRows.push([
+          safeCell(m.id),
+          safeCell(m.fullName),
+          safeCell(m.nickName),
+          safeCell(m.gen),
+          safeCell(m.currentTeam),
+          safeCell(m.dob),
+          safeCell(m.joinDate),
+          safeCell(m.gradDate),
+          safeCell(m.exitType),
+          m.isSub48Captain ? "Ya" : "Tidak",
+          m.isTeamCaptain ? "Ya" : "Tidak",
+          m.isCenter ? "Ya" : "Tidak",
+          safeCell(histText)
+        ]);
+      });
+
+      const trackRows = [
+        ["ID", "Tipe", "Nomor", "Judul", "Tanggal Rilis", "Jumlah Lagu", "Center Utama"]
+      ];
+      snap.releases.forEach(r => {
+        const tracks = Array.isArray(r.tracks) ? r.tracks : [];
+        const mainTrack = tracks.find(t => t.type === "Main Song" || t.isMain) || tracks[0];
+        trackRows.push([
+          safeCell(r.id),
+          safeCell(r.type),
+          safeCell(r.number),
+          safeCell(r.title),
+          safeCell(r.releaseDate),
+          String(tracks.length),
+          safeCell(mainTrack?.centerName || mainTrack?.center || "")
+        ]);
+      });
+
+      const theaterRows = [
+        ["ID", "Kategori", "Judul Setlist", "Total Lagu", "Total Show (Jadwal)"]
+      ];
+      snap.theaterSetlists.forEach(s => {
+        theaterRows.push([
+          safeCell(s.id),
+          safeCell(s.category),
+          safeCell(s.title),
+          String(Array.isArray(s.tracks) ? s.tracks.length : 0),
+          String(getTheaterSetlistShowCount(s.id))
+        ]);
+      });
+
+      const scheduleRows = [
+        ["ID", "Tanggal", "Jam", "Tipe Show", "Setlist", "Tim", "Catatan"]
+      ];
+      snap.theaterSchedules.forEach(sc => {
+        const sl = snap.theaterSetlists.find(x => x.id === sc.setlistId);
+        scheduleRows.push([
+          safeCell(sc.id),
+          safeCell(sc.date),
+          safeCell(sc.time || sc.startTime || ""),
+          safeCell(sc.showType || ""),
+          safeCell(sl ? sl.title : (sc.setlistId || "")),
+          safeCell(Array.isArray(sc.teams) ? sc.teams.join(", ") : (sc.team || "")),
+          safeCell(sc.note || "")
+        ]);
+      });
+
+      const mapGenericEventRows = (list, defaultLabel) => {
+        const rows = [["ID", "Judul", "Tanggal", "Lokasi", "Jumlah Track / Sesi"]];
+        (Array.isArray(list) ? list : []).forEach(ev => {
+          const itemCount = Array.isArray(ev.tracks) ? ev.tracks.length : (Array.isArray(ev.sessions) ? ev.sessions.length : (Array.isArray(ev.slots) ? ev.slots.length : 0));
+          rows.push([
+            safeCell(ev.id),
+            safeCell(ev.title || ev.name || defaultLabel),
+            safeCell(ev.date || ev.eventDate || ""),
+            safeCell(ev.venue || ev.location || ""),
+            String(itemCount)
+          ]);
+        });
+        return rows;
+      };
+
+      const shuffleRows = [
+        ["ID", "Judul", "Tanggal", "Total Perubahan", "Promosi", "Transfer", "Demosi", "Ringkasan"]
+      ];
+      snap.shuffleHistory.forEach(sh => {
+        const movesText = Array.isArray(sh.moves)
+          ? sh.moves.map(mv => `${mv.name}: ${mv.kind === "kapten" ? `Kapten ${mv.toTeam}` : `${mv.fromTeam}->${mv.toTeam}`}`).join("; ")
+          : "";
+        shuffleRows.push([
+          safeCell(sh.id),
+          safeCell(sh.title),
+          safeCell(sh.dateLabel || sh.dateIso || ""),
+          String(sh.totalChanges || 0),
+          String(sh.promosiCount || 0),
+          String(sh.transferCount || 0),
+          String(sh.demosiCount || 0),
+          safeCell(movesText)
+        ]);
+      });
+
+      const teamMgmtRows = [
+        ["Key", "Value (Ringkasan)"]
+      ];
+      Object.keys(snap.theaterTeamMgmt || {}).forEach(k => {
+        teamMgmtRows.push([safeCell(k), safeCell(typeof snap.theaterTeamMgmt[k] === "string" ? snap.theaterTeamMgmt[k] : JSON.stringify(snap.theaterTeamMgmt[k]))]);
+      });
+
+      const backupRows = [["Dataset", "ChunkIndex", "ChunkCount", "Data"]];
+      Object.keys(snap).forEach(datasetKey => {
+        const serialized = JSON.stringify(snap[datasetKey]);
+        const totalChunks = Math.max(1, Math.ceil(serialized.length / GSHEETS_BACKUP_CHUNK_SIZE));
+        for (let i = 0; i < totalChunks; i++) {
+          const chunk = serialized.slice(i * GSHEETS_BACKUP_CHUNK_SIZE, (i + 1) * GSHEETS_BACKUP_CHUNK_SIZE);
+          backupRows.push([datasetKey, String(i), String(totalChunks), chunk]);
+        }
+      });
+
+      return {
+        Ringkasan: summaryRows,
+        Members: memberRows,
+        Tracklist: trackRows,
+        Teater: theaterRows,
+        Jadwal: scheduleRows,
+        Events: mapGenericEventRows(snap.eventsList, "Event"),
+        MnG: mapGenericEventRows(snap.mngEvents, "Meet & Greet"),
+        Birthday: mapGenericEventRows(snap.birthdayEventsList, "Birthday Concert"),
+        Birthday_MnG: mapGenericEventRows(snap.birthdayMngEvents, "Birthday MnG"),
+        Sousenkyo: mapGenericEventRows(snap.sousenkyoList, "Sousenkyo"),
+        Janken: mapGenericEventRows(snap.jankenList, "Janken"),
+        Shuffle_History: shuffleRows,
+        Team_Mgmt: teamMgmtRows,
+        _Backup: backupRows
+      };
+    }
+
+    async function gsheetsFetch(url, options = {}) {
+      const bridge = getGoogleAuthBridge();
+      const token = bridge ? bridge.getAccessToken() : null;
+      if (!token) {
+        gsheetsUiState.needsReauth = true;
+        gsheetsUiState.errorNotice = "Sesi Google belum aktif. Silakan klik Sign in with Google terlebih dahulu.";
+        const err = new Error("NO_TOKEN");
+        err.status = 401;
+        throw err;
+      }
+      const res = await fetch(url, Object.assign({}, options, {
+        headers: Object.assign({}, options.headers || {}, {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        })
+      }));
+      if (res.status === 401) {
+        if (bridge && typeof bridge.clearToken === "function") bridge.clearToken();
+        gsheetsUiState.needsReauth = true;
+        gsheetsUiState.errorNotice = "Sesi Google telah berakhir. Silakan Sign in with Google kembali untuk melanjutkan.";
+        const err = new Error("UNAUTHORIZED");
+        err.status = 401;
+        throw err;
+      }
+      if (!res.ok) {
+        let msg = `HTTP ${res.status}`;
+        try {
+          const data = await res.json();
+          if (data && data.error && data.error.message) msg = data.error.message;
+        } catch (e) {}
+        const err = new Error(msg);
+        err.status = res.status;
+        throw err;
+      }
+      return res.json();
+    }
+
+    function setGSheetsBusy(isBusy, label = "") {
+      gsheetsUiState.isBusy = Boolean(isBusy);
+      gsheetsUiState.busyLabel = label || "";
+      if (currentSpreadsheetModalOpen) {
+        renderSpreadsheetModalBody();
+      }
+    }
+
+    window.onSub48AuthStateChange = function(state) {
+      if (state && !state.needsAuth) {
+        gsheetsUiState.needsReauth = false;
+        if (gsheetsUiState.errorNotice && gsheetsUiState.errorNotice.includes("Sign in with Google")) {
+          gsheetsUiState.errorNotice = "";
+        }
+      }
+      renderSheetStatusBar();
+      if (currentSpreadsheetModalOpen) {
+        renderSpreadsheetModalBody();
+      }
+    };
+
+    async function handleGoogleSheetsSignIn() {
+      const bridge = getGoogleAuthBridge();
+      if (!bridge) {
+        showToast("Modul autentikasi Google sedang dimuat, coba sesaat lagi.", "warning");
+        return;
+      }
+      gsheetsUiState.errorNotice = "";
+      setGSheetsBusy(true, "Menghubungkan akun Google...");
+      try {
+        await bridge.signIn();
+        gsheetsUiState.needsReauth = false;
+        showToast("Akun Google terhubung untuk sinkronisasi Google Sheets.", "success");
+      } catch (err) {
+        console.error("Google Sign-In failed:", err);
+        gsheetsUiState.errorNotice = "Masuk Google dibatalkan atau pop-up diblokir. Izinkan pop-up browser lalu coba lagi.";
+        showToast("Gagal masuk dengan Google.", "error");
+      } finally {
+        setGSheetsBusy(false);
+      }
+    }
+
+    async function handleGoogleSheetsSignOut() {
+      const bridge = getGoogleAuthBridge();
+      if (!bridge) return;
+      try {
+        await bridge.signOut();
+        gsheetsUiState.errorNotice = "";
+        gsheetsUiState.needsReauth = false;
+        showToast("Berhasil keluar dari akun Google.", "info");
+        if (currentSpreadsheetModalOpen) renderSpreadsheetModalBody();
+      } catch (err) {
+        showToast("Gagal keluar dari akun Google.", "error");
+      }
+    }
+
+    function setSpreadsheetModalTab(tab) {
+      if (!["gas", "api", "file", "csv"].includes(tab)) return;
+      gsheetsUiState.activeTab = tab;
+      if (currentSpreadsheetModalOpen) renderSpreadsheetModalBody();
+    }
+
+    async function connectExistingSpreadsheetByUrl() {
+      const input = document.getElementById("gsheets-api-url-input");
+      const raw = String(input?.value || "").trim();
+      const id = extractSpreadsheetId(raw);
+      if (!id) {
+        showToast("Tautan atau ID Google Sheets tidak valid.", "warning");
+        return;
+      }
+      gsheetsUiState.errorNotice = "";
+      setGSheetsBusy(true, "Memeriksa spreadsheet...");
+      try {
+        const meta = await gsheetsFetch(`${GSHEETS_API_BASE}/${encodeURIComponent(id)}?fields=properties.title,sheets.properties`);
+        sheetConfig.spreadsheetId = id;
+        sheetConfig.spreadsheetTitle = (meta.properties && meta.properties.title) ? meta.properties.title : "Google Sheets";
+        saveSheetConfig();
+        renderSheetStatusBar();
+        showToast(`Terhubung ke "${sheetConfig.spreadsheetTitle}".`, "success");
+      } catch (err) {
+        gsheetsUiState.errorNotice = err.status === 401
+          ? "Sesi Google berakhir. Silakan Sign in with Google kembali."
+          : `Tidak dapat mengakses spreadsheet: ${err.message}`;
+        showToast("Gagal menghubungkan spreadsheet.", "error");
+      } finally {
+        setGSheetsBusy(false);
+      }
+    }
+
+    async function createNewGSheetsDatabase() {
+      gsheetsUiState.errorNotice = "";
+      setGSheetsBusy(true, "Membuat spreadsheet baru...");
+      try {
+        const defaultTitle = `SURABAYA48 — Database (${toISODateLocal(new Date())})`;
+        const payload = {
+          properties: { title: defaultTitle },
+          sheets: GSHEETS_SYNC_TABS.map(name => ({
+            properties: { title: name }
+          }))
+        };
+        const created = await gsheetsFetch(GSHEETS_API_BASE, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        sheetConfig.spreadsheetId = created.spreadsheetId;
+        sheetConfig.spreadsheetTitle = (created.properties && created.properties.title) ? created.properties.title : defaultTitle;
+        saveSheetConfig();
+        renderSheetStatusBar();
+        showToast(`Spreadsheet "${sheetConfig.spreadsheetTitle}" dibuat. Klik Kirim ke GSheets untuk mengisi data.`, "success");
+      } catch (err) {
+        gsheetsUiState.errorNotice = err.status === 401
+          ? "Sesi Google berakhir. Silakan Sign in with Google kembali."
+          : `Gagal membuat spreadsheet: ${err.message}`;
+        showToast("Gagal membuat spreadsheet baru.", "error");
+      } finally {
+        setGSheetsBusy(false);
+      }
+    }
+
+    function unlinkApiSpreadsheet() {
+      sheetConfig.spreadsheetId = "";
+      sheetConfig.spreadsheetTitle = "";
+      sheetConfig.lastApiSyncAt = "";
+      sheetConfig.lastApiAction = "";
+      saveSheetConfig();
+      renderSheetStatusBar();
+      showToast("Tautan spreadsheet dilepas dari aplikasi (file di Google Drive tetap aman).", "info");
+      if (currentSpreadsheetModalOpen) renderSpreadsheetModalBody();
+    }
+
+    function confirmPushToGSheets() {
+      const authState = getGoogleAuthState();
+      if (authState.needsAuth) {
+        gsheetsUiState.activeTab = "api";
+        openSpreadsheetModal();
+        showToast("Silakan Sign in with Google terlebih dahulu.", "warning");
+        return;
+      }
+      if (!sheetConfig.spreadsheetId) {
+        gsheetsUiState.activeTab = "api";
+        openSpreadsheetModal();
+        showToast("Pilih atau buat spreadsheet terlebih dahulu.", "warning");
+        return;
+      }
+      const snap = getAllSyncDatasetsSnapshot();
+      const title = sheetConfig.spreadsheetTitle || sheetConfig.spreadsheetId;
+      currentSpreadsheetModalOpen = false;
+      openModal(
+        "Konfirmasi Kirim ke Google Sheets",
+        "Data pada tab yang sama di spreadsheet akan diperbarui dengan data aplikasi saat ini.",
+        `
+          <div class="space-y-4">
+            <div class="p-3.5 rounded-xl bg-[#F5F9F7] border border-[#DCE8E1] text-xs text-[#17231D] space-y-1.5">
+              <p>Spreadsheet tujuan: <strong>${escapeHtml(title)}</strong></p>
+              <p class="text-[#51625A]">Isi 14 tab berikut akan ditimpa: Ringkasan, Members (${snap.members.length}), Tracklist (${snap.releases.length}), Teater (${snap.theaterSetlists.length}), Jadwal (${snap.theaterSchedules.length}), Events (${snap.eventsList.length}), MnG (${snap.mngEvents.length}), Birthday (${snap.birthdayEventsList.length}), Birthday_MnG (${snap.birthdayMngEvents.length}), Sousenkyo (${snap.sousenkyoList.length}), Janken (${snap.jankenList.length}), Shuffle_History (${snap.shuffleHistory.length}), Team_Mgmt, dan _Backup.</p>
+            </div>
+            <p class="text-[11px] text-[#51625A]">Foto profil yang terkunci sebagai file lokal tidak diunggah ke sel spreadsheet dan tetap tersimpan aman di perangkat ini.</p>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E1EAE5]">
+              <button type="button" onclick="openSpreadsheetModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
+              <button type="button" onclick="executePushToGSheets()" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Konfirmasi Kirim</button>
+            </div>
+          </div>
+        `,
+        "max-w-lg"
+      );
+    }
+
+    async function executePushToGSheets() {
+      const id = sheetConfig.spreadsheetId;
+      if (!id) return;
+      gsheetsUiState.activeTab = "api";
+      openSpreadsheetModal();
+      setGSheetsBusy(true, "Menyiapkan tab spreadsheet...");
+      try {
+        // 1. Inspect existing sheet tabs (never assume "Sheet1")
+        const meta = await gsheetsFetch(`${GSHEETS_API_BASE}/${encodeURIComponent(id)}?fields=properties.title,sheets.properties`);
+        sheetConfig.spreadsheetTitle = (meta.properties && meta.properties.title) ? meta.properties.title : sheetConfig.spreadsheetTitle;
+        const existingTitles = new Set((meta.sheets || []).map(s => s.properties && s.properties.title).filter(Boolean));
+        const missingTabs = GSHEETS_SYNC_TABS.filter(t => !existingTitles.has(t));
+
+        if (missingTabs.length > 0) {
+          await gsheetsFetch(`${GSHEETS_API_BASE}/${encodeURIComponent(id)}:batchUpdate`, {
+            method: "POST",
+            body: JSON.stringify({
+              requests: missingTabs.map(title => ({ addSheet: { properties: { title } } }))
+            })
+          });
+        }
+
+        // 2. Clear target tabs to remove stale rows
+        setGSheetsBusy(true, "Membersihkan baris lama...");
+        await gsheetsFetch(`${GSHEETS_API_BASE}/${encodeURIComponent(id)}/values:batchClear`, {
+          method: "POST",
+          body: JSON.stringify({
+            ranges: GSHEETS_SYNC_TABS.map(t => `'${t}'!A1:Z5000`)
+          })
+        });
+
+        // 3. Batch write all readable tabs + lossless chunked _Backup
+        setGSheetsBusy(true, "Mengirim seluruh data Surabaya48...");
+        const tabValues = buildGSheetsTabValues();
+        const dataPayload = GSHEETS_SYNC_TABS.map(tab => ({
+          range: `'${tab}'!A1`,
+          values: tabValues[tab] || []
+        }));
+
+        await gsheetsFetch(`${GSHEETS_API_BASE}/${encodeURIComponent(id)}/values:batchUpdate`, {
+          method: "POST",
+          body: JSON.stringify({
+            valueInputOption: "RAW",
+            data: dataPayload
+          })
+        });
+
+        const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        sheetConfig.lastApiSyncAt = nowStr;
+        sheetConfig.lastApiAction = "Push";
+        saveSheetConfig();
+        renderSheetStatusBar();
+        showToast(`Seluruh data berhasil dikirim ke Google Sheets "${sheetConfig.spreadsheetTitle}".`, "success");
+      } catch (err) {
+        gsheetsUiState.errorNotice = err.status === 401
+          ? "Sesi Google berakhir. Silakan Sign in with Google kembali lalu tekan Kirim."
+          : `Gagal mengirim ke Google Sheets: ${err.message}`;
+        showToast("Gagal mengirim data ke Google Sheets.", "error");
+      } finally {
+        setGSheetsBusy(false);
+      }
+    }
+
+    function confirmPullFromGSheets() {
+      const authState = getGoogleAuthState();
+      if (authState.needsAuth) {
+        gsheetsUiState.activeTab = "api";
+        openSpreadsheetModal();
+        showToast("Silakan Sign in with Google terlebih dahulu.", "warning");
+        return;
+      }
+      if (!sheetConfig.spreadsheetId) {
+        gsheetsUiState.activeTab = "api";
+        openSpreadsheetModal();
+        showToast("Pilih atau buat spreadsheet terlebih dahulu.", "warning");
+        return;
+      }
+      const title = sheetConfig.spreadsheetTitle || sheetConfig.spreadsheetId;
+      currentSpreadsheetModalOpen = false;
+      openModal(
+        "Konfirmasi Tarik dari Google Sheets",
+        "Data lokal di browser ini akan digantikan oleh data terbaru dari spreadsheet.",
+        `
+          <div class="space-y-4">
+            <div class="p-3.5 rounded-xl bg-[#F5F9F7] border border-[#DCE8E1] text-xs text-[#17231D] space-y-2">
+              <p>Sumber spreadsheet: <strong>${escapeHtml(title)}</strong></p>
+              <label class="flex items-start gap-2 cursor-pointer pt-1">
+                <input type="radio" name="gsheets-pull-mode" value="full" checked class="mt-0.5 accent-[#00A86B]" />
+                <span><strong>Semua Data (Penuh)</strong> — memulihkan seluruh 13 modul dari tab <code>_Backup</code>.</span>
+              </label>
+              <label class="flex items-start gap-2 cursor-pointer">
+                <input type="radio" name="gsheets-pull-mode" value="members_only" class="mt-0.5 accent-[#00A86B]" />
+                <span><strong>Hanya Tab Members</strong> — cocok jika Anda mengedit tabel member langsung di Google Sheets.</span>
+              </label>
+            </div>
+            <p class="text-[11px] text-[#51625A]">Foto profil yang sudah terkunci di perangkat ini akan tetap dipertahankan.</p>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E1EAE5]">
+              <button type="button" onclick="openSpreadsheetModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
+              <button type="button" onclick="executePullFromGSheets()" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Konfirmasi Tarik</button>
+            </div>
+          </div>
+        `,
+        "max-w-lg"
+      );
+    }
+
+    function applyPulledFullSnapshot(parsed) {
+      if (Array.isArray(parsed.members)) {
+        members = preserveLocalLockedPhotos(parsed.members, members);
+        saveMembers();
+      }
+      if (Array.isArray(parsed.releases)) {
+        releases = parsed.releases;
+        saveReleases();
+      }
+      if (Array.isArray(parsed.theaterSetlists)) {
+        theaterSetlists = parsed.theaterSetlists;
+        saveTheaterSetlists();
+      }
+      if (Array.isArray(parsed.theaterSchedules) && typeof theaterSchedules !== "undefined") {
+        theaterSchedules = parsed.theaterSchedules;
+        if (typeof saveTheaterSchedules === "function") saveTheaterSchedules();
+      }
+      if (parsed.theaterTeamMgmt && typeof parsed.theaterTeamMgmt === "object" && typeof theaterTeamMgmt !== "undefined") {
+        theaterTeamMgmt = parsed.theaterTeamMgmt;
+        if (typeof saveTheaterTeamMgmt === "function") saveTheaterTeamMgmt();
+      }
+      if (Array.isArray(parsed.eventsList) && typeof eventsList !== "undefined") {
+        eventsList = parsed.eventsList;
+        if (typeof saveEventsData === "function") saveEventsData();
+      }
+      if (Array.isArray(parsed.mngEvents) && typeof mngEvents !== "undefined") {
+        mngEvents = parsed.mngEvents;
+        if (typeof saveMngData === "function") saveMngData();
+      }
+      if (Array.isArray(parsed.birthdayEventsList) && typeof birthdayEventsList !== "undefined") {
+        birthdayEventsList = parsed.birthdayEventsList;
+        if (typeof saveBirthdayEventsData === "function") saveBirthdayEventsData();
+      }
+      if (Array.isArray(parsed.birthdayMngEvents) && typeof birthdayMngEvents !== "undefined") {
+        birthdayMngEvents = parsed.birthdayMngEvents;
+        if (typeof saveBirthdayMngData === "function") saveBirthdayMngData();
+      }
+      if (Array.isArray(parsed.sousenkyoList) && typeof sousenkyoList !== "undefined") {
+        sousenkyoList = parsed.sousenkyoList;
+        if (typeof saveSousenkyoData === "function") saveSousenkyoData();
+      }
+      if (Array.isArray(parsed.jankenList) && typeof jankenList !== "undefined") {
+        jankenList = parsed.jankenList;
+        if (typeof saveJankenData === "function") saveJankenData();
+      }
+      if (Array.isArray(parsed.shuffleHistory) && typeof shuffleHistory !== "undefined") {
+        shuffleHistory = parsed.shuffleHistory;
+        if (typeof saveShuffleHistory === "function") saveShuffleHistory();
+      }
+      if (parsed.shuffleDraft && typeof parsed.shuffleDraft === "object" && typeof shuffleDraft !== "undefined") {
+        shuffleDraft = syncShuffleDraftWithActiveMembers(parsed.shuffleDraft);
+        if (typeof saveShuffleDraft === "function") saveShuffleDraft();
+      }
+    }
+
+    function rerenderAllPortalViews() {
+      syncCenterHistoryToMembers();
       renderMembers();
       renderTracklist();
       renderSenbatsu();
       renderTheater();
-      showToast("Data contoh SURABAYA48 (member, tracklist & teater) telah dimuat ulang.", "info");
+      if (typeof renderSchedule === "function") renderSchedule();
+      if (typeof renderEvents === "function") renderEvents();
+      if (typeof renderBirthday === "function") renderBirthday();
+      updateFooterMenuNote();
     }
 
-    // =========================================================================
-    // SPREADSHEET UPLOAD (.xlsx, .xls, .csv) & AUTO-SYNC GOOGLE SHEETS
-    // =========================================================================
+    async function executePullFromGSheets() {
+      const modeInput = document.querySelector('input[name="gsheets-pull-mode"]:checked');
+      const mode = modeInput ? modeInput.value : "full";
+      const id = sheetConfig.spreadsheetId;
+      if (!id) return;
+
+      gsheetsUiState.activeTab = "api";
+      openSpreadsheetModal();
+      setGSheetsBusy(true, mode === "members_only" ? "Membaca tab Members..." : "Membaca backup dari Google Sheets...");
+
+      try {
+        const meta = await gsheetsFetch(`${GSHEETS_API_BASE}/${encodeURIComponent(id)}?fields=properties.title,sheets.properties`);
+        sheetConfig.spreadsheetTitle = (meta.properties && meta.properties.title) ? meta.properties.title : sheetConfig.spreadsheetTitle;
+        const availableTabs = (meta.sheets || []).map(s => s.properties && s.properties.title).filter(Boolean);
+
+        if (mode === "full" && availableTabs.includes("_Backup")) {
+          const data = await gsheetsFetch(`${GSHEETS_API_BASE}/${encodeURIComponent(id)}/values/${encodeURIComponent("'_Backup'!A1:D5000")}`);
+          const rows = Array.isArray(data.values) ? data.values.slice(1) : [];
+          if (!rows.length) {
+            throw new Error("Tab _Backup kosong. Kirim data terlebih dahulu atau pilih mode Hanya Tab Members.");
+          }
+          const buckets = {};
+          rows.forEach(r => {
+            const key = String(r[0] || "").trim();
+            const idx = Number(r[1] || 0);
+            const chunk = String(r[3] ?? "");
+            if (!key) return;
+            if (!buckets[key]) buckets[key] = [];
+            buckets[key][idx] = chunk;
+          });
+          const reconstructed = {};
+          Object.keys(buckets).forEach(k => {
+            reconstructed[k] = JSON.parse(buckets[k].join(""));
+          });
+          applyPulledFullSnapshot(reconstructed);
+        } else {
+          // Fallback / explicit Members tab read (never assume "Sheet1")
+          const targetTab = availableTabs.includes("Members") ? "Members" : availableTabs[0];
+          if (!targetTab) throw new Error("Spreadsheet tidak memiliki tab yang dapat dibaca.");
+          const data = await gsheetsFetch(`${GSHEETS_API_BASE}/${encodeURIComponent(id)}/values/${encodeURIComponent(`'${targetTab}'!A1:Z2000`)}`);
+          const matrix = Array.isArray(data.values) ? data.values : [];
+          const imported = rowsMatrixToMembers(matrix);
+          if (!imported.length) {
+            throw new Error(`Tidak ada baris member valid ditemukan pada tab "${targetTab}".`);
+          }
+          members = preserveLocalLockedPhotos(imported, members);
+          saveMembers();
+        }
+
+        const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        sheetConfig.lastApiSyncAt = nowStr;
+        sheetConfig.lastApiAction = "Pull";
+        saveSheetConfig();
+        renderSheetStatusBar();
+        rerenderAllPortalViews();
+        showToast(
+          mode === "full" && availableTabs.includes("_Backup")
+            ? "Seluruh data Surabaya48 berhasil ditarik dari Google Sheets."
+            : "Data member berhasil diperbarui dari Google Sheets.",
+          "success"
+        );
+      } catch (err) {
+        gsheetsUiState.errorNotice = err.status === 401
+          ? "Sesi Google berakhir. Silakan Sign in with Google kembali."
+          : `Gagal menarik dari Google Sheets: ${err.message}`;
+        showToast("Gagal menarik data dari Google Sheets.", "error");
+      } finally {
+        setGSheetsBusy(false);
+      }
+    }
+
     function openSpreadsheetModal() {
+      currentSpreadsheetModalOpen = true;
       openModal(
-        "Unggah Spreadsheet & Sinkronisasi GSheets",
-        "Impor file Excel/CSV secara instan atau hubungkan tautan Google Sheets agar data otomatis terbarui.",
-        `
-          <div class="space-y-6">
-            <!-- Section 1: Google Sheets Auto-Sync -->
+        "Sinkronisasi Google Sheets",
+        "Hubungkan akun Google untuk kirim/tarik seluruh data Surabaya48, atau impor file Excel/CSV lokal.",
+        `<div id="gsheets-modal-dynamic-body"></div>`,
+        "max-w-2xl"
+      );
+      renderSpreadsheetModalBody();
+    }
+
+    function renderSpreadsheetModalBody() {
+      const wrap = document.getElementById("gsheets-modal-dynamic-body");
+      if (!wrap) {
+        currentSpreadsheetModalOpen = false;
+        return;
+      }
+      const authState = getGoogleAuthState();
+      const tab = gsheetsUiState.activeTab || "gas";
+      const snap = getAllSyncDatasetsSnapshot();
+      const linkedUrl = sheetConfig.spreadsheetId
+        ? `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetConfig.spreadsheetId)}/edit`
+        : "";
+
+      const tabsHtml = `
+        <div class="subtab-bar w-full flex-wrap" role="tablist" aria-label="Mode sinkronisasi spreadsheet">
+          <button type="button" onclick="setSpreadsheetModalTab('gas')" class="subtab-btn ${tab === "gas" ? "is-active" : ""}" role="tab" aria-selected="${tab === "gas"}">Apps Script (Multi-Browser)</button>
+          <button type="button" onclick="setSpreadsheetModalTab('api')" class="subtab-btn ${tab === "api" ? "is-active" : ""}" role="tab" aria-selected="${tab === "api"}">Login Google</button>
+          <button type="button" onclick="setSpreadsheetModalTab('file')" class="subtab-btn ${tab === "file" ? "is-active" : ""}" role="tab" aria-selected="${tab === "file"}">File Excel/CSV</button>
+          <button type="button" onclick="setSpreadsheetModalTab('csv')" class="subtab-btn ${tab === "csv" ? "is-active" : ""}" role="tab" aria-selected="${tab === "csv"}">CSV Publik</button>
+        </div>
+      `;
+
+      let panelHtml = "";
+      if (tab === "gas") {
+        const noticeHtml = gsheetsUiState.errorNotice
+          ? `<div class="p-3 rounded-xl bg-[#FEEEF2] border border-[#F2C6D2] text-xs text-[#9E1C42]">${escapeHtml(gsheetsUiState.errorNotice)}</div>`
+          : "";
+        const busyHtml = gsheetsUiState.isBusy
+          ? `<div class="p-3 rounded-xl bg-[#EAF7F0] border border-[#BDE0CD] text-xs font-semibold text-[#17643C]">${escapeHtml(gsheetsUiState.busyLabel || "Memproses...")}</div>`
+          : "";
+
+        panelHtml = `
+          <div class="space-y-4">
+            ${noticeHtml}
+            ${busyHtml}
             <div class="p-4 sm:p-5 rounded-2xl bg-[#F2F9F5] border border-[#CBE4D6] space-y-3.5">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <h3 class="font-display font-bold text-sm text-[#17231D]">1. Sinkronisasi Otomatis Google Sheets</h3>
-                  <p class="text-xs text-[#51625A] mt-0.5">Tempel URL Google Sheets (pastikan akses diset ke <em>Anyone with the link can view</em> atau <em>Publish to web CSV</em>), atau URL Google Apps Script Web App.</p>
-                </div>
+              <div>
+                <h3 class="font-display font-bold text-sm text-[#17231D]">Sinkronisasi Real-Time Multi-Browser</h3>
+                <p class="text-xs text-[#51625A] mt-0.5 leading-relaxed">Hubungkan URL Web App Google Apps Script agar seluruh data Surabaya48 otomatis tersimpan &amp; sinkron bersamaan di Chrome, Edge, Safari, maupun HP tanpa login ulang dan anti bentrok.</p>
               </div>
 
-              <div class="space-y-2.5">
+              <div class="space-y-2">
+                <label for="gas-webapp-url-input" class="block text-xs font-semibold text-[#17231D]">URL Web App Apps Script (berakhiran <code>/exec</code>)</label>
                 <input
-                  id="gsheets-url-input"
+                  id="gas-webapp-url-input"
                   type="url"
-                  value="${escapeHtml(sheetConfig.url || "")}"
-                  placeholder="https://docs.google.com/spreadsheets/d/.../edit atau URL CSV / Apps Script"
+                  value="${escapeHtml(sheetConfig.gasUrl || "")}"
+                  placeholder="https://script.google.com/macros/s/.../exec"
                   class="field-input"
                 />
-                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <label class="inline-flex items-center gap-2 text-xs font-medium text-[#17231D] cursor-pointer">
-                    <input id="gsheets-autosync-toggle" type="checkbox" ${sheetConfig.autoSync ? "checked" : ""} class="w-4 h-4 accent-[#00A86B]" />
-                    <span>Perbarui otomatis saat GSheets diupdate</span>
-                  </label>
-                  <select id="gsheets-interval-select" class="field-input !w-auto !py-1.5 !text-xs cursor-pointer" aria-label="Interval auto-sync">
-                    <option value="30" ${Number(sheetConfig.intervalSec) === 30 ? "selected" : ""}>Tiap 30 detik</option>
-                    <option value="60" ${Number(sheetConfig.intervalSec) === 60 ? "selected" : ""}>Tiap 1 menit</option>
-                    <option value="300" ${Number(sheetConfig.intervalSec) === 300 ? "selected" : ""}>Tiap 5 menit</option>
-                  </select>
-                </div>
               </div>
 
-              <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                <button type="button" onclick="saveAndSyncGoogleSheet()" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Hubungkan &amp; Sinkronkan</button>
-                ${sheetConfig.url ? `<button type="button" onclick="disconnectGoogleSheet()" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold text-[#C71F4C] cursor-pointer">Putuskan</button>` : ""}
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2 text-xs font-medium text-[#17231D] cursor-pointer">
+                  <input id="gas-autosync-toggle" type="checkbox" ${sheetConfig.gasAutoSync !== false ? "checked" : ""} onchange="updateGasAutoSyncSettings()" class="w-4 h-4 accent-[#00A86B]" />
+                  <span>Auto-sync real-time lintas browser</span>
+                </label>
+                <select id="gas-poll-select" onchange="updateGasAutoSyncSettings()" class="field-input !w-auto !py-1.5 !text-xs cursor-pointer" aria-label="Interval cek perubahan">
+                  <option value="5" ${Number(sheetConfig.gasPollSec) === 5 ? "selected" : ""}>Cek tiap 5 dtk</option>
+                  <option value="10" ${Number(sheetConfig.gasPollSec || 10) === 10 ? "selected" : ""}>Cek tiap 10 dtk</option>
+                  <option value="30" ${Number(sheetConfig.gasPollSec) === 30 ? "selected" : ""}>Cek tiap 30 dtk</option>
+                  <option value="60" ${Number(sheetConfig.gasPollSec) === 60 ? "selected" : ""}>Cek tiap 60 dtk</option>
+                </select>
               </div>
-              <p class="text-[11px] text-[#51625A]">
-                ${sheetConfig.lastSyncedAt ? `Sync terakhir: <strong class="text-[#17231D]">${escapeHtml(sheetConfig.lastSyncedAt)}</strong> (${escapeHtml(sheetConfig.lastStatus || "OK")})` : "Belum terhubung ke Google Sheets eksternal."}
-              </p>
+
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="button" onclick="saveAndConnectGasWebApp()" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Hubungkan &amp; Sync</button>
+                ${sheetConfig.gasUrl ? `
+                  <button type="button" onclick="pushToGasWebApp({ silent: false, force: false })" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Kirim</button>
+                  <button type="button" onclick="pullFromGasWebApp({ silent: false, onlyIfNewer: false })" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Tarik</button>
+                  <button type="button" onclick="disconnectGasWebApp()" class="text-xs font-semibold text-[#C71F4C] hover:underline px-2 py-1 cursor-pointer ml-auto">Putuskan</button>
+                ` : ""}
+              </div>
+
+              ${sheetConfig.gasUrl ? `
+                <p class="text-[11px] text-[#51625A] tabular-nums">
+                  Terhubung ke <strong class="text-[#17231D]">${escapeHtml(sheetConfig.gasSheetName || "Google Sheets")}</strong> · Revisi <strong>${Number(sheetConfig.gasRevision) || 0}</strong>${sheetConfig.gasLastSyncAt ? ` · ${escapeHtml(sheetConfig.gasLastAction || "Sync")} ${escapeHtml(sheetConfig.gasLastSyncAt)}` : ""}
+                </p>
+              ` : ""}
             </div>
 
-            <!-- Section 2: Upload Local Spreadsheet File -->
-            <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#DCE8E1] space-y-3.5">
+            <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#DCE8E1] space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 class="font-display font-bold text-sm text-[#17231D]">2. Unggah File Spreadsheet (.xlsx, .xls, .csv)</h3>
-                  <p class="text-xs text-[#51625A] mt-0.5">Mendukung header kolom Bahasa Indonesia maupun Inggris.</p>
+                  <h3 class="font-display font-bold text-sm text-[#17231D]">Kode Google Apps Script (<code>Code.gs</code>)</h3>
+                  <p class="text-xs text-[#51625A] mt-0.5">Pasang 1x di Google Sheets Anda sebagai penampung data &amp; pengatur anti-bentrok multi-browser.</p>
                 </div>
-                <button type="button" onclick="downloadTemplateCsv()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Unduh Template CSV</button>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="copyAppsScriptCode()" class="btn-primary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Salin Kode</button>
+                  <button type="button" onclick="downloadAppsScriptCode()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Unduh Code.gs</button>
+                  <button type="button" onclick="toggleGasCodePreview()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">${gasCodePreviewOpen ? "Tutup" : "Lihat"}</button>
+                </div>
               </div>
 
-              <label
-                for="spreadsheet-file-input"
-                id="dropzone-label"
-                class="block border-2 border-dashed border-[#BFD6CA] hover:border-[#00A86B] bg-[#F8FCF9] rounded-2xl p-6 text-center cursor-pointer transition-colors"
-                ondragover="event.preventDefault(); this.classList.add('border-[#00A86B]','bg-[#ECF8F1]');"
-                ondragleave="this.classList.remove('border-[#00A86B]','bg-[#ECF8F1]');"
-                ondrop="handleSpreadsheetDrop(event)"
-              >
-                <input id="spreadsheet-file-input" type="file" accept=".csv,.tsv,.xlsx,.xls" class="hidden" onchange="handleSpreadsheetFileInput(this)" />
-                <p class="font-display font-semibold text-sm text-[#17231D]">Klik untuk memilih file atau seret ke sini</p>
-                <p class="text-xs text-[#51625A] mt-1">Kolom: Nama Lengkap, Panggilan, Generasi, Tanggal Lahir, Tanggal Join, Team, Histori Team, Tanggal Graduate</p>
-              </label>
+              <ol class="text-[11px] text-[#45564E] space-y-1 list-decimal pl-4 leading-relaxed">
+                <li>Buat Google Sheets baru, buka menu <strong>Ekstensi → Apps Script</strong>.</li>
+                <li>Hapus kode lama, tempel isi <strong>Code.gs</strong> di atas, lalu tekan <strong>Simpan</strong>.</li>
+                <li>Klik <strong>Terapkan → Deployment baru</strong> → pilih <strong>Aplikasi Web</strong>.</li>
+                <li>Set <em>Jalankan sebagai</em>: <strong>Saya</strong> &amp; <em>Siapa yang memiliki akses</em>: <strong>Siapa saja</strong>.</li>
+                <li>Salin URL <code>/exec</code> yang muncul, tempel di kolom atas, lalu klik <strong>Hubungkan &amp; Sync</strong>.</li>
+              </ol>
 
-              <div id="spreadsheet-preview" class="hidden space-y-3 pt-2"></div>
+              ${gasCodePreviewOpen ? `
+                <pre class="max-h-60 overflow-auto rounded-xl bg-[#0F241B] text-[#E3F5EC] p-3 text-[10.5px] leading-relaxed font-mono whitespace-pre">${escapeHtml(APPS_SCRIPT_CODE_TEMPLATE)}</pre>
+              ` : ""}
             </div>
           </div>
-        `
-      );
+        `;
+      } else if (tab === "api") {
+        const noticeHtml = gsheetsUiState.errorNotice
+          ? `<div class="p-3 rounded-xl bg-[#FEEEF2] border border-[#F2C6D2] text-xs text-[#9E1C42] flex flex-wrap items-center justify-between gap-2"><span>${escapeHtml(gsheetsUiState.errorNotice)}</span></div>`
+          : "";
+        const busyHtml = gsheetsUiState.isBusy
+          ? `<div class="p-3 rounded-xl bg-[#EAF7F0] border border-[#BDE0CD] text-xs font-semibold text-[#17643C]">${escapeHtml(gsheetsUiState.busyLabel || "Memproses...")}</div>`
+          : "";
+
+        if (authState.isCheckingAuth) {
+          panelHtml = `<div class="p-8 rounded-2xl bg-[#F5F9F7] border border-[#DCE8E1] text-center text-xs text-[#51625A]">Memeriksa koneksi akun Google...</div>`;
+        } else if (authState.needsAuth || gsheetsUiState.needsReauth) {
+          panelHtml = `
+            <div class="p-5 sm:p-6 rounded-2xl bg-[#F5F9F7] border border-[#DCE8E1] flex flex-col items-center text-center gap-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-[#E4F5EC] text-[#00A86B] flex items-center justify-center">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8M12 13v4"/>
+                </svg>
+              </div>
+              <div class="space-y-1 max-w-md">
+                <h3 class="font-display font-bold text-sm text-[#17231D]">Hubungkan ke Google Sheets</h3>
+                <p class="text-xs text-[#51625A] leading-relaxed">Masuk dengan akun Google untuk membuat spreadsheet baru, membaca, dan memperbarui seluruh data Surabaya48 (member, tracklist, senbatsu, teater, jadwal, events, birthday, dan shuffle team) langsung ke Google Sheets.</p>
+              </div>
+              ${noticeHtml}
+              ${busyHtml}
+              ${renderGoogleSignInButtonHtml(gsheetsUiState.needsReauth ? "Sign in again with Google" : "Sign in with Google")}
+            </div>
+          `;
+        } else {
+          panelHtml = `
+            <div class="space-y-4">
+              ${noticeHtml}
+              ${busyHtml}
+              <div class="p-4 rounded-2xl bg-[#F2F9F5] border border-[#CBE4D6] flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-semibold text-[#2E8B57]">Akun Google Terhubung</p>
+                  <p class="text-xs font-bold text-[#17231D] truncate">${escapeHtml(authState.user?.displayName || authState.user?.email || "Pengguna Google")}</p>
+                  ${authState.user?.email && authState.user?.displayName ? `<p class="text-[11px] text-[#51625A] truncate">${escapeHtml(authState.user.email)}</p>` : ""}
+                </div>
+                <button type="button" onclick="handleGoogleSheetsSignOut()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold text-[#51625A] cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Keluar</button>
+              </div>
+
+              ${sheetConfig.spreadsheetId ? `
+                <div class="p-4 rounded-2xl bg-white border border-[#DCE8E1] space-y-3">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-[11px] font-semibold text-[#51625A]">Spreadsheet Aktif</p>
+                      <h3 class="font-display font-bold text-sm text-[#17231D] truncate">${escapeHtml(sheetConfig.spreadsheetTitle || "Google Sheets")}</h3>
+                      <p class="text-[11px] text-[#63746B] tabular-nums mt-0.5">${sheetConfig.lastApiSyncAt ? `Terakhir ${escapeHtml(sheetConfig.lastApiAction || "Sync")}: ${escapeHtml(sheetConfig.lastApiSyncAt)}` : "Belum pernah dikirim / ditarik"}</p>
+                    </div>
+                    <a href="${linkedUrl}" target="_blank" rel="noopener noreferrer" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold text-[#2E8B57] whitespace-nowrap">Buka GSheets ↗</a>
+                  </div>
+
+                  <p class="text-[11px] text-[#51625A] tabular-nums">
+                    Siap disinkronkan: ${snap.members.length} member · ${snap.releases.length} rilis · ${snap.theaterSetlists.length} setlist · ${snap.theaterSchedules.length} jadwal · ${snap.eventsList.length} events · ${snap.birthdayEventsList.length} birthday.
+                  </p>
+
+                  <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <button type="button" onclick="confirmPushToGSheets()" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Kirim ke GSheets</button>
+                    <button type="button" onclick="confirmPullFromGSheets()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Tarik dari GSheets</button>
+                    <button type="button" onclick="unlinkApiSpreadsheet()" class="text-xs font-semibold text-[#C71F4C] hover:underline px-2 py-1 cursor-pointer ml-auto" ${gsheetsUiState.isBusy ? "disabled" : ""}>Ganti / Lepas</button>
+                  </div>
+                </div>
+              ` : `
+                <div class="p-4 rounded-2xl bg-white border border-[#DCE8E1] space-y-3.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 class="font-display font-bold text-sm text-[#17231D]">Pilih atau Buat Spreadsheet</h3>
+                      <p class="text-xs text-[#51625A] mt-0.5">Buat database baru otomatis dengan 14 tab rapi, atau tempel tautan Google Sheets yang sudah ada.</p>
+                    </div>
+                  </div>
+                  <button type="button" onclick="createNewGSheetsDatabase()" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>+ Buat Spreadsheet Baru</button>
+                  <div class="pt-2 border-t border-[#E6EEEA] space-y-2">
+                    <label for="gsheets-api-url-input" class="block text-xs font-semibold text-[#17231D]">Atau hubungkan tautan / ID spreadsheet yang ada</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                      <input id="gsheets-api-url-input" type="text" placeholder="https://docs.google.com/spreadsheets/d/.../edit" class="field-input flex-1" />
+                      <button type="button" onclick="connectExistingSpreadsheetByUrl()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Hubungkan</button>
+                    </div>
+                  </div>
+                </div>
+              `}
+            </div>
+          `;
+        }
+      } else if (tab === "file") {
+        panelHtml = `
+          <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#DCE8E1] space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display font-bold text-sm text-[#17231D]">Unggah File Spreadsheet (.xlsx, .xls, .csv)</h3>
+                <p class="text-xs text-[#51625A] mt-0.5">Mendukung header kolom Bahasa Indonesia maupun Inggris.</p>
+              </div>
+              <button type="button" onclick="downloadTemplateCsv()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Unduh Template CSV</button>
+            </div>
+            <label
+              for="spreadsheet-file-input"
+              id="dropzone-label"
+              class="block border-2 border-dashed border-[#BFD6CA] hover:border-[#00A86B] bg-[#F8FCF9] rounded-2xl p-6 text-center cursor-pointer transition-colors"
+              ondragover="event.preventDefault(); this.classList.add('border-[#00A86B]','bg-[#ECF8F1]');"
+              ondragleave="this.classList.remove('border-[#00A86B]','bg-[#ECF8F1]');"
+              ondrop="handleSpreadsheetDrop(event)"
+            >
+              <input id="spreadsheet-file-input" type="file" accept=".csv,.tsv,.xlsx,.xls" class="hidden" onchange="handleSpreadsheetFileInput(this)" />
+              <p class="font-display font-semibold text-sm text-[#17231D]">Klik untuk memilih file atau seret ke sini</p>
+              <p class="text-xs text-[#51625A] mt-1">Kolom: Nama Lengkap, Panggilan, Generasi, Tanggal Lahir, Tanggal Join, Team, Histori Team, Tanggal Graduate</p>
+            </label>
+            <div id="spreadsheet-preview" class="hidden space-y-3 pt-2"></div>
+          </div>
+        `;
+      } else {
+        panelHtml = `
+          <div class="p-4 sm:p-5 rounded-2xl bg-[#F2F9F5] border border-[#CBE4D6] space-y-3.5">
+            <div>
+              <h3 class="font-display font-bold text-sm text-[#17231D]">Tarik dari Tautan CSV Publik (Hanya Baca)</h3>
+              <p class="text-xs text-[#51625A] mt-0.5">Alternatif tanpa login: tempel URL Google Sheets publik (<em>Anyone with the link can view</em> / <em>Publish to web CSV</em>) untuk menarik tab Member saja.</p>
+            </div>
+            <div class="space-y-2.5">
+              <input
+                id="gsheets-url-input"
+                type="url"
+                value="${escapeHtml(sheetConfig.url || "")}"
+                placeholder="https://docs.google.com/spreadsheets/d/.../edit atau URL CSV"
+                class="field-input"
+              />
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <label class="inline-flex items-center gap-2 text-xs font-medium text-[#17231D] cursor-pointer">
+                  <input id="gsheets-autosync-toggle" type="checkbox" ${sheetConfig.autoSync ? "checked" : ""} class="w-4 h-4 accent-[#00A86B]" />
+                  <span>Perbarui otomatis saat GSheets diupdate</span>
+                </label>
+                <select id="gsheets-interval-select" class="field-input !w-auto !py-1.5 !text-xs cursor-pointer" aria-label="Interval auto-sync">
+                  <option value="30" ${Number(sheetConfig.intervalSec) === 30 ? "selected" : ""}>Tiap 30 detik</option>
+                  <option value="60" ${Number(sheetConfig.intervalSec) === 60 ? "selected" : ""}>Tiap 1 menit</option>
+                  <option value="300" ${Number(sheetConfig.intervalSec) === 300 ? "selected" : ""}>Tiap 5 menit</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+              <button type="button" onclick="saveAndSyncGoogleSheet()" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Hubungkan &amp; Tarik</button>
+              ${sheetConfig.url ? `<button type="button" onclick="disconnectGoogleSheet()" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold text-[#C71F4C] cursor-pointer">Putuskan</button>` : ""}
+            </div>
+            <p class="text-[11px] text-[#51625A]">
+              ${sheetConfig.lastSyncedAt ? `Sync terakhir: <strong class="text-[#17231D]">${escapeHtml(sheetConfig.lastSyncedAt)}</strong> (${escapeHtml(sheetConfig.lastStatus || "OK")})` : "Belum terhubung ke tautan CSV publik."}
+            </p>
+          </div>
+        `;
+      }
+
+      wrap.innerHTML = `<div class="space-y-4">${tabsHtml}${panelHtml}</div>`;
     }
 
     function downloadTemplateCsv() {
@@ -7504,12 +8549,16 @@
     }
 
     function disconnectGoogleSheet() {
-      sheetConfig = { url: "", autoSync: false, intervalSec: 60, lastSyncedAt: "", lastStatus: "" };
+      sheetConfig.url = "";
+      sheetConfig.autoSync = false;
+      sheetConfig.intervalSec = 60;
+      sheetConfig.lastSyncedAt = "";
+      sheetConfig.lastStatus = "";
       saveSheetConfig();
       setupAutoSyncTimer();
       renderSheetStatusBar();
       closeModal();
-      showToast("Koneksi Google Sheets diputuskan.", "info");
+      showToast("Tautan CSV publik Google Sheets diputuskan.", "info");
     }
 
     async function syncFromGoogleSheet(silent = false) {
@@ -7578,6 +8627,9 @@
 
     // Re-sync instantly when user returns to this tab if auto-sync is enabled
     document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && sheetConfig.gasUrl && sheetConfig.gasAutoSync) {
+        pullFromGasWebApp({ silent: true, onlyIfNewer: true });
+      }
       if (!document.hidden && sheetConfig.url && sheetConfig.autoSync) {
         syncFromGoogleSheet(true);
       }
@@ -9388,16 +10440,7 @@
     const THEATER_ACTIVE_TEAMS = ["Team S", "Team U", "Team B", "Trainee"];
 
     function createDefaultTeamPresets() {
-      return [
-        { id: "tp_sub48", name: "Semua Tim (SUB48)", teams: [...THEATER_ACTIVE_TEAMS], targetCount: 16, pinnedMemberIds: [], isBuiltIn: true },
-        { id: "tp_team_s", name: "Team S", teams: ["Team S"], targetCount: 16, pinnedMemberIds: [], isBuiltIn: true },
-        { id: "tp_team_u", name: "Team U", teams: ["Team U"], targetCount: 16, pinnedMemberIds: [], isBuiltIn: true },
-        { id: "tp_team_b", name: "Team B", teams: ["Team B"], targetCount: 16, pinnedMemberIds: [], isBuiltIn: true },
-        { id: "tp_trainee", name: "Trainee", teams: ["Trainee"], targetCount: 16, pinnedMemberIds: [], isBuiltIn: true },
-        { id: "tp_s_u", name: "Gabungan S + U", teams: ["Team S", "Team U"], targetCount: 16, pinnedMemberIds: [], isBuiltIn: false },
-        { id: "tp_s_trn", name: "Team S + Trainee", teams: ["Team S", "Trainee"], targetCount: 16, pinnedMemberIds: [], isBuiltIn: false },
-        { id: "tp_u_b", name: "Gabungan U + B", teams: ["Team U", "Team B"], targetCount: 16, pinnedMemberIds: [], isBuiltIn: false }
-      ];
+      return [];
     }
 
     function normalizePerformingTeams(rawTeams, fallbackCategory = "SUB48") {
@@ -9433,9 +10476,9 @@
           return initial;
         }
         const parsed = JSON.parse(raw);
-        const presets = Array.isArray(parsed?.presets) && parsed.presets.length
+        const presets = Array.isArray(parsed?.presets)
           ? parsed.presets.map((p, i) => normalizeTeamPreset(p, i))
-          : createDefaultTeamPresets();
+          : [];
         const restMemberIds = normalizeMemberIdList(parsed?.restMemberIds);
         return { presets, restMemberIds };
       } catch (e) {
@@ -9446,6 +10489,7 @@
     function saveTheaterTeamMgmt() {
       try {
         localStorage.setItem(THEATER_TEAM_MGMT_KEY, JSON.stringify(theaterTeamMgmt));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("team_mgmt");
       } catch (e) {
         showToast("Gagal menyimpan manajemen tim teater.", "error");
       }
@@ -9639,93 +10683,7 @@
     }
 
     function createInitialTheaterSchedules() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth();
-      const activeSetlists = theaterSetlists.filter(s => !s.isInactive);
-      const pool = activeSetlists.length ? activeSetlists : theaterSetlists;
-      if (!pool.length) return [];
-
-      const daysInMonth = new Date(y, m + 1, 0).getDate();
-      const result = [];
-      let rot = 0;
-
-      for (let day = 1; day <= daysInMonth && result.length < 10; day++) {
-        const dt = new Date(y, m, day);
-        const dow = dt.getDay(); // 0 Min, 4 Kam, 5 Jum, 6 Sab
-        const iso = toISODateLocal(dt);
-        if (dow === 4 || dow === 5) {
-          const sl = pool[rot % pool.length];
-          rot++;
-          result.push({
-            id: `sch_seed_${y}_${m}_${day}_1900`,
-            date: iso,
-            time: "19:00",
-            setlistId: sl.id,
-            category: sl.category,
-            setlistTitle: sl.title,
-            showType: "Reguler",
-            seitansaiMemberId: "",
-            lineupMemberIds: computeAutoLineupForSetlist(sl, 16),
-            notes: ""
-          });
-        } else if (dow === 6) {
-          const sl = pool[rot % pool.length];
-          rot++;
-          result.push({
-            id: `sch_seed_${y}_${m}_${day}_1400`,
-            date: iso,
-            time: "14:00",
-            setlistId: sl.id,
-            category: sl.category,
-            setlistTitle: sl.title,
-            showType: "Reguler",
-            seitansaiMemberId: "",
-            lineupMemberIds: computeAutoLineupForSetlist(sl, 16),
-            notes: "Show Siang"
-          });
-          const sl2 = pool[rot % pool.length];
-          rot++;
-          result.push({
-            id: `sch_seed_${y}_${m}_${day}_1900`,
-            date: iso,
-            time: "19:00",
-            setlistId: sl2.id,
-            category: sl2.category,
-            setlistTitle: sl2.title,
-            showType: "Reguler",
-            seitansaiMemberId: "",
-            lineupMemberIds: computeAutoLineupForSetlist(sl2, 16),
-            notes: "Show Malam"
-          });
-        } else if (dow === 0) {
-          const sl = pool[rot % pool.length];
-          rot++;
-          result.push({
-            id: `sch_seed_${y}_${m}_${day}_1600`,
-            date: iso,
-            time: "16:00",
-            setlistId: sl.id,
-            category: sl.category,
-            setlistTitle: sl.title,
-            showType: "Reguler",
-            seitansaiMemberId: "",
-            lineupMemberIds: computeAutoLineupForSetlist(sl, 16),
-            notes: "Show Sore"
-          });
-        }
-      }
-
-      // Auto-tag Seitansai for any active member whose birthday is in this month
-      const bdayMembers = members.filter(mem => isActiveMember(mem) && getBirthMonth(mem.dob) === (m + 1));
-      if (bdayMembers.length > 0 && result.length > 0) {
-        const bm = bdayMembers[0];
-        const match = result.find(s => s.category === bm.currentTeam) || result[Math.min(2, result.length - 1)];
-        match.showType = "Seitansai";
-        match.seitansaiMemberId = bm.id;
-        match.notes = `Seitansai ${bm.nickName || bm.fullName}`;
-      }
-      return result;
+      return [];
     }
 
     function normalizeScheduleItem(s, idx = 0) {
@@ -9768,6 +10726,7 @@
     function saveTheaterSchedules() {
       try {
         localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(theaterSchedules));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("schedules");
       } catch (e) {
         showToast("Gagal menyimpan jadwal teater.", "error");
       }
@@ -11124,79 +12083,7 @@
     }
 
     function createInitialEvents() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const mo = String(now.getMonth() + 1).padStart(2, "0");
-      const teamPick = (n, off = 0) => {
-        const ids = pickSeedIds(n, off);
-        const first = ids[0] ? members.find(m => m.id === ids[0]) : null;
-        return { ids, cId: first ? first.id : "", cName: first ? first.fullName : "" };
-      };
-      const mkSeedSong = (code, title, n, off = 0) => {
-        if (code === "M00") return { id: uid("etr"), kind: "song", code, title, centerMemberId: "", centerName: "", participantsCount: 0, blockingOrder: [] };
-        const p = teamPick(n, off);
-        return { id: uid("etr"), kind: "song", code, title, centerMemberId: p.cId, centerName: p.cName, participantsCount: p.ids.length || n, blockingOrder: p.ids };
-      };
-      const winner = members.filter(m => isActiveMember(m))[0];
-      const runnerUp = members.filter(m => isActiveMember(m))[1];
-
-      return [
-        {
-          id: "evt_seed_anniv",
-          category: "events",
-          code: "EV-01",
-          title: "Surabaya48 Summer Fest",
-          date: `${y}-${mo}-21`,
-          venue: "Grand Atrium Surabaya",
-          tracks: [
-            mkSeedSong("M00", "Overture SUB48 ver.", 0),
-            mkSeedSong("M01", "Cahaya Panggung Surabaya", 16, 0),
-            mkSeedSong("M02", "Musim Panas di Tunjungan", 16, 1),
-            { id: uid("ediv"), kind: "divider", code: "MC", title: "MC" },
-            mkSeedSong("M03", "Melodi Bintang Timur", 5, 2),
-            mkSeedSong("M04", "Surat dari Selatan", 4, 5),
-            { id: uid("ediv"), kind: "divider", code: "ENC", title: "ENC" },
-            mkSeedSong("M05", "Langkah Tanpa Henti", 16, 0)
-          ]
-        },
-        {
-          id: "evt_seed_ssk",
-          category: "sousenkyo",
-          code: "SSK-01",
-          title: "Sousenkyo Single ke-5",
-          date: `${y}-${mo}-28`,
-          venue: "Surabaya Convention Hall",
-          highlightLabel: "Peringkat #1 / Kursi",
-          highlightValue: winner ? `${winner.nickName || winner.fullName} · 16 Kursi` : "16 Kursi",
-          tracks: [
-            mkSeedSong("M00", "Overture Sousenkyo ver.", 0),
-            mkSeedSong("M01", "Panggung Impian", 16, 0),
-            mkSeedSong("M02", "Suara Kalian Semua", 16, 3),
-            { id: uid("ediv"), kind: "divider", code: "MC", title: "MC" },
-            mkSeedSong("M03", "Detik Pengumuman", 16, 0),
-            { id: uid("ediv"), kind: "divider", code: "ENC", title: "ENC" },
-            mkSeedSong("M04", "Juara di Hatiku", 16, 0)
-          ]
-        },
-        {
-          id: "evt_seed_janken",
-          category: "janken",
-          code: "JNK-01",
-          title: "Turnamen Janken SUB48",
-          date: `${y}-${mo}-14`,
-          venue: "SUB48 Theater Hall",
-          highlightLabel: "Juara Bertahan",
-          highlightValue: runnerUp ? `${runnerUp.nickName || runnerUp.fullName}` : "TBA",
-          tracks: [
-            mkSeedSong("M00", "Overture Janken ver.", 0),
-            mkSeedSong("M01", "Batu Gunting Kertas!", 16, 1),
-            { id: uid("ediv"), kind: "divider", code: "MC", title: "MC" },
-            mkSeedSong("M02", "Final Stage Medley", 8, 2),
-            { id: uid("ediv"), kind: "divider", code: "ENC", title: "ENC" },
-            mkSeedSong("M03", "Takdir di Tangan Kita", 16, 1)
-          ]
-        }
-      ];
+      return [];
     }
 
     function normalizeEventTrack(tr, idx = 0) {
@@ -11261,6 +12148,7 @@
     function saveEventsData() {
       try {
         localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(eventsList));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("events");
       } catch (e) {
         showToast("Gagal menyimpan data events.", "error");
       }
@@ -11268,61 +12156,7 @@
 
     // Meet & Greet Timetable storage (2SHOT | MnG | Online Talking)
     function createInitialMngData() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const mo = String(now.getMonth() + 1).padStart(2, "0");
-      const active = members.filter(m => isActiveMember(m));
-      const baseSessions = [
-        { id: "ses1", label: "Sesi 1", time: "10:00 - 11:00" },
-        { id: "ses2", label: "Sesi 2", time: "11:15 - 12:15" },
-        { id: "ses3", label: "Sesi 3", time: "13:30 - 14:30" },
-        { id: "ses4", label: "Sesi 4", time: "14:45 - 15:45" },
-        { id: "ses5", label: "Sesi 5", time: "16:00 - 17:00" }
-      ];
-      const makeGrid = (lanes, offset, soldIdx = []) => {
-        const slots = {};
-        lanes.forEach((_, li) => {
-          baseSessions.forEach((ses, si) => {
-            if (!active.length) return;
-            const m = active[(offset + li * baseSessions.length + si) % active.length];
-            const k = `${li}|${ses.id}`;
-            slots[k] = { memberId: m.id, status: soldIdx.includes(li * 10 + si) ? "Sold Out" : "Tersedia", note: "" };
-          });
-        });
-        return slots;
-      };
-      return [
-        {
-          id: "mng_seed_2shot",
-          mode: "2SHOT",
-          title: "2SHOT Festival Surabaya",
-          date: `${y}-${mo}-22`,
-          venue: "Hall A · Booth 2SHOT",
-          lanes: ["Jalur 1", "Jalur 2", "Jalur 3", "Jalur 4"],
-          sessions: JSON.parse(JSON.stringify(baseSessions)),
-          slots: makeGrid(["1", "2", "3", "4"], 0, [0, 12, 21])
-        },
-        {
-          id: "mng_seed_mng",
-          mode: "MnG",
-          title: "Meet & Greet Single Release",
-          date: `${y}-${mo}-23`,
-          venue: "Hall B · Main Floor",
-          lanes: ["Jalur 1", "Jalur 2", "Jalur 3", "Jalur 4"],
-          sessions: JSON.parse(JSON.stringify(baseSessions)),
-          slots: makeGrid(["1", "2", "3", "4"], 5, [1, 11])
-        },
-        {
-          id: "mng_seed_online",
-          mode: "Online Talking",
-          title: "Online Talking Weekend",
-          date: `${y}-${mo}-29`,
-          venue: "Video Room SUB48",
-          lanes: ["Room A", "Room B", "Room C"],
-          sessions: JSON.parse(JSON.stringify(baseSessions)),
-          slots: makeGrid(["1", "2", "3"], 2, [2, 13])
-        }
-      ];
+      return [];
     }
 
     function normalizeMngEvent(ev, idx = 0) {
@@ -11362,6 +12196,7 @@
     function saveMngData() {
       try {
         localStorage.setItem(MNG_STORAGE_KEY, JSON.stringify(mngEvents));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("mng");
       } catch (e) {
         showToast("Gagal menyimpan jadwal Meet & Greet.", "error");
       }
@@ -11387,40 +12222,7 @@
     }
 
     function createInitialBirthdayEvents() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const mo1 = now.getMonth() + 1;
-      const teamPick = (n, off = 0) => {
-        const ids = pickSeedIds(n, off);
-        const first = ids[0] ? members.find(m => m.id === ids[0]) : null;
-        return { ids, cId: first ? first.id : "", cName: first ? first.fullName : "" };
-      };
-      const mkSeedSong = (code, title, n, off = 0) => {
-        if (code === "M00") return { id: uid("etr"), kind: "song", code, title, centerMemberId: "", centerName: "", participantsCount: 0, blockingOrder: [] };
-        const p = teamPick(n, off);
-        return { id: uid("etr"), kind: "song", code, title, centerMemberId: p.cId, centerName: p.cName, participantsCount: p.ids.length || n, blockingOrder: p.ids };
-      };
-      return [
-        {
-          id: "bday_seed_anniv",
-          category: "birthday",
-          code: "BD-01",
-          title: "SURABAYA48 Anniversary Concert",
-          date: clampMonthDate(y, mo1, 25),
-          venue: "Grand City Convention Hall",
-          tracks: [
-            mkSeedSong("M00", "Overture Anniversary ver.", 0),
-            mkSeedSong("M01", "Sorak Ulang Tahun Kita", 16, 0),
-            mkSeedSong("M02", "Cahaya Lima Tahun", 16, 2),
-            { id: uid("ediv"), kind: "divider", code: "MC", title: "MC" },
-            mkSeedSong("M03", "Melodi Generasi Baru", 5, 4),
-            mkSeedSong("M04", "Lilin di Tengah Panggung", 4, 1),
-            { id: uid("ediv"), kind: "divider", code: "ENC", title: "ENC" },
-            { id: uid("eanc"), kind: "anc", code: "ANC", title: "Pengumuman Single ke-6 & Formasi Senbatsu Baru" },
-            mkSeedSong("M05", "Janji Hari Jadi", 16, 0)
-          ]
-        }
-      ];
+      return [];
     }
 
     function loadBirthdayEventsData() {
@@ -11442,65 +12244,14 @@
     function saveBirthdayEventsData() {
       try {
         localStorage.setItem(BIRTHDAY_EVENTS_STORAGE_KEY, JSON.stringify(birthdayEventsList));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("birthday_events");
       } catch (e) {
         showToast("Gagal menyimpan data Birthday Concert.", "error");
       }
     }
 
     function createInitialBirthdayMngData() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const mo1 = now.getMonth() + 1;
-      const active = members.filter(m => isActiveMember(m));
-      const baseSessions = [
-        { id: "bses1", label: "Sesi 1", time: "10:00 - 11:00" },
-        { id: "bses2", label: "Sesi 2", time: "11:15 - 12:15" },
-        { id: "bses3", label: "Sesi 3", time: "13:30 - 14:30" },
-        { id: "bses4", label: "Sesi 4", time: "14:45 - 15:45" }
-      ];
-      const makeGrid = (lanes, offset, soldIdx = []) => {
-        const slots = {};
-        lanes.forEach((_, li) => {
-          baseSessions.forEach((ses, si) => {
-            if (!active.length) return;
-            const m = active[(offset + li * baseSessions.length + si) % active.length];
-            slots[`${li}|${ses.id}`] = { memberId: m.id, status: soldIdx.includes(li * 10 + si) ? "Sold Out" : "Tersedia", note: "" };
-          });
-        });
-        return slots;
-      };
-      return [
-        {
-          id: "bmng_seed_2shot",
-          mode: "2SHOT",
-          title: "Birthday 2SHOT Special",
-          date: clampMonthDate(y, mo1, 26),
-          venue: "Hall A · Birthday Booth",
-          lanes: ["Jalur 1", "Jalur 2", "Jalur 3", "Jalur 4"],
-          sessions: JSON.parse(JSON.stringify(baseSessions)),
-          slots: makeGrid(["1", "2", "3", "4"], 1, [0, 11])
-        },
-        {
-          id: "bmng_seed_mng",
-          mode: "MnG",
-          title: "Anniversary Meet & Greet",
-          date: clampMonthDate(y, mo1, 27),
-          venue: "Hall B · Anniversary Stage",
-          lanes: ["Jalur 1", "Jalur 2", "Jalur 3", "Jalur 4"],
-          sessions: JSON.parse(JSON.stringify(baseSessions)),
-          slots: makeGrid(["1", "2", "3", "4"], 4, [2, 10])
-        },
-        {
-          id: "bmng_seed_online",
-          mode: "Online Talking",
-          title: "Birthday Online Talking",
-          date: clampMonthDate(y, mo1, 30),
-          venue: "Video Room SUB48",
-          lanes: ["Room A", "Room B", "Room C"],
-          sessions: JSON.parse(JSON.stringify(baseSessions)),
-          slots: makeGrid(["1", "2", "3"], 3, [1])
-        }
-      ];
+      return [];
     }
 
     function loadBirthdayMngData() {
@@ -11522,6 +12273,7 @@
     function saveBirthdayMngData() {
       try {
         localStorage.setItem(BIRTHDAY_MNG_STORAGE_KEY, JSON.stringify(birthdayMngEvents));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("birthday_mng");
       } catch (e) {
         showToast("Gagal menyimpan jadwal Birthday Meet & Greet.", "error");
       }
@@ -12851,32 +13603,7 @@
     }
 
     function createInitialSousenkyo() {
-      const active = members.filter(m => isActiveMember(m));
-      const ranked = weightedShuffleMembers(active);
-      const format = { senbatsu: 16, undergirls: 16, nextgirls: 16 };
-      const total = format.senbatsu + format.undergirls + format.nextgirls;
-      const now = new Date();
-      let prevVotes = Infinity;
-      const entries = [];
-      for (let r = 1; r <= total; r++) {
-        const mem = ranked[r - 1] || null;
-        let votes = 0;
-        if (mem) {
-          votes = Math.min(prevVotes - 35, generateSskVotesForRank(r, total));
-          votes = Math.max(120, votes);
-          prevVotes = votes;
-        }
-        entries.push({ rank: r, memberId: mem ? mem.id : "", votes });
-      }
-      return [
-        {
-          id: "ssk_seed_5",
-          title: "Sousenkyo Single ke-5",
-          date: toISODateLocal(now),
-          format,
-          entries
-        }
-      ];
+      return [];
     }
 
     function normalizeSousenkyoEdition(ed, idx = 0) {
@@ -12911,7 +13638,7 @@
           return initial;
         }
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed) || !parsed.length) throw new Error("Format tidak valid");
+        if (!Array.isArray(parsed)) throw new Error("Format tidak valid");
         return parsed.map((e, i) => normalizeSousenkyoEdition(e, i));
       } catch (e) {
         return createInitialSousenkyo();
@@ -12921,6 +13648,7 @@
     function saveSousenkyoData() {
       try {
         localStorage.setItem(SOUSENKYO_STORAGE_KEY, JSON.stringify(sousenkyoList));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("sousenkyo");
       } catch (e) {
         showToast("Gagal menyimpan data Sousenkyo.", "error");
       }
@@ -13938,36 +14666,7 @@
     }
 
     function createInitialJanken() {
-      const active = members.filter(m => isActiveMember(m)).map(m => m.id);
-      const pool = active.slice(0, Math.min(20, active.length));
-      const targetTop = pool.length >= 16 ? 16 : 12;
-      const groups = buildJankenGroups(pool, 4);
-
-      // Seed a few sample match results so Round Robin immediately feels alive
-      groups.forEach((g, gi) => {
-        g.matches.slice(0, 2).forEach((m, mi) => {
-          const pickA = (gi + mi) % 2 === 0;
-          m.winner = pickA ? m.a : m.b;
-          m.handA = pickA ? "batu" : "gunting";
-          m.handB = pickA ? "gunting" : "batu";
-        });
-      });
-
-      const seededIds = getSeededQualifiersFromRoundRobin({ targetTop, groups });
-      const draw = buildJankenDrawBracket(seededIds, targetTop);
-
-      return [
-        {
-          id: "jnk_seed_1",
-          title: "Turnamen Janken SUB48 2026",
-          date: toISODateLocal(new Date()),
-          targetTop,
-          groupCount: 4,
-          participantIds: pool,
-          groups,
-          draw
-        }
-      ];
+      return [];
     }
 
     function loadJankenData() {
@@ -13979,7 +14678,7 @@
           return initial;
         }
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed) || !parsed.length) throw new Error("Format janken tidak valid");
+        if (!Array.isArray(parsed)) throw new Error("Format janken tidak valid");
         parsed.forEach(t => {
           if (t.draw) propagateJankenDraw(t.draw);
         });
@@ -13992,6 +14691,7 @@
     function saveJankenData() {
       try {
         localStorage.setItem(JANKEN_STORAGE_KEY, JSON.stringify(jankenList));
+        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("janken");
       } catch (e) {
         showToast("Gagal menyimpan data turnamen Janken.", "error");
       }
@@ -14609,10 +15309,15 @@
       renderBirthday();
       updateFooterMenuNote();
       setupAutoSyncTimer();
+      setupGasPollingTimer();
+      if (sheetConfig.gasUrl && sheetConfig.gasAutoSync) {
+        pullFromGasWebApp({ silent: true, onlyIfNewer: true });
+      }
       if (sheetConfig.url && sheetConfig.autoSync) {
         syncFromGoogleSheet(true);
       }
     });
   </script>
+  <script type="module" src="/src/gsheetsAuth.ts"></script>
 </body>
 </html>
