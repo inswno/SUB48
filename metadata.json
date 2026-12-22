@@ -1,0 +1,6 @@
+{
+  "name": "SUB48 — Management & Archive Portal",
+  "description": "Portal manajemen member, diskografi, jadwal teater & bloking panggung real-time, senbatsu, agenda event, dan birthday concert SUB48 (Surabaya48).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

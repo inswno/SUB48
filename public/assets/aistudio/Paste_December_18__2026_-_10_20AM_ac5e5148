@@ -1,0 +1,3075 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SUB48 — Management &amp; Archive Portal</title>
+  <meta name="description" content="Portal manajemen member, diskografi, teater, senbatsu, agenda event, dan birthday concert SUB48 (Surabaya48) dengan desain pastel kalem dan interaktif." />
+  <meta property="og:title" content="SUB48 — Management &amp; Archive Portal" />
+  <meta property="og:description" content="Portal manajemen member, diskografi, teater, senbatsu, agenda event, dan birthday concert SUB48 (Surabaya48)." />
+  <meta property="og:type" content="website" />
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'sans-serif'],
+            sans: ['"Inter"', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#FAF8F6',
+            pearl: '#F4F0EC',
+            hairline: '#EAE4DC',
+            ink: '#2F2A28',
+            muted: '#6E6662',
+            mauve: '#B08988',
+            lavenderInk: '#6A5184',
+            sageInk: '#436E55',
+            skyInk: '#3B698C',
+            sandInk: '#946846',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg-ivory: #FAF8F6;
+      --surface-glass: rgba(255, 255, 255, 0.88);
+      --border-soft: #EAE4DC;
+      --ink-primary: #2D2725;
+      --ink-secondary: #6F6661;
+      --grad-start: #B08988;
+      --grad-mid: #9A8C98;
+      --grad-end: #7C9082;
+      --cursor-x: 50vw;
+      --cursor-y: 25vh;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-ivory);
+      color: var(--ink-primary);
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      position: relative;
+      overflow-x: hidden;
+      background-color: var(--bg-ivory);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(235, 214, 218, 0.42) 0%, transparent 42%),
+        radial-gradient(circle at 88% 14%, rgba(223, 211, 236, 0.36) 0%, transparent 40%),
+        radial-gradient(circle at 52% 88%, rgba(205, 226, 213, 0.32) 0%, transparent 46%);
+      background-attachment: fixed;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Interactive Cursor Spotlight */
+    #cursor-spotlight {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(
+        560px circle at var(--cursor-x) var(--cursor-y),
+        rgba(176, 137, 136, 0.11),
+        rgba(154, 140, 152, 0.06) 40%,
+        transparent 72%
+      );
+      transition: opacity 0.3s ease;
+    }
+
+    /* Glassmorphism Surface */
+    .glass-panel {
+      background: var(--surface-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 8px 30px -12px rgba(74, 59, 54, 0.08);
+    }
+
+    /* Hover Card Lift & Team Border Glow */
+    .interactive-card {
+      position: relative;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid #EAE4DC;
+      box-shadow: 0 4px 20px -8px rgba(74, 59, 54, 0.06);
+      transition:
+        transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.24s ease;
+      overflow: hidden;
+    }
+
+    .interactive-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(
+        280px circle at var(--card-mx, 50%) var(--card-my, 50%),
+        rgba(176, 137, 136, 0.12),
+        transparent 68%
+      );
+      transition: opacity 0.25s ease;
+    }
+
+    .interactive-card:hover::before {
+      opacity: 1;
+    }
+
+    .interactive-card:hover {
+      transform: translateY(-4px) scale(1.01);
+      box-shadow: 0 18px 34px -14px rgba(74, 59, 54, 0.13);
+    }
+
+    .interactive-card[data-team="Team S"]:hover { border-color: #9EC5AE; box-shadow: 0 18px 34px -14px rgba(67, 110, 85, 0.16); }
+    .interactive-card[data-team="Team U"]:hover { border-color: #C3B0DB; box-shadow: 0 18px 34px -14px rgba(106, 81, 132, 0.16); }
+    .interactive-card[data-team="Team B"]:hover { border-color: #A2C4E0; box-shadow: 0 18px 34px -14px rgba(59, 105, 140, 0.16); }
+    .interactive-card[data-team="Trainee"]:hover { border-color: #DFBE9F; box-shadow: 0 18px 34px -14px rgba(148, 104, 70, 0.16); }
+    .interactive-card[data-team="X"]:hover { border-color: #C8C0B4; box-shadow: 0 18px 34px -14px rgba(122, 117, 110, 0.14); }
+    .interactive-card[data-team="All"]:hover,
+    .interactive-card:not([data-team]):hover { border-color: #C9AFB0; }
+
+    /* Animated Gradient Primary Button */
+    .btn-gradient {
+      position: relative;
+      overflow: hidden;
+      background-image: linear-gradient(110deg, #B08988 0%, #9A8C98 50%, #7C9082 100%);
+      background-size: 200% auto;
+      background-position: left center;
+      color: #FFFFFF;
+      transition:
+        background-position 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.16s ease,
+        box-shadow 0.25s ease;
+      box-shadow: 0 8px 20px -8px rgba(154, 140, 152, 0.55);
+    }
+
+    .btn-gradient::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -75%;
+      width: 45%;
+      height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      transform: rotate(22deg);
+      transition: left 0.55s ease;
+      pointer-events: none;
+    }
+
+    .btn-gradient:hover {
+      background-position: right center;
+      box-shadow: 0 12px 24px -8px rgba(124, 144, 130, 0.52);
+    }
+
+    .btn-gradient:hover::after {
+      left: 130%;
+    }
+
+    .btn-gradient:active {
+      transform: scale(0.95);
+    }
+
+    /* Team Badges (Exact Order & Pastel Tokens) */
+    .badge-team-s { background-color: #EBF3EE; color: #436E55; border: 1px solid #CDE2D5; }
+    .badge-team-u { background-color: #F2EDF7; color: #6A5184; border: 1px solid #DFD3EC; }
+    .badge-team-b { background-color: #E8F1F8; color: #3B698C; border: 1px solid #C9DDEE; }
+    .badge-trainee { background-color: #FBF0E6; color: #946846; border: 1px solid #F0D9C5; }
+    .badge-x { background-color: #F2EFEA; color: #7A756E; border: 1px solid #DFD9D0; }
+
+    /* Sliding Pill Container */
+    .pill-track {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      background: rgba(244, 240, 236, 0.85);
+      border: 1px solid #EAE4DC;
+      padding: 4px;
+      border-radius: 16px;
+    }
+
+    .pill-indicator {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      border-radius: 12px;
+      background: linear-gradient(120deg, #B08988 0%, #9A8C98 55%, #7C9082 100%);
+      box-shadow: 0 4px 14px -4px rgba(154, 140, 152, 0.48);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .pill-track.pill-soft .pill-indicator {
+      background: #FFFFFF;
+      box-shadow: 0 2px 10px -2px rgba(74, 59, 54, 0.12);
+      border: 1px solid #EAE4DC;
+    }
+
+    .pill-btn {
+      position: relative;
+      z-index: 1;
+      transition: color 0.22s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Smooth View & Modal Transitions */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-view {
+      animation: fadeSlideUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Floating Sparkle & Pulse Accent */
+    @keyframes sparkleFloat {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.82; }
+      50% { transform: scale(1.16) rotate(10deg); opacity: 1; }
+    }
+
+    .sparkle-accent {
+      animation: sparkleFloat 2.8s ease-in-out infinite;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.7; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.22); }
+    }
+
+    .pulse-dot {
+      animation: softPulse 2.2s ease-in-out infinite;
+    }
+
+    /* Toast Slide In */
+    @keyframes toastSlideIn {
+      from {
+        opacity: 0;
+        transform: translateX(28px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+      }
+    }
+
+    .toast-enter {
+      animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F4F0EC;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6CCC2;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B08988;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased text-[#2D2725] selection:bg-[#EBD6DA] selection:text-[#2D2725]">
+  <!-- Interactive Cursor Spotlight Overlay -->
+  <div id="cursor-spotlight" aria-hidden="true"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-5 right-5 z-[90] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- App Shell -->
+  <div class="relative z-10 min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 border-b border-[#EAE4DC]/80 bg-[#FAF8F6]/85 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#B08988] via-[#9A8C98] to-[#7C9082] flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg class="w-5 h-5 sparkle-accent" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-display font-bold text-lg tracking-tight text-[#2D2725] whitespace-nowrap">SUB48</span>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#EBF3EE] text-[#436E55] border border-[#CDE2D5] whitespace-nowrap">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#436E55] pulse-dot"></span>
+                Portal Aktif
+              </span>
+            </div>
+            <p class="text-xs text-[#6F6661] truncate hidden sm:block">Management &amp; Archive Portal · Surabaya48</p>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button
+            id="btn-download-html"
+            type="button"
+            onclick="downloadStandaloneHtml()"
+            title="Unduh file HTML tunggal mandiri"
+            class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-[#5D544F] bg-white/85 border border-[#EAE4DC] hover:border-[#C9AFB0] hover:bg-white transition-all active:scale-95 whitespace-nowrap"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+            Unduh HTML
+          </button>
+          <button
+            id="btn-sync"
+            type="button"
+            onclick="syncWithAppsScript()"
+            class="btn-gradient inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer"
+          >
+            <svg id="sync-icon" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Sinkronisasi Data</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main 6-Menu Sliding Pill Navigation -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 pt-1 overflow-x-auto">
+        <nav id="main-nav-track" class="pill-track w-max min-w-full sm:min-w-0" aria-label="Menu Utama">
+          <div class="pill-indicator" id="main-nav-pill"></div>
+          <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="pill-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl text-white">
+            Dashboard &amp; Member
+          </button>
+          <button type="button" data-tab="discography" onclick="switchTab('discography')" class="pill-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl text-[#6F6661] hover:text-[#2D2725]">
+            Single &amp; Album
+          </button>
+          <button type="button" data-tab="theater" onclick="switchTab('theater')" class="pill-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl text-[#6F6661] hover:text-[#2D2725]">
+            Teater
+          </button>
+          <button type="button" data-tab="senbatsu" onclick="switchTab('senbatsu')" class="pill-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl text-[#6F6661] hover:text-[#2D2725]">
+            Senbatsu
+          </button>
+          <button type="button" data-tab="events" onclick="switchTab('events')" class="pill-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl text-[#6F6661] hover:text-[#2D2725]">
+            Events
+          </button>
+          <button type="button" data-tab="birthday" onclick="switchTab('birthday')" class="pill-btn px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl text-[#6F6661] hover:text-[#2D2725]">
+            Birthday Concert
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content Viewport -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div id="app-content"></div>
+    </main>
+
+    <!-- Quiet Footer -->
+    <footer class="border-t border-[#EAE4DC]/80 bg-white/40 mt-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#6F6661]">
+        <div class="flex items-center gap-2">
+          <svg class="w-3.5 h-3.5 text-[#B08988]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z"/></svg>
+          <span>SUB48 Management &amp; Archive Portal · Data simulasi tersimpan lokal di browser</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <button type="button" onclick="downloadStandaloneHtml()" class="hover:text-[#2D2725] underline underline-offset-4 cursor-pointer">Unduh File HTML</button>
+          <button type="button" onclick="resetDemoData()" class="hover:text-[#B08988] underline underline-offset-4 cursor-pointer">Reset Data Simulasi</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Reusable Modal Shell -->
+  <div id="modal-backdrop" class="fixed inset-0 z-[80] hidden items-center justify-center p-4 bg-[#2D2725]/35 backdrop-blur-sm">
+    <div id="modal-panel" class="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-7 animate-view shadow-2xl" role="dialog" aria-modal="true">
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-[#EAE4DC]">
+        <div>
+          <h3 id="modal-title" class="font-display text-lg sm:text-xl font-bold text-[#2D2725]">Modal</h3>
+          <p id="modal-subtitle" class="text-xs text-[#6F6661] mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-xl flex items-center justify-center text-[#6F6661] hover:text-[#2D2725] hover:bg-[#F4F0EC] transition-colors cursor-pointer" aria-label="Tutup modal">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="pt-5"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI GOOGLE APPS SCRIPT WEB APP URL
+    // =========================================================================
+    const WEB_APP_URL = "TEMPEL_URL_EXEC_APPS_SCRIPT_DISINI";
+
+    const STORAGE_KEY = "sub48_management_archive_v1";
+    const TEAM_ORDER = ["Team S", "Team U", "Team B", "Trainee", "X"];
+    const ACTIVE_TEAMS = ["Team S", "Team U", "Team B", "Trainee"];
+
+    // =========================================================================
+    // DATA SIMULASI BERSIH (ADOPSI KONSEP GSHEETS, TANPA DATA ASLI)
+    // =========================================================================
+    function createInitialData() {
+      return {
+        members: [
+          { id: "m1", de: 1, fullName: "Member S1 (Contoh)", nickName: "S1", gen: 1, dob: "14/03/2003", start: "Trainee", fourth: "Team S", fifth: "Team S", sixth: "Team S", slot: "S-01" },
+          { id: "m2", de: 2, fullName: "Member S2 (Contoh)", nickName: "S2", gen: 1, dob: "22/07/2004", start: "Trainee", fourth: "Team S", fifth: "Team S", sixth: "Team S", slot: "S-02" },
+          { id: "m3", de: 3, fullName: "Member S3 (Contoh)", nickName: "S3", gen: 2, dob: "09/11/2005", start: "Trainee", fourth: "Trainee", fifth: "Team S", sixth: "Team S", slot: "S-03" },
+          { id: "m4", de: 4, fullName: "Member S4 (Contoh)", nickName: "S4", gen: 3, dob: "03/02/2006", start: "Trainee", fourth: "Trainee", fifth: "Team U", sixth: "Team S", slot: "S-04" },
+
+          { id: "m5", de: 5, fullName: "Member U1 (Contoh)", nickName: "U1", gen: 2, dob: "19/05/2004", start: "Trainee", fourth: "Team U", fifth: "Team U", sixth: "Team U", slot: "U-01" },
+          { id: "m6", de: 6, fullName: "Member U2 (Contoh)", nickName: "U2", gen: 2, dob: "28/08/2005", start: "Trainee", fourth: "Team U", fifth: "Team U", sixth: "Team U", slot: "U-02" },
+          { id: "m7", de: 7, fullName: "Member U3 (Contoh)", nickName: "U3", gen: 3, dob: "11/01/2006", start: "Trainee", fourth: "Trainee", fifth: "Team U", sixth: "Team U", slot: "U-03" },
+          { id: "m8", de: 8, fullName: "Member U4 (Contoh)", nickName: "U4", gen: 4, dob: "07/09/2007", start: "Trainee", fourth: "-", fifth: "Trainee", sixth: "Team U", slot: "U-04" },
+
+          { id: "m9", de: 9, fullName: "Member B1 (Contoh)", nickName: "B1", gen: 3, dob: "16/04/2005", start: "Trainee", fourth: "Trainee", fifth: "Team B", sixth: "Team B", slot: "B-01" },
+          { id: "m10", de: 10, fullName: "Member B2 (Contoh)", nickName: "B2", gen: 4, dob: "30/10/2006", start: "Trainee", fourth: "-", fifth: "Team B", sixth: "Team B", slot: "B-02" },
+          { id: "m11", de: 11, fullName: "Member B3 (Contoh)", nickName: "B3", gen: 4, dob: "12/06/2007", start: "Trainee", fourth: "-", fifth: "Trainee", sixth: "Team B", slot: "B-03" },
+          { id: "m12", de: 12, fullName: "Member B4 (Contoh)", nickName: "B4", gen: 5, dob: "25/12/2007", start: "Trainee", fourth: "-", fifth: "-", sixth: "Team B", slot: "B-04" },
+
+          { id: "m13", de: 13, fullName: "Member T1 (Contoh)", nickName: "T1", gen: 5, dob: "04/03/2008", start: "Trainee", fourth: "-", fifth: "-", sixth: "Trainee", slot: "TR-01" },
+          { id: "m14", de: 14, fullName: "Member T2 (Contoh)", nickName: "T2", gen: 6, dob: "18/08/2008", start: "Trainee", fourth: "-", fifth: "-", sixth: "Trainee", slot: "TR-02" },
+          { id: "m15", de: 15, fullName: "Member T3 (Contoh)", nickName: "T3", gen: 6, dob: "21/01/2009", start: "Trainee", fourth: "-", fifth: "-", sixth: "Trainee", slot: "TR-03" },
+
+          { id: "m16", de: 16, fullName: "Member X1 (Alumni)", nickName: "X1", gen: 1, dob: "02/05/2001", start: "Team S", fourth: "Team S", fifth: "X", sixth: "X", slot: "GRAD" },
+          { id: "m17", de: 17, fullName: "Member X2 (Alumni)", nickName: "X2", gen: 2, dob: "15/09/2002", start: "Trainee", fourth: "Team U", fifth: "Team U", sixth: "X", slot: "GRAD" }
+        ],
+        singles: [
+          {
+            id: "sg1",
+            number: 1,
+            title: "Single 1 — Langkah Pertama",
+            year: 1,
+            releaseDate: "18/06/2024",
+            center: "Member S1",
+            mainSong: { title: "Langkah Pertama (Main Track)", memberCount: 16, center: "Member S1" },
+            couplingSongs: [
+              { title: "Bintang Surabaya", memberCount: 12, center: "Member S2" },
+              { title: "Senja di Panggung", memberCount: 8, center: "Member T1" }
+            ]
+          },
+          {
+            id: "sg2",
+            number: 2,
+            title: "Single 2 — Pagi Pastel",
+            year: 1,
+            releaseDate: "14/11/2024",
+            center: "Member U1",
+            mainSong: { title: "Pagi Pastel (Main Track)", memberCount: 16, center: "Member U1" },
+            couplingSongs: [
+              { title: "Janji Musim Hujan", memberCount: 12, center: "Member U2" },
+              { title: "Catatan Trainee", memberCount: 6, center: "Member T2" }
+            ]
+          },
+          {
+            id: "sg3",
+            number: 3,
+            title: "Single 3 — Cahaya Kota",
+            year: 2,
+            releaseDate: "22/05/2025",
+            center: "Member S2",
+            mainSong: { title: "Cahaya Kota (Main Track)", memberCount: 16, center: "Member S2" },
+            couplingSongs: [
+              { title: "Harmoni Tim S", memberCount: 12, center: "Member S1" },
+              { title: "Mimpi Lavender", memberCount: 12, center: "Member U1" },
+              { title: "Langit Biru Tim B", memberCount: 10, center: "Member B1" }
+            ]
+          },
+          {
+            id: "sg4",
+            number: 4,
+            title: "Single 4 — Serenade Baru",
+            year: 3,
+            releaseDate: "19/03/2026",
+            center: "Member B1",
+            mainSong: { title: "Serenade Baru (Main Track)", memberCount: 16, center: "Member B1" },
+            couplingSongs: [
+              { title: "Lampu Teater", memberCount: 14, center: "Member S3" },
+              { title: "Jejak Generasi", memberCount: 10, center: "Member U3" },
+              { title: "Bunga Kertas", memberCount: 8, center: "Member T1" }
+            ]
+          }
+        ],
+        albums: [
+          {
+            id: "al1",
+            title: "Album 1 — Surabaya Dreaming",
+            releaseDate: "20/12/2024",
+            year: 1,
+            type: "Studio Album",
+            tracklist: [
+              { title: "Overture (SUB48 Ver.)", memberCount: 0, center: "Instrumental" },
+              { title: "Langkah Pertama", memberCount: 16, center: "Member S1" },
+              { title: "Pagi Pastel", memberCount: 16, center: "Member U1" },
+              { title: "Bintang Surabaya", memberCount: 12, center: "Member S2" },
+              { title: "Lagu Perdana Teater", memberCount: 16, center: "Member S1" },
+              { title: "Senja di Panggung", memberCount: 8, center: "Member T1" },
+              { title: "Sampai Jumpa Besok", memberCount: 24, center: "Member S1 & Member U1" }
+            ]
+          },
+          {
+            id: "al2",
+            title: "Album 2 — Pastel Era Anthology",
+            releaseDate: "12/08/2026",
+            year: 3,
+            type: "Best Album",
+            tracklist: [
+              { title: "Cahaya Kota", memberCount: 16, center: "Member S2" },
+              { title: "Serenade Baru", memberCount: 16, center: "Member B1" },
+              { title: "Harmoni Tim S", memberCount: 12, center: "Member S1" },
+              { title: "Mimpi Lavender", memberCount: 12, center: "Member U1" },
+              { title: "Langit Biru Tim B", memberCount: 10, center: "Member B1" },
+              { title: "Jejak Generasi", memberCount: 10, center: "Member U3" },
+              { title: "Surat Untuk Penonton", memberCount: 28, center: "Member S1" }
+            ]
+          }
+        ],
+        theater: [
+          {
+            id: "th1",
+            number: "S1",
+            name: "Setlist S1 — Gerbang Cahaya",
+            team: "Team S",
+            shonichi: "05/04/2024",
+            senshuuraku: "18/02/2025",
+            songs: [
+              { title: "Overture", memberCount: 0, center: "Instrumental" },
+              { title: "Gerbang Cahaya", memberCount: 16, center: "Member S1" },
+              { title: "Kursi Baris Depan", memberCount: 16, center: "Member S2" },
+              { title: "Unit: Melodi Sage", memberCount: 3, center: "Member S1" },
+              { title: "Unit: Dua Bayangan", memberCount: 2, center: "Member S3" },
+              { title: "Penutup Malam", memberCount: 16, center: "Member S1" }
+            ]
+          },
+          {
+            id: "th2",
+            number: "S2",
+            name: "Setlist S2 — Kanvas Musim",
+            team: "Team S",
+            shonichi: "15/03/2025",
+            senshuuraku: "Berjalan",
+            songs: [
+              { title: "Overture", memberCount: 0, center: "Instrumental" },
+              { title: "Kanvas Musim", memberCount: 16, center: "Member S2" },
+              { title: "Pelangi Pagi", memberCount: 16, center: "Member S1" },
+              { title: "Unit: Surat Tanpa Nama", memberCount: 4, center: "Member S4" },
+              { title: "Unit: Cermin Panggung", memberCount: 3, center: "Member S2" },
+              { title: "Encore: Terus Melangkah", memberCount: 16, center: "Member S1" }
+            ]
+          },
+          {
+            id: "th3",
+            number: "U1",
+            name: "Setlist U1 — Simfoni Lavender",
+            team: "Team U",
+            shonichi: "22/06/2024",
+            senshuuraku: "Berjalan",
+            songs: [
+              { title: "Overture", memberCount: 0, center: "Instrumental" },
+              { title: "Simfoni Lavender", memberCount: 16, center: "Member U1" },
+              { title: "Hujan Sore Ini", memberCount: 16, center: "Member U2" },
+              { title: "Unit: Kafe Sudut Kota", memberCount: 3, center: "Member U1" },
+              { title: "Unit: Jam Dinding", memberCount: 2, center: "Member U3" },
+              { title: "Lagu Harapan", memberCount: 16, center: "Member U1" }
+            ]
+          },
+          {
+            id: "th4",
+            number: "B1",
+            name: "Setlist B1 — Arah Angin Biru",
+            team: "Team B",
+            shonichi: "10/01/2025",
+            senshuuraku: "Berjalan",
+            songs: [
+              { title: "Overture", memberCount: 0, center: "Instrumental" },
+              { title: "Arah Angin Biru", memberCount: 16, center: "Member B1" },
+              { title: "Pelabuhan Timur", memberCount: 16, center: "Member B2" },
+              { title: "Unit: Layar Kertas", memberCount: 4, center: "Member B1" },
+              { title: "Unit: Kompass Hati", memberCount: 3, center: "Member B3" },
+              { title: "Bintang Malam", memberCount: 16, center: "Member B1" }
+            ]
+          },
+          {
+            id: "th5",
+            number: "TR1",
+            name: "Setlist Trainee — Langkah Awal",
+            team: "Trainee",
+            shonichi: "18/08/2025",
+            senshuuraku: "Berjalan",
+            songs: [
+              { title: "Overture", memberCount: 0, center: "Instrumental" },
+              { title: "Langkah Awal", memberCount: 12, center: "Member T1" },
+              { title: "Sepatu Latihan", memberCount: 12, center: "Member T2" },
+              { title: "Unit: Ruang Cermin", memberCount: 3, center: "Member T1" },
+              { title: "Suara Generasi Baru", memberCount: 12, center: "Member T3" }
+            ]
+          }
+        ],
+        senbatsu: [
+          {
+            id: "sb1",
+            releaseOrder: 4,
+            singleTitle: "Single 4 — Serenade Baru",
+            center: { name: "Member B1", team: "Team B" },
+            row1: [
+              { name: "Member S1", team: "Team S" },
+              { name: "Member B1", team: "Team B" },
+              { name: "Member U1", team: "Team U" }
+            ],
+            row2: [
+              { name: "Member S2", team: "Team S" },
+              { name: "Member U2", team: "Team U" },
+              { name: "Member B2", team: "Team B" },
+              { name: "Member S3", team: "Team S" }
+            ],
+            row3: [
+              { name: "Member U3", team: "Team U" },
+              { name: "Member B3", team: "Team B" },
+              { name: "Member S4", team: "Team S" },
+              { name: "Member T1", team: "Trainee" }
+            ]
+          },
+          {
+            id: "sb2",
+            releaseOrder: 3,
+            singleTitle: "Single 3 — Cahaya Kota",
+            center: { name: "Member S2", team: "Team S" },
+            row1: [
+              { name: "Member S1", team: "Team S" },
+              { name: "Member S2", team: "Team S" },
+              { name: "Member U1", team: "Team U" }
+            ],
+            row2: [
+              { name: "Member B1", team: "Team B" },
+              { name: "Member S3", team: "Team S" },
+              { name: "Member U2", team: "Team U" },
+              { name: "Member B2", team: "Team B" }
+            ],
+            row3: [
+              { name: "Member U3", team: "Team U" },
+              { name: "Member S4", team: "Team S" },
+              { name: "Member U4", team: "Team U" }
+            ]
+          },
+          {
+            id: "sb3",
+            releaseOrder: 2,
+            singleTitle: "Single 2 — Pagi Pastel",
+            center: { name: "Member U1", team: "Team U" },
+            row1: [
+              { name: "Member S1", team: "Team S" },
+              { name: "Member U1", team: "Team U" },
+              { name: "Member S2", team: "Team S" }
+            ],
+            row2: [
+              { name: "Member U2", team: "Team U" },
+              { name: "Member B1", team: "Team B" },
+              { name: "Member S3", team: "Team S" }
+            ],
+            row3: [
+              { name: "Member U3", team: "Team U" },
+              { name: "Member B2", team: "Team B" },
+              { name: "Member X1", team: "X" }
+            ]
+          },
+          {
+            id: "sb4",
+            releaseOrder: 1,
+            singleTitle: "Single 1 — Langkah Pertama",
+            center: { name: "Member S1", team: "Team S" },
+            row1: [
+              { name: "Member S2", team: "Team S" },
+              { name: "Member S1", team: "Team S" },
+              { name: "Member U1", team: "Team U" }
+            ],
+            row2: [
+              { name: "Member X1", team: "X" },
+              { name: "Member U2", team: "Team U" },
+              { name: "Member S3", team: "Team S" }
+            ],
+            row3: [
+              { name: "Member X2", team: "X" },
+              { name: "Member B1", team: "Team B" }
+            ]
+          }
+        ],
+        events: [
+          { id: "ev1", name: "SUB48 Winter Handshake Festival", date: "20/12/2026", venue: "Surabaya Convention Hall", category: "Handshake", notes: "Sesi jabat tangan dan mini live akustik seluruh tim aktif." },
+          { id: "ev2", name: "SUB48 Request Hour Best 25", date: "15/11/2026", venue: "Balai Budaya Surabaya", category: "Request Hour", notes: "Hitung mundur 25 lagu pilihan penggemar dari seluruh setlist dan single." },
+          { id: "ev3", name: "Pemilihan Member Single Ke-5 (Sousenkyo)", date: "24/08/2026", venue: "Grand Ballroom Pakuwon", category: "Sousenkyo", notes: "Malam pengumuman 12 member Senbatsu pilihan penggemar." },
+          { id: "ev4", name: "Summer Breeze Mini Concert", date: "10/06/2026", venue: "Taman Surya Amphitheater", category: "Konser", notes: "Konser terbuka musim panas oleh Team U & Team B." },
+          { id: "ev5", name: "SUB48 2nd Year Kickoff Showcase", date: "08/03/2025", venue: "SUB48 Theater Hall", category: "Anniversary", notes: "Pengumuman formasi tim era baru dan debut trainee." }
+        ],
+        birthdayConcerts: [
+          {
+            id: "bc1",
+            title: "SUB48 3rd Anniversary Concert: Dreamy Pastel Stage",
+            edition: "3rd Anniversary",
+            year: 3,
+            date: "27/03/2027",
+            venue: "Dbl Arena Surabaya",
+            theme: "Blossom of Surabaya — Tiga Tahun Merangkai Nada",
+            teams: ["Team S", "Team U", "Team B", "Trainee"],
+            isUpcoming: true,
+            highlights: [
+              { title: "M01. Overture (3rd Anniversary Orchestra Ver.)", memberCount: 0, center: "Instrumental" },
+              { title: "M02. Serenade Baru (All Members)", memberCount: 32, center: "Member B1" },
+              { title: "M03. Kanvas Musim (Team S)", memberCount: 16, center: "Member S1" },
+              { title: "M04. Simfoni Lavender (Team U)", memberCount: 16, center: "Member U1" },
+              { title: "M05. Arah Angin Biru (Team B)", memberCount: 16, center: "Member B1" },
+              { title: "M06. Langkah Awal (Trainee Special Stage)", memberCount: 12, center: "Member T1" },
+              { title: "EN01. Pengumuman Single Ke-5 & Proyek Teater Baru", memberCount: 32, center: "Member S1" },
+              { title: "EN02. Langkah Pertama (Grand Finale)", memberCount: 32, center: "Member S1 & Member B1" }
+            ]
+          },
+          {
+            id: "bc2",
+            title: "SUB48 2nd Birthday Concert: Two Years in Harmony",
+            edition: "2nd Birthday Concert",
+            year: 2,
+            date: "29/03/2026",
+            venue: "Graha Unesa Surabaya",
+            theme: "Serenade Dua Tahun Bersama Penonton",
+            teams: ["Team S", "Team U", "Team B", "Trainee"],
+            isUpcoming: false,
+            highlights: [
+              { title: "M01. Cahaya Kota (Opening Medley)", memberCount: 24, center: "Member S2" },
+              { title: "M02. Gerbang Cahaya (Team S)", memberCount: 16, center: "Member S1" },
+              { title: "M03. Mimpi Lavender (Team U)", memberCount: 16, center: "Member U1" },
+              { title: "M04. Langit Biru Tim B (Team B)", memberCount: 14, center: "Member B1" },
+              { title: "M05. Shuffle Unit Stage: Melodi Lintas Tim", memberCount: 5, center: "Member S2" },
+              { title: "EN01. Debut Perdana Single Ke-4 Serenade Baru", memberCount: 16, center: "Member B1" },
+              { title: "EN02. Bintang Surabaya", memberCount: 28, center: "Member S1" }
+            ]
+          },
+          {
+            id: "bc3",
+            title: "SUB48 1st Anniversary Concert: The First Curtain",
+            edition: "1st Anniversary",
+            year: 1,
+            date: "23/03/2025",
+            venue: "Ciputra Hall Surabaya",
+            theme: "Tirai Pertama — Awal Perjalanan SUB48",
+            teams: ["Team S", "Team U", "Trainee"],
+            isUpcoming: false,
+            highlights: [
+              { title: "M01. Overture", memberCount: 0, center: "Instrumental" },
+              { title: "M02. Langkah Pertama", memberCount: 16, center: "Member S1" },
+              { title: "M03. Pagi Pastel", memberCount: 16, center: "Member U1" },
+              { title: "M04. Pembentukan Resmi Team B", memberCount: 10, center: "Member B1" },
+              { title: "EN01. Surat Terima Kasih Generasi Pertama", memberCount: 18, center: "Member S1" },
+              { title: "EN02. Sampai Jumpa Besok", memberCount: 22, center: "Member S1" }
+            ]
+          }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // STATE MANAGEMENT
+    // =========================================================================
+    let appData = loadData();
+    let state = {
+      activeTab: "dashboard",
+      dashboardSubView: "grid", // grid | table | shuffle
+      discographyFilter: "all", // all | single | album
+      theaterTeamFilter: "Semua Tim", // Semua Tim | Team S | Team U | Team B | Trainee
+      eventCategoryFilter: "Semua",
+      birthdayYearFilter: "Semua",
+      searchQuery: "",
+      memberTeamFilter: "Semua Tim",
+      tableSort: { key: "de", dir: "asc" },
+      charts: { team: null, gen: null }
+    };
+
+    function normalizeTrack(item, fallbackCount = 16, fallbackCenter = "-") {
+      if (item && typeof item === "object") {
+        return {
+          title: String(item.title || ""),
+          memberCount: item.memberCount !== undefined && item.memberCount !== null && item.memberCount !== "" ? Number(item.memberCount) : fallbackCount,
+          center: String(item.center || fallbackCenter)
+        };
+      }
+      const raw = String(item || "");
+      const parts = raw.split("|").map(x => x.trim());
+      if (parts.length >= 2) {
+        return {
+          title: parts[0],
+          memberCount: Number(parts[1]) || fallbackCount,
+          center: parts[2] || fallbackCenter
+        };
+      }
+      return { title: raw, memberCount: fallbackCount, center: fallbackCenter };
+    }
+
+    function migrateAppData(data) {
+      if (!data) return createInitialData();
+      const seed = createInitialData();
+      // Jika data masih format lama (mainSong masih string), gabungkan metadata track seed jika cocok
+      const seedSingleMap = Object.fromEntries(seed.singles.map(s => [s.id, s]));
+      const seedAlbumMap = Object.fromEntries(seed.albums.map(a => [a.id, a]));
+      const seedTheaterMap = Object.fromEntries(seed.theater.map(t => [t.id, t]));
+      const seedBcMap = Object.fromEntries(seed.birthdayConcerts.map(b => [b.id, b]));
+
+      data.singles = (data.singles || []).map(s => {
+        if (typeof s.mainSong === "string" && seedSingleMap[s.id]) {
+          return seedSingleMap[s.id];
+        }
+        return {
+          ...s,
+          mainSong: normalizeTrack(s.mainSong, 16, s.center || "-"),
+          couplingSongs: (s.couplingSongs || []).map(c => normalizeTrack(c, 12, s.center || "-"))
+        };
+      });
+
+      data.albums = (data.albums || []).map(a => {
+        if (Array.isArray(a.tracklist) && typeof a.tracklist[0] === "string" && seedAlbumMap[a.id]) {
+          return seedAlbumMap[a.id];
+        }
+        return {
+          ...a,
+          tracklist: (a.tracklist || []).map(t => normalizeTrack(t, 16, "-"))
+        };
+      });
+
+      data.theater = (data.theater || []).map(th => {
+        if (Array.isArray(th.songs) && typeof th.songs[0] === "string" && seedTheaterMap[th.id]) {
+          return seedTheaterMap[th.id];
+        }
+        return {
+          ...th,
+          songs: (th.songs || []).map(song => normalizeTrack(song, 16, "-"))
+        };
+      });
+
+      data.birthdayConcerts = (data.birthdayConcerts || []).map(bc => {
+        if (Array.isArray(bc.highlights) && typeof bc.highlights[0] === "string" && seedBcMap[bc.id]) {
+          return seedBcMap[bc.id];
+        }
+        return {
+          ...bc,
+          highlights: (bc.highlights || []).map(h => normalizeTrack(h, 16, "-"))
+        };
+      });
+
+      return data;
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const initial = createInitialData();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+          return initial;
+        }
+        const parsed = migrateAppData(JSON.parse(raw));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        return parsed;
+      } catch (e) {
+        return createInitialData();
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    }
+
+    function resetDemoData() {
+      appData = createInitialData();
+      saveData();
+      renderCurrentView();
+      showToast("Data simulasi berhasil diatur ulang ke kondisi awal.", "info");
+    }
+
+    // =========================================================================
+    // HELPER UTILITIES
+    // =========================================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function uid(prefix) {
+      return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    }
+
+    function parseDDMMYYYY(str) {
+      if (!str || typeof str !== "string") return null;
+      const parts = str.trim().split("/");
+      if (parts.length !== 3) return null;
+      const d = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10) - 1;
+      const y = parseInt(parts[2], 10);
+      const dt = new Date(y, m, d);
+      if (isNaN(dt.getTime())) return null;
+      return dt;
+    }
+
+    function calculateAgeFromDoB(dobStr) {
+      const birth = parseDDMMYYYY(dobStr);
+      if (!birth) return "-";
+      const today = new Date();
+      let age = today.getFullYear() - birth.getFullYear();
+      const monthDiff = today.getMonth() - birth.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+        age--;
+      }
+      return age >= 0 ? age : "-";
+    }
+
+    function getTeamRank(team) {
+      const idx = TEAM_ORDER.indexOf(team);
+      return idx === -1 ? 99 : idx;
+    }
+
+    function getTeamBadgeClass(team) {
+      switch (team) {
+        case "Team S": return "badge-team-s";
+        case "Team U": return "badge-team-u";
+        case "Team B": return "badge-team-b";
+        case "Trainee": return "badge-trainee";
+        case "X":
+        case "Graduated":
+          return "badge-x";
+        default: return "badge-x";
+      }
+    }
+
+    function getTeamLabel(team) {
+      return team === "X" ? 'Graduated ("X")' : team;
+    }
+
+    function renderTeamBadge(team, extraClass = "") {
+      const cls = getTeamBadgeClass(team);
+      const label = team === "X" ? "X · Graduated" : escapeHtml(team);
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${cls} ${extraClass}">${label}</span>`;
+    }
+
+    function renderTrackMetaInline(track) {
+      const t = normalizeTrack(track);
+      const countText = t.memberCount > 0 ? `${t.memberCount} Member` : "Instrumental";
+      const centerText = t.center && t.center !== "-" && t.center !== "Instrumental"
+        ? `Center: <strong class="font-semibold text-[#2D2725]">${escapeHtml(t.center)}</strong>`
+        : escapeHtml(t.center || "-");
+      return `
+        <span class="inline-flex flex-wrap items-center gap-1.5 text-[11px] text-[#6F6661] tabular-nums">
+          <span class="px-1.5 py-0.5 rounded-md bg-[#FAF8F6] border border-[#EAE4DC] font-semibold text-[#5D544F]">${countText}</span>
+          <span aria-hidden="true">·</span>
+          <span>${centerText}</span>
+        </span>
+      `;
+    }
+
+    function sortMembersByTeamThenDe(list) {
+      return [...list].sort((a, b) => {
+        const rA = getTeamRank(a.sixth);
+        const rB = getTeamRank(b.sixth);
+        if (rA !== rB) return rA - rB;
+        return (Number(a.de) || 999) - (Number(b.de) || 999);
+      });
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATIONS
+    // =========================================================================
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const palette = {
+        success: "bg-[#EBF3EE]/95 border-[#CDE2D5] text-[#436E55]",
+        info: "bg-[#F2EDF7]/95 border-[#DFD3EC] text-[#6A5184]",
+        warning: "bg-[#FBF0E6]/95 border-[#F0D9C5] text-[#946846]",
+        error: "bg-[#FAF0F0]/95 border-[#E8C5C5] text-[#8B4747]"
+      }[type] || "bg-white/95 border-[#EAE4DC] text-[#2D2725]";
+
+      toast.className = `pointer-events-auto toast-enter glass-panel border ${palette} rounded-2xl px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-xs sm:text-sm font-medium`;
+      toast.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z"/></svg>
+          <span>${escapeHtml(message)}</span>
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" class="opacity-65 hover:opacity-100 cursor-pointer shrink-0">✕</button>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.transition = "opacity 0.25s ease, transform 0.25s ease";
+        toast.style.opacity = "0";
+        toast.style.transform = "translateX(20px)";
+        setTimeout(() => toast.remove(), 260);
+      }, 3400);
+    }
+
+    // =========================================================================
+    // SLIDING PILL POSITIONER & CURSOR SPOTLIGHT
+    // =========================================================================
+    function positionSlidingPill(trackEl, pillEl, activeBtn) {
+      if (!trackEl || !pillEl || !activeBtn) return;
+      const trackRect = trackEl.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      const offsetLeft = btnRect.left - trackRect.left + trackEl.scrollLeft - 4;
+      pillEl.style.width = `${btnRect.width}px`;
+      pillEl.style.transform = `translateX(${offsetLeft}px)`;
+    }
+
+    function updateMainNavPill() {
+      const track = document.getElementById("main-nav-track");
+      const pill = document.getElementById("main-nav-pill");
+      const buttons = track.querySelectorAll("button[data-tab]");
+      let activeBtn = null;
+      buttons.forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        if (isActive) {
+          btn.classList.remove("text-[#6F6661]", "hover:text-[#2D2725]");
+          btn.classList.add("text-white");
+          activeBtn = btn;
+        } else {
+          btn.classList.remove("text-white");
+          btn.classList.add("text-[#6F6661]", "hover:text-[#2D2725]");
+        }
+      });
+      requestAnimationFrame(() => positionSlidingPill(track, pill, activeBtn));
+    }
+
+    function initSpotlightListeners() {
+      window.addEventListener("mousemove", (e) => {
+        document.documentElement.style.setProperty("--cursor-x", `${e.clientX}px`);
+        document.documentElement.style.setProperty("--cursor-y", `${e.clientY}px`);
+        const card = e.target.closest(".interactive-card");
+        if (card) {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty("--card-mx", `${e.clientX - rect.left}px`);
+          card.style.setProperty("--card-my", `${e.clientY - rect.top}px`);
+        }
+      }, { passive: true });
+
+      window.addEventListener("resize", () => {
+        updateMainNavPill();
+        syncLocalPills();
+      });
+    }
+
+    function syncLocalPills() {
+      document.querySelectorAll("[data-pill-group]").forEach(track => {
+        const pill = track.querySelector(".pill-indicator");
+        const activeBtn = track.querySelector("[data-pill-active='true']");
+        if (pill && activeBtn) {
+          requestAnimationFrame(() => positionSlidingPill(track, pill, activeBtn));
+        }
+      });
+    }
+
+    // =========================================================================
+    // NAVIGATION & SEARCH
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      state.searchQuery = "";
+      updateMainNavPill();
+      renderCurrentView();
+    }
+
+    function setSearch(val) {
+      state.searchQuery = val;
+      renderCurrentView(true);
+      const searchEl = document.getElementById("global-search-input");
+      if (searchEl) {
+        searchEl.focus();
+        const len = searchEl.value.length;
+        searchEl.setSelectionRange(len, len);
+      }
+    }
+
+    function renderStickyToolbar({ placeholder, filtersHtml = "", actionBtnHtml = "" }) {
+      return `
+        <div class="sticky top-[118px] sm:top-[122px] z-30 mb-6 glass-panel rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
+            <div class="relative flex-1 max-w-md">
+              <svg class="w-4 h-4 text-[#8C827D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/>
+              </svg>
+              <input
+                id="global-search-input"
+                type="search"
+                value="${escapeHtml(state.searchQuery)}"
+                oninput="setSearch(this.value)"
+                placeholder="${escapeHtml(placeholder)}"
+                class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm rounded-xl bg-white/90 border border-[#EAE4DC] focus:outline-none focus:border-[#B08988] transition-colors"
+              />
+            </div>
+            ${filtersHtml}
+          </div>
+          ${actionBtnHtml ? `<div class="flex items-center gap-2 shrink-0">${actionBtnHtml}</div>` : ""}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 1. MENU DASHBOARD & MEMBER (DIREKTORI)
+    // =========================================================================
+    function renderDashboardView(skipAnim = false) {
+      const members = appData.members;
+      const total = members.length;
+      const activeMembers = members.filter(m => m.sixth !== "X");
+      const graduated = members.filter(m => m.sixth === "X").length;
+      const ages = activeMembers.map(m => calculateAgeFromDoB(m.dob)).filter(a => typeof a === "number");
+      const avgAge = ages.length ? (ages.reduce((s, n) => s + n, 0) / ages.length).toFixed(1) : "0.0";
+
+      const q = state.searchQuery.trim().toLowerCase();
+      let filtered = members.filter(m => {
+        const matchTeam = state.memberTeamFilter === "Semua Tim" || m.sixth === state.memberTeamFilter;
+        const matchSearch = !q || [m.fullName, m.nickName, m.slot, m.sixth, "gen " + m.gen].some(v => String(v).toLowerCase().includes(q));
+        return matchTeam && matchSearch;
+      });
+      filtered = sortMembersByTeamThenDe(filtered);
+
+      const teamFilterButtons = ["Semua Tim", "Team S", "Team U", "Team B", "Trainee", "X"].map(t => {
+        const active = state.memberTeamFilter === t;
+        return `<button type="button" data-pill-active="${active}" onclick="state.memberTeamFilter='${t}'; renderCurrentView()" class="pill-btn px-3 py-1.5 text-xs font-semibold rounded-xl ${active ? 'text-[#2D2725]' : 'text-[#6F6661] hover:text-[#2D2725]'} cursor-pointer">${t === "X" ? 'Graduated ("X")' : t}</button>`;
+      }).join("");
+
+      const subViewButtons = [
+        { id: "grid", label: "Grid Card" },
+        { id: "table", label: "Matriks Spreadsheet" },
+        { id: "shuffle", label: "Formasi Shuffle" }
+      ].map(v => {
+        const active = state.dashboardSubView === v.id;
+        return `<button type="button" data-pill-active="${active}" onclick="state.dashboardSubView='${v.id}'; renderCurrentView()" class="pill-btn px-3 py-1.5 text-xs font-semibold rounded-xl ${active ? 'text-[#2D2725]' : 'text-[#6F6661] hover:text-[#2D2725]'} cursor-pointer">${v.label}</button>`;
+      }).join("");
+
+      let subContent = "";
+      if (state.dashboardSubView === "grid") {
+        if (!filtered.length) {
+          subContent = renderEmptyState("Belum ada data member yang sesuai filter.", "+ Tambah Member", "openMemberModal()");
+        } else {
+          subContent = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              ${filtered.map(m => {
+                const age = calculateAgeFromDoB(m.dob);
+                return `
+                  <article data-team="${escapeHtml(m.sixth)}" onclick="openMemberDetailModal('${m.id}')" class="interactive-card rounded-2xl p-5 cursor-pointer flex flex-col justify-between gap-4">
+                    <div>
+                      <div class="flex items-start justify-between gap-2 mb-3">
+                        <div class="w-11 h-11 rounded-xl flex items-center justify-center font-display font-bold text-sm ${getTeamBadgeClass(m.sixth)}">
+                          ${escapeHtml(m.nickName.slice(0, 3))}
+                        </div>
+                        ${renderTeamBadge(m.sixth)}
+                      </div>
+                      <h3 class="font-display font-bold text-base text-[#2D2725] leading-snug">${escapeHtml(m.fullName)}</h3>
+                      <p class="text-xs text-[#6F6661] mt-1">Panggilan ${escapeHtml(m.nickName)} · Gen ${escapeHtml(m.gen)} · Slot ${escapeHtml(m.slot)}</p>
+                    </div>
+                    <div class="pt-3 border-t border-[#EAE4DC]/80 flex items-center justify-between text-xs text-[#6F6661] tabular-nums">
+                      <span>Usia ${age} th</span>
+                      <span>DE #${String(m.de).padStart(2, "0")}</span>
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          `;
+        }
+      } else if (state.dashboardSubView === "table") {
+        const sortedTable = [...filtered].sort((a, b) => {
+          const { key, dir } = state.tableSort;
+          let va = key === "age" ? (calculateAgeFromDoB(a.dob) === "-" ? 999 : calculateAgeFromDoB(a.dob)) : a[key];
+          let vb = key === "age" ? (calculateAgeFromDoB(b.dob) === "-" ? 999 : calculateAgeFromDoB(b.dob)) : b[key];
+          if (key === "sixth") { va = getTeamRank(a.sixth); vb = getTeamRank(b.sixth); }
+          if (typeof va === "number" && typeof vb === "number") return dir === "asc" ? va - vb : vb - va;
+          return dir === "asc" ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+        });
+        const thBtn = (key, label) => {
+          const arrow = state.tableSort.key === key ? (state.tableSort.dir === "asc" ? "↑" : "↓") : "↕";
+          return `<button type="button" onclick="toggleMemberSort('${key}')" class="inline-flex items-center gap-1 hover:text-[#2D2725] cursor-pointer">${label} <span class="text-[10px] opacity-60">${arrow}</span></button>`;
+        };
+        subContent = `
+          <div class="glass-panel rounded-2xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#EAE4DC] flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-display font-bold text-sm sm:text-base text-[#2D2725]">Matriks Direktori Member (Konsep GSheets)</h3>
+                <p class="text-xs text-[#6F6661]">Klik judul kolom untuk mengurutkan data (${sortedTable.length} baris)</p>
+              </div>
+              <button type="button" onclick="exportMembersCsv()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#EAE4DC] hover:border-[#B08988] text-[#2D2725] transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                Export CSV
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-[#F4F0EC]/70 text-[#6F6661] text-[11px] font-semibold border-b border-[#EAE4DC]">
+                    <th class="py-3 px-4">${thBtn("de", "DE")}</th>
+                    <th class="py-3 px-4">${thBtn("fullName", "Full Name")}</th>
+                    <th class="py-3 px-4">Nick</th>
+                    <th class="py-3 px-4">${thBtn("gen", "Gen")}</th>
+                    <th class="py-3 px-4">DoB</th>
+                    <th class="py-3 px-4">${thBtn("age", "Age")}</th>
+                    <th class="py-3 px-4">Start</th>
+                    <th class="py-3 px-4">4th</th>
+                    <th class="py-3 px-4">5th</th>
+                    <th class="py-3 px-4">${thBtn("sixth", "6th / Tim")}</th>
+                    <th class="py-3 px-4">Slot</th>
+                    <th class="py-3 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#EAE4DC]/70 tabular-nums">
+                  ${sortedTable.map(m => `
+                    <tr class="hover:bg-[#FAF8F6] transition-colors">
+                      <td class="py-2.5 px-4 font-medium text-[#6F6661]">${escapeHtml(m.de)}</td>
+                      <td class="py-2.5 px-4 font-semibold text-[#2D2725] cursor-pointer hover:underline" onclick="openMemberDetailModal('${m.id}')">${escapeHtml(m.fullName)}</td>
+                      <td class="py-2.5 px-4 text-[#6F6661]">${escapeHtml(m.nickName)}</td>
+                      <td class="py-2.5 px-4">Gen ${escapeHtml(m.gen)}</td>
+                      <td class="py-2.5 px-4 text-[#6F6661]">${escapeHtml(m.dob)}</td>
+                      <td class="py-2.5 px-4">${calculateAgeFromDoB(m.dob)} th</td>
+                      <td class="py-2.5 px-4 text-[#6F6661]">${escapeHtml(m.start)}</td>
+                      <td class="py-2.5 px-4 text-[#6F6661]">${escapeHtml(m.fourth)}</td>
+                      <td class="py-2.5 px-4 text-[#6F6661]">${escapeHtml(m.fifth)}</td>
+                      <td class="py-2.5 px-4">${renderTeamBadge(m.sixth)}</td>
+                      <td class="py-2.5 px-4 font-medium text-[#6F6661]">${escapeHtml(m.slot)}</td>
+                      <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                        <button type="button" onclick="openMemberModal('${m.id}')" class="text-xs font-medium text-[#6A5184] hover:underline mr-2 cursor-pointer">Edit</button>
+                        <button type="button" onclick="deleteItem('members','${m.id}','Member')" class="text-xs font-medium text-[#B08988] hover:underline cursor-pointer">Hapus</button>
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else {
+        // Formasi Shuffle: 4 columns strictly ordered Team S -> Team U -> Team B -> Trainee
+        subContent = `
+          <div class="mb-4 glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-xs text-[#6F6661]">Urutan kolom baku: <strong class="text-[#436E55]">Team S</strong> → <strong class="text-[#6A5184]">Team U</strong> → <strong class="text-[#3B698C]">Team B</strong> → <strong class="text-[#946846]">Trainee</strong>. Ubah tim langsung pada kartu atau klik nama untuk melihat timeline.</p>
+            <button type="button" onclick="shuffleMemberSlots()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-[#EAE4DC] hover:border-[#B08988] text-[#2D2725] transition-colors cursor-pointer whitespace-nowrap">
+              Acak Nomor Slot
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${ACTIVE_TEAMS.map(team => {
+              const teamMembers = sortMembersByTeamThenDe(
+                members.filter(m => m.sixth === team && (!q || m.fullName.toLowerCase().includes(q) || m.nickName.toLowerCase().includes(q)))
+              );
+              return `
+                <section class="glass-panel rounded-2xl p-4 flex flex-col gap-3">
+                  <div class="flex items-center justify-between pb-3 border-b border-[#EAE4DC]">
+                    ${renderTeamBadge(team)}
+                    <span class="text-xs font-semibold text-[#6F6661] tabular-nums">${teamMembers.length} Member</span>
+                  </div>
+                  <div class="flex flex-col gap-2.5">
+                    ${teamMembers.length ? teamMembers.map((m, idx) => `
+                      <div data-team="${team}" class="interactive-card rounded-xl p-3 flex items-center justify-between gap-2">
+                        <div class="min-w-0 cursor-pointer flex-1" onclick="openMemberDetailModal('${m.id}')">
+                          <p class="font-semibold text-xs sm:text-sm text-[#2D2725] truncate">${escapeHtml(m.fullName)}</p>
+                          <p class="text-[11px] text-[#6F6661] tabular-nums">Gen ${escapeHtml(m.gen)} · ${escapeHtml(m.slot)} · #${idx + 1}</p>
+                        </div>
+                        <select aria-label="Pindah tim ${escapeHtml(m.fullName)}" onchange="quickMoveMemberTeam('${m.id}', this.value)" class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-[#FAF8F6] border border-[#EAE4DC] text-[#5D544F] cursor-pointer shrink-0">
+                          ${TEAM_ORDER.map(opt => `<option value="${opt}" ${m.sixth === opt ? "selected" : ""}>${opt === "X" ? "X" : opt.replace("Team ", "")}</option>`).join("")}
+                        </select>
+                      </div>
+                    `).join("") : `<p class="text-xs text-[#6F6661] py-4 text-center">Belum ada member di ${team}.</p>`}
+                  </div>
+                </section>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      const html = `
+        <div class="${skipAnim ? '' : 'animate-view'}">
+          <!-- KPI Row -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="interactive-card rounded-2xl p-5">
+              <p class="text-xs font-medium text-[#6F6661]">Total Member Terdaftar</p>
+              <p class="font-display text-2xl sm:text-3xl font-bold text-[#2D2725] mt-2 tabular-nums">${total}</p>
+              <p class="text-[11px] text-[#6F6661] mt-1">Seluruh generasi terdaftar</p>
+            </div>
+            <div data-team="Team S" class="interactive-card rounded-2xl p-5">
+              <p class="text-xs font-medium text-[#436E55]">Member Aktif</p>
+              <p class="font-display text-2xl sm:text-3xl font-bold text-[#436E55] mt-2 tabular-nums">${activeMembers.length}</p>
+              <p class="text-[11px] text-[#6F6661] mt-1">Team S, U, B &amp; Trainee</p>
+            </div>
+            <div data-team="X" class="interactive-card rounded-2xl p-5">
+              <p class="text-xs font-medium text-[#7A756E]">Total Graduated ("X")</p>
+              <p class="font-display text-2xl sm:text-3xl font-bold text-[#7A756E] mt-2 tabular-nums">${graduated}</p>
+              <p class="text-[11px] text-[#6F6661] mt-1">Alumni berstatus X</p>
+            </div>
+            <div data-team="Team U" class="interactive-card rounded-2xl p-5">
+              <p class="text-xs font-medium text-[#6A5184]">Rata-rata Usia Aktif</p>
+              <p class="font-display text-2xl sm:text-3xl font-bold text-[#6A5184] mt-2 tabular-nums">${avgAge} <span class="text-sm font-medium">th</span></p>
+              <p class="text-[11px] text-[#6F6661] mt-1">Dihitung otomatis dari DoB</p>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+            <div class="glass-panel rounded-2xl p-5 lg:col-span-5 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h2 class="font-display font-bold text-sm sm:text-base text-[#2D2725]">Distribusi Tim Aktif</h2>
+                  <p class="text-xs text-[#6F6661]">Urutan baku: Team S → Team U → Team B → Trainee</p>
+                </div>
+              </div>
+              <div class="h-52 flex items-center justify-center">
+                <canvas id="chart-team-donut"></canvas>
+              </div>
+            </div>
+            <div class="glass-panel rounded-2xl p-5 lg:col-span-7 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h2 class="font-display font-bold text-sm sm:text-base text-[#2D2725]">Sebaran Member per Generasi</h2>
+                  <p class="text-xs text-[#6F6661]">Perbandingan jumlah member aktif dan graduated per generasi</p>
+                </div>
+              </div>
+              <div class="h-52">
+                <canvas id="chart-gen-bar"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sticky Toolbar -->
+          ${renderStickyToolbar({
+            placeholder: "Cari nama member, panggilan, slot, atau generasi...",
+            filtersHtml: `
+              <div class="flex flex-wrap items-center gap-2">
+                <div data-pill-group="subview" class="pill-track pill-soft">
+                  <div class="pill-indicator"></div>
+                  ${subViewButtons}
+                </div>
+              </div>
+            `,
+            actionBtnHtml: `
+              <button type="button" onclick="openMemberModal()" class="btn-gradient px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">
+                + Tambah Member
+              </button>
+            `
+          })}
+
+          <!-- Team Filter Pills (for Grid & Table) -->
+          ${state.dashboardSubView !== "shuffle" ? `
+            <div class="mb-5 overflow-x-auto pb-1">
+              <div data-pill-group="member-team" class="pill-track pill-soft">
+                <div class="pill-indicator"></div>
+                ${teamFilterButtons}
+              </div>
+            </div>
+          ` : ""}
+
+          ${subContent}
+        </div>
+      `;
+
+      document.getElementById("app-content").innerHTML = html;
+      renderDashboardCharts();
+    }
+
+    function toggleMemberSort(key) {
+      if (state.tableSort.key === key) {
+        state.tableSort.dir = state.tableSort.dir === "asc" ? "desc" : "asc";
+      } else {
+        state.tableSort = { key, dir: "asc" };
+      }
+      renderCurrentView(true);
+    }
+
+    function renderDashboardCharts() {
+      const teamCanvas = document.getElementById("chart-team-donut");
+      const genCanvas = document.getElementById("chart-gen-bar");
+      if (!teamCanvas || !genCanvas || typeof Chart === "undefined") return;
+
+      if (state.charts.team) state.charts.team.destroy();
+      if (state.charts.gen) state.charts.gen.destroy();
+
+      const teamCounts = ACTIVE_TEAMS.map(t => appData.members.filter(m => m.sixth === t).length);
+      state.charts.team = new Chart(teamCanvas, {
+        type: "doughnut",
+        data: {
+          labels: ACTIVE_TEAMS,
+          datasets: [{
+            data: teamCounts,
+            backgroundColor: ["#A8CBB7", "#C8B8DB", "#A8CBE4", "#EAC7A8"],
+            borderColor: "#FFFFFF",
+            borderWidth: 3,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "72%",
+          plugins: {
+            legend: {
+              position: "right",
+              labels: {
+                boxWidth: 12,
+                boxHeight: 12,
+                usePointStyle: true,
+                pointStyle: "circle",
+                font: { family: "Inter", size: 12 },
+                color: "#4A423E"
+              }
+            }
+          }
+        }
+      });
+
+      const gens = [...new Set(appData.members.map(m => Number(m.gen)))].sort((a, b) => a - b);
+      const activePerGen = gens.map(g => appData.members.filter(m => Number(m.gen) === g && m.sixth !== "X").length);
+      const gradPerGen = gens.map(g => appData.members.filter(m => Number(m.gen) === g && m.sixth === "X").length);
+
+      state.charts.gen = new Chart(genCanvas, {
+        type: "bar",
+        data: {
+          labels: gens.map(g => `Gen ${g}`),
+          datasets: [
+            {
+              label: "Aktif",
+              data: activePerGen,
+              backgroundColor: "rgba(154, 140, 152, 0.78)",
+              borderRadius: 8,
+              barPercentage: 0.58
+            },
+            {
+              label: 'Graduated ("X")',
+              data: gradPerGen,
+              backgroundColor: "rgba(216, 208, 198, 0.9)",
+              borderRadius: 8,
+              barPercentage: 0.58
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              stacked: true,
+              grid: { display: false },
+              ticks: { color: "#6F6661", font: { family: "Inter", size: 11 } }
+            },
+            y: {
+              stacked: true,
+              beginAtZero: true,
+              ticks: { stepSize: 1, color: "#6F6661", font: { family: "Inter", size: 11 } },
+              grid: { color: "rgba(234, 228, 220, 0.65)" }
+            }
+          },
+          plugins: {
+            legend: {
+              position: "top",
+              align: "end",
+              labels: {
+                boxWidth: 10,
+                usePointStyle: true,
+                pointStyle: "circle",
+                color: "#4A423E",
+                font: { family: "Inter", size: 11 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function exportMembersCsv() {
+      const headers = ["DE", "Full Name", "Nick Name", "Gen", "Age", "DoB", "Start", "4th", "5th", "6th", "Slot"];
+      const rows = sortMembersByTeamThenDe(appData.members).map(m => [
+        m.de, m.fullName, m.nickName, m.gen, calculateAgeFromDoB(m.dob), m.dob, m.start, m.fourth, m.fifth, m.sixth, m.slot
+      ]);
+      const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "SUB48-Members-Archive.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("File CSV direktori member berhasil diunduh.", "success");
+    }
+
+    // =========================================================================
+    // 2. MENU SINGLE & ALBUM (DISCOGRAPHY)
+    // =========================================================================
+    function renderDiscographyView(skipAnim = false) {
+      const q = state.searchQuery.trim().toLowerCase();
+      const filterButtons = [
+        { id: "all", label: "Semua Rilis" },
+        { id: "single", label: "Single" },
+        { id: "album", label: "Album" }
+      ].map(f => {
+        const active = state.discographyFilter === f.id;
+        return `<button type="button" data-pill-active="${active}" onclick="state.discographyFilter='${f.id}'; renderCurrentView()" class="pill-btn px-3.5 py-1.5 text-xs font-semibold rounded-xl ${active ? 'text-[#2D2725]' : 'text-[#6F6661] hover:text-[#2D2725]'} cursor-pointer">${f.label}</button>`;
+      }).join("");
+
+      const singles = [...appData.singles]
+        .sort((a, b) => Number(b.number) - Number(a.number))
+        .filter(s => {
+          const mainT = normalizeTrack(s.mainSong);
+          const coupT = (s.couplingSongs || []).map(c => normalizeTrack(c));
+          const hay = [s.title, s.center, mainT.title, mainT.center, ...coupT.flatMap(c => [c.title, c.center])];
+          return !q || hay.some(v => String(v).toLowerCase().includes(q));
+        });
+
+      const albums = [...appData.albums]
+        .sort((a, b) => Number(b.year) - Number(a.year))
+        .filter(a => {
+          const tracks = (a.tracklist || []).map(t => normalizeTrack(t));
+          const hay = [a.title, a.type, ...tracks.flatMap(t => [t.title, t.center])];
+          return !q || hay.some(v => String(v).toLowerCase().includes(q));
+        });
+
+      const showSingles = state.discographyFilter === "all" || state.discographyFilter === "single";
+      const showAlbums = state.discographyFilter === "all" || state.discographyFilter === "album";
+
+      const singlesHtml = showSingles ? `
+        <section class="mb-8">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-display text-lg font-bold text-[#2D2725]">Diskografi Single</h2>
+              <p class="text-xs text-[#6F6661]">Aturan otomatis: Tahun ke-1 (1 Main + 2 Coupling) · Tahun ke-2+ (1 Main + 3 Coupling)</p>
+            </div>
+            <span class="text-xs font-semibold text-[#6F6661] tabular-nums">${singles.length} Single</span>
+          </div>
+          ${singles.length ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${singles.map(s => {
+                const isYear1 = Number(s.year) === 1;
+                const mainTrack = normalizeTrack(s.mainSong, 16, s.center || "-");
+                const couplingTracks = (s.couplingSongs || []).map(c => normalizeTrack(c, 12, s.center || "-"));
+                const ruleBadge = isYear1
+                  ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FBF0E6] text-[#946846] border border-[#F0D9C5]">Year 1 (1+2)</span>`
+                  : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F2EDF7] text-[#6A5184] border border-[#DFD3EC]">Year ${escapeHtml(s.year)} (1+3)</span>`;
+                return `
+                  <article class="interactive-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <span class="text-xs font-semibold text-[#B08988] tabular-nums">Single #${escapeHtml(s.number)} · ${escapeHtml(s.releaseDate)}</span>
+                        ${ruleBadge}
+                      </div>
+                      <h3 class="font-display font-bold text-base sm:text-lg text-[#2D2725]">${escapeHtml(s.title)}</h3>
+                      <p class="text-xs text-[#6F6661] mt-1">Center Era: <span class="font-semibold text-[#2D2725]">${escapeHtml(s.center)}</span></p>
+                      <div class="mt-4 pt-3 border-t border-[#EAE4DC]/80 space-y-2.5 text-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                          <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-2 py-0.5 rounded-md bg-[#EBF3EE] text-[#436E55] font-semibold text-[10px] shrink-0">MAIN</span>
+                            <span class="font-semibold text-[#2D2725] truncate">${escapeHtml(mainTrack.title)}</span>
+                          </div>
+                          ${renderTrackMetaInline(mainTrack)}
+                        </div>
+                        ${couplingTracks.map((c, idx) => `
+                          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-2 min-w-0">
+                              <span class="px-2 py-0.5 rounded-md bg-[#F4F0EC] text-[#6F6661] font-semibold text-[10px] shrink-0 tabular-nums">C${idx + 1}</span>
+                              <span class="text-[#5D544F] truncate">${escapeHtml(c.title)}</span>
+                            </div>
+                            ${renderTrackMetaInline(c)}
+                          </div>
+                        `).join("")}
+                      </div>
+                    </div>
+                    <div class="pt-3 border-t border-[#EAE4DC]/70 flex items-center justify-end gap-3 text-xs">
+                      <button type="button" onclick="openSingleModal('${s.id}')" class="font-semibold text-[#6A5184] hover:underline cursor-pointer">Edit</button>
+                      <button type="button" onclick="deleteItem('singles','${s.id}','Single')" class="font-semibold text-[#B08988] hover:underline cursor-pointer">Hapus</button>
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          ` : renderEmptyState("Belum ada single yang sesuai.", "+ Tambah Single", "openSingleModal()")}
+        </section>
+      ` : "";
+
+      const albumsHtml = showAlbums ? `
+        <section>
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-display text-lg font-bold text-[#2D2725]">Diskografi Album</h2>
+              <p class="text-xs text-[#6F6661]">Katalog Studio Album dan Best Album SUB48 beserta partisipasi member &amp; Center tiap lagu</p>
+            </div>
+            <span class="text-xs font-semibold text-[#6F6661] tabular-nums">${albums.length} Album</span>
+          </div>
+          ${albums.length ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${albums.map(a => {
+                const tracks = (a.tracklist || []).map(t => normalizeTrack(t, 16, "-"));
+                return `
+                  <article class="interactive-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <span class="text-xs font-semibold text-[#3B698C] tabular-nums">Tahun ke-${escapeHtml(a.year)} · ${escapeHtml(a.releaseDate)}</span>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E8F1F8] text-[#3B698C] border border-[#C9DDEE]">${escapeHtml(a.type)}</span>
+                      </div>
+                      <h3 class="font-display font-bold text-base sm:text-lg text-[#2D2725]">${escapeHtml(a.title)}</h3>
+                      <div class="mt-4 pt-3 border-t border-[#EAE4DC]/80">
+                        <p class="text-[11px] font-semibold text-[#6F6661] mb-2.5">Daftar Tracklist (${tracks.length} lagu)</p>
+                        <ol class="space-y-2 text-xs text-[#5D544F] tabular-nums">
+                          ${tracks.map((t, i) => `
+                            <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-1.5 border-b border-[#EAE4DC]/40 last:border-b-0 last:pb-0">
+                              <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-[#9A8C98] font-semibold w-5 shrink-0">${String(i + 1).padStart(2, "0")}.</span>
+                                <span class="font-medium text-[#2D2725] truncate">${escapeHtml(t.title)}</span>
+                              </div>
+                              ${renderTrackMetaInline(t)}
+                            </li>
+                          `).join("")}
+                        </ol>
+                      </div>
+                    </div>
+                    <div class="pt-3 border-t border-[#EAE4DC]/70 flex items-center justify-end gap-3 text-xs">
+                      <button type="button" onclick="openAlbumModal('${a.id}')" class="font-semibold text-[#6A5184] hover:underline cursor-pointer">Edit</button>
+                      <button type="button" onclick="deleteItem('albums','${a.id}','Album')" class="font-semibold text-[#B08988] hover:underline cursor-pointer">Hapus</button>
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          ` : renderEmptyState("Belum ada album yang sesuai.", "+ Tambah Album", "openAlbumModal()")}
+        </section>
+      ` : "";
+
+      document.getElementById("app-content").innerHTML = `
+        <div class="${skipAnim ? '' : 'animate-view'}">
+          ${renderStickyToolbar({
+            placeholder: "Cari judul single, album, center, atau judul lagu...",
+            filtersHtml: `
+              <div data-pill-group="discography" class="pill-track pill-soft">
+                <div class="pill-indicator"></div>
+                ${filterButtons}
+              </div>
+            `,
+            actionBtnHtml: `
+              <button type="button" onclick="openAlbumModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-[#EAE4DC] hover:border-[#B08988] text-[#2D2725] transition-colors whitespace-nowrap cursor-pointer">+ Tambah Album</button>
+              <button type="button" onclick="openSingleModal()" class="btn-gradient px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">+ Tambah Single</button>
+            `
+          })}
+          ${singlesHtml}
+          ${albumsHtml}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 3. MENU TEATER (1 MENU TERPADU)
+    // =========================================================================
+    function renderTheaterView(skipAnim = false) {
+      const q = state.searchQuery.trim().toLowerCase();
+      const teamTabs = ["Semua Tim", "Team S", "Team U", "Team B", "Trainee"];
+
+      const filterButtons = teamTabs.map(t => {
+        const active = state.theaterTeamFilter === t;
+        return `<button type="button" data-pill-active="${active}" onclick="state.theaterTeamFilter='${t}'; renderCurrentView()" class="pill-btn px-3.5 py-1.5 text-xs font-semibold rounded-xl ${active ? 'text-[#2D2725]' : 'text-[#6F6661] hover:text-[#2D2725]'} cursor-pointer">${t}</button>`;
+      }).join("");
+
+      const filtered = [...appData.theater]
+        .filter(th => {
+          const matchTeam = state.theaterTeamFilter === "Semua Tim" || th.team === state.theaterTeamFilter;
+          const songs = (th.songs || []).map(s => normalizeTrack(s));
+          const hay = [th.number, th.name, th.team, ...songs.flatMap(s => [s.title, s.center])];
+          const matchQ = !q || hay.some(v => String(v).toLowerCase().includes(q));
+          return matchTeam && matchQ;
+        })
+        .sort((a, b) => getTeamRank(a.team) - getTeamRank(b.team));
+
+      document.getElementById("app-content").innerHTML = `
+        <div class="${skipAnim ? '' : 'animate-view'}">
+          ${renderStickyToolbar({
+            placeholder: "Cari nama setlist, kode, center, atau judul lagu teater...",
+            filtersHtml: `
+              <div data-pill-group="theater" class="pill-track pill-soft overflow-x-auto max-w-full">
+                <div class="pill-indicator"></div>
+                ${filterButtons}
+              </div>
+            `,
+            actionBtnHtml: `
+              <button type="button" onclick="openTheaterModal()" class="btn-gradient px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">+ Tambah Setlist</button>
+            `
+          })}
+
+          ${filtered.length ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${filtered.map(th => {
+                const isRunning = String(th.senshuuraku).toLowerCase() === "berjalan";
+                const songs = (th.songs || []).map(s => normalizeTrack(s, 16, "-"));
+                return `
+                  <article data-team="${escapeHtml(th.team)}" class="interactive-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <span class="text-xs font-semibold text-[#6F6661] tabular-nums">Setlist ${escapeHtml(th.number)}</span>
+                        <div class="flex items-center gap-2">
+                          ${isRunning ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#EBF3EE] text-[#436E55] border border-[#CDE2D5]">Sedang Berjalan</span>` : ""}
+                          ${renderTeamBadge(th.team)}
+                        </div>
+                      </div>
+                      <h3 class="font-display font-bold text-base sm:text-lg text-[#2D2725]">${escapeHtml(th.name)}</h3>
+                      <p class="text-xs text-[#6F6661] mt-1 tabular-nums">Shonichi ${escapeHtml(th.shonichi)} — Senshuuraku ${escapeHtml(th.senshuuraku)}</p>
+
+                      <div class="mt-4 pt-3 border-t border-[#EAE4DC]/80">
+                        <p class="text-[11px] font-semibold text-[#6F6661] mb-2.5">Daftar Lagu &amp; Unit Song (${songs.length})</p>
+                        <ul class="space-y-2 text-xs text-[#5D544F] tabular-nums">
+                          ${songs.map((song, idx) => `
+                            <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-1.5 border-b border-[#EAE4DC]/40 last:border-b-0 last:pb-0">
+                              <div class="flex items-baseline gap-1.5 min-w-0">
+                                <span class="text-[#9A8C98] font-semibold shrink-0">${String(idx + 1).padStart(2, "0")}.</span>
+                                <span class="font-medium text-[#2D2725] truncate">${escapeHtml(song.title)}</span>
+                              </div>
+                              ${renderTrackMetaInline(song)}
+                            </li>
+                          `).join("")}
+                        </ul>
+                      </div>
+                    </div>
+                    <div class="pt-3 border-t border-[#EAE4DC]/70 flex items-center justify-end gap-3 text-xs">
+                      <button type="button" onclick="openTheaterModal('${th.id}')" class="font-semibold text-[#6A5184] hover:underline cursor-pointer">Edit</button>
+                      <button type="button" onclick="deleteItem('theater','${th.id}','Setlist Teater')" class="font-semibold text-[#B08988] hover:underline cursor-pointer">Hapus</button>
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          ` : renderEmptyState("Belum ada setlist teater yang cocok.", "+ Tambah Setlist", "openTheaterModal()")}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 4. MENU SENBATSU
+    // =========================================================================
+    function computeTopSenbatsu() {
+      const counts = {};
+      appData.senbatsu.forEach(sb => {
+        const allSlots = [...(sb.row1 || []), ...(sb.row2 || []), ...(sb.row3 || [])];
+        const seenInSingle = new Set();
+        allSlots.forEach(slot => {
+          if (!slot || !slot.name || seenInSingle.has(slot.name)) return;
+          seenInSingle.add(slot.name);
+          if (!counts[slot.name]) {
+            counts[slot.name] = { name: slot.name, team: slot.team || "Team S", total: 0, centerCount: 0 };
+          }
+          counts[slot.name].total += 1;
+          counts[slot.name].team = slot.team || counts[slot.name].team;
+        });
+        if (sb.center && sb.center.name) {
+          if (!counts[sb.center.name]) {
+            counts[sb.center.name] = { name: sb.center.name, team: sb.center.team || "Team S", total: 1, centerCount: 0 };
+          }
+          counts[sb.center.name].centerCount += 1;
+        }
+      });
+      return Object.values(counts).sort((a, b) => b.total - a.total || b.centerCount - a.centerCount || getTeamRank(a.team) - getTeamRank(b.team));
+    }
+
+    function renderSenbatsuView(skipAnim = false) {
+      const q = state.searchQuery.trim().toLowerCase();
+      const formations = [...appData.senbatsu]
+        .sort((a, b) => Number(b.releaseOrder) - Number(a.releaseOrder))
+        .filter(sb => {
+          const allNames = [sb.singleTitle, sb.center?.name, ...(sb.row1 || []).map(x => x.name), ...(sb.row2 || []).map(x => x.name), ...(sb.row3 || []).map(x => x.name)];
+          return !q || allNames.some(v => String(v || "").toLowerCase().includes(q));
+        });
+
+      const leaderboard = computeTopSenbatsu().filter(item => !q || item.name.toLowerCase().includes(q) || item.team.toLowerCase().includes(q));
+
+      const renderMemberChip = (member, isCenter) => {
+        const teamCls = getTeamBadgeClass(member.team);
+        if (isCenter) {
+          return `
+            <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-[#FBF0E6] via-[#F9EEF2] to-[#F2EDF7] border border-[#D9B8BA] shadow-sm">
+              <svg class="w-4 h-4 text-[#B08988] sparkle-accent shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z"/></svg>
+              <span class="font-display font-bold text-xs sm:text-sm text-[#2D2725]">${escapeHtml(member.name)}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80 text-[#B08988] border border-[#E6CECF]">CENTER</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${teamCls}">${escapeHtml(member.team)}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 border border-[#EAE4DC] text-xs">
+            <span class="font-semibold text-[#2D2725]">${escapeHtml(member.name)}</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${teamCls}">${escapeHtml(member.team)}</span>
+          </div>
+        `;
+      };
+
+      document.getElementById("app-content").innerHTML = `
+        <div class="${skipAnim ? '' : 'animate-view'}">
+          ${renderStickyToolbar({
+            placeholder: "Cari single era, nama center, atau anggota senbatsu...",
+            actionBtnHtml: `
+              <button type="button" onclick="openSenbatsuModal()" class="btn-gradient px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">+ Tambah Formasi</button>
+            `
+          })}
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Formations List -->
+            <div class="lg:col-span-8 space-y-4">
+              ${formations.length ? formations.map(sb => `
+                <article class="interactive-card rounded-2xl p-5 sm:p-6">
+                  <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#EAE4DC]">
+                    <div>
+                      <span class="text-xs font-semibold text-[#9A8C98] tabular-nums">Era Rilis #${escapeHtml(sb.releaseOrder)}</span>
+                      <h3 class="font-display font-bold text-base sm:text-lg text-[#2D2725]">${escapeHtml(sb.singleTitle)}</h3>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs">
+                      <button type="button" onclick="openSenbatsuModal('${sb.id}')" class="font-semibold text-[#6A5184] hover:underline cursor-pointer">Edit</button>
+                      <button type="button" onclick="deleteItem('senbatsu','${sb.id}','Formasi Senbatsu')" class="font-semibold text-[#B08988] hover:underline cursor-pointer">Hapus</button>
+                    </div>
+                  </div>
+
+                  <div class="pt-4 space-y-4">
+                    <div>
+                      <p class="text-[11px] font-semibold text-[#6F6661] mb-2">Baris 1 (Front Row &amp; Center)</p>
+                      <div class="flex flex-wrap items-center gap-2">
+                        ${(sb.row1 || []).map(m => renderMemberChip(m, sb.center && m.name === sb.center.name)).join("")}
+                      </div>
+                    </div>
+                    ${(sb.row2 || []).length ? `
+                      <div>
+                        <p class="text-[11px] font-semibold text-[#6F6661] mb-2">Baris 2</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                          ${sb.row2.map(m => renderMemberChip(m, false)).join("")}
+                        </div>
+                      </div>
+                    ` : ""}
+                    ${(sb.row3 || []).length ? `
+                      <div>
+                        <p class="text-[11px] font-semibold text-[#6F6661] mb-2">Baris 3</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                          ${sb.row3.map(m => renderMemberChip(m, false)).join("")}
+                        </div>
+                      </div>
+                    ` : ""}
+                  </div>
+                </article>
+              `).join("") : renderEmptyState("Belum ada formasi Senbatsu.", "+ Tambah Formasi", "openSenbatsuModal()")}
+            </div>
+
+            <!-- Top Senbatsu Appearances Mini Table -->
+            <aside class="lg:col-span-4 glass-panel rounded-2xl p-5">
+              <div class="pb-3 border-b border-[#EAE4DC] mb-3">
+                <h2 class="font-display font-bold text-base text-[#2D2725]">Top Senbatsu Appearances</h2>
+                <p class="text-xs text-[#6F6661]">Rekap otomatis frekuensi keikutsertaan member</p>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs tabular-nums">
+                  <thead>
+                    <tr class="text-[#6F6661] border-b border-[#EAE4DC]">
+                      <th class="py-2 pr-2">#</th>
+                      <th class="py-2 pr-2">Member</th>
+                      <th class="py-2 pr-2 text-right">Center</th>
+                      <th class="py-2 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#EAE4DC]/60">
+                    ${leaderboard.slice(0, 12).map((row, idx) => `
+                      <tr>
+                        <td class="py-2.5 pr-2 font-semibold text-[#6F6661]">${idx + 1}</td>
+                        <td class="py-2.5 pr-2">
+                          <div class="font-semibold text-[#2D2725]">${escapeHtml(row.name)}</div>
+                          <div class="mt-0.5">${renderTeamBadge(row.team)}</div>
+                        </td>
+                        <td class="py-2.5 pr-2 text-right font-medium text-[#B08988]">${row.centerCount}×</td>
+                        <td class="py-2.5 text-right font-bold text-[#2D2725]">${row.total}×</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </aside>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. MENU EVENTS
+    // =========================================================================
+    function renderEventsView(skipAnim = false) {
+      const q = state.searchQuery.trim().toLowerCase();
+      const categories = ["Semua", "Konser", "Anniversary", "Sousenkyo", "Handshake", "Request Hour"];
+      const filterButtons = categories.map(cat => {
+        const active = state.eventCategoryFilter === cat;
+        return `<button type="button" data-pill-active="${active}" onclick="state.eventCategoryFilter='${cat}'; renderCurrentView()" class="pill-btn px-3 py-1.5 text-xs font-semibold rounded-xl ${active ? 'text-[#2D2725]' : 'text-[#6F6661] hover:text-[#2D2725]'} cursor-pointer">${cat}</button>`;
+      }).join("");
+
+      const filtered = [...appData.events]
+        .filter(ev => {
+          const matchCat = state.eventCategoryFilter === "Semua" || ev.category === state.eventCategoryFilter;
+          const matchQ = !q || [ev.name, ev.venue, ev.category, ev.notes, ev.date].some(v => String(v).toLowerCase().includes(q));
+          return matchCat && matchQ;
+        })
+        .sort((a, b) => {
+          const da = parseDDMMYYYY(a.date)?.getTime() || 0;
+          const db = parseDDMMYYYY(b.date)?.getTime() || 0;
+          return db - da;
+        });
+
+      const catStyles = {
+        "Konser": "bg-[#F2EDF7] text-[#6A5184] border-[#DFD3EC]",
+        "Anniversary": "bg-[#FBF0E6] text-[#946846] border-[#F0D9C5]",
+        "Sousenkyo": "bg-[#EBF3EE] text-[#436E55] border-[#CDE2D5]",
+        "Handshake": "bg-[#E8F1F8] text-[#3B698C] border-[#C9DDEE]",
+        "Request Hour": "bg-[#FAF0F0] text-[#8B5E5E] border-[#E8D2D2]"
+      };
+
+      document.getElementById("app-content").innerHTML = `
+        <div class="${skipAnim ? '' : 'animate-view'}">
+          ${renderStickyToolbar({
+            placeholder: "Cari nama event, venue, tanggal, atau catatan...",
+            filtersHtml: `
+              <div data-pill-group="events" class="pill-track pill-soft overflow-x-auto max-w-full">
+                <div class="pill-indicator"></div>
+                ${filterButtons}
+              </div>
+            `,
+            actionBtnHtml: `
+              <button type="button" onclick="openEventModal()" class="btn-gradient px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">+ Tambah Event</button>
+            `
+          })}
+
+          ${filtered.length ? `
+            <div class="relative pl-6 sm:pl-8 space-y-4 before:content-[''] before:absolute before:left-2.5 sm:before:left-3 before:top-3 before:bottom-3 before:w-px before:bg-[#DFD6CE]">
+              ${filtered.map(ev => {
+                const badgeCls = catStyles[ev.category] || "bg-[#F2EFEA] text-[#7A756E] border-[#DFD9D0]";
+                return `
+                  <article class="relative interactive-card rounded-2xl p-5">
+                    <span class="absolute -left-[22px] sm:-left-[26px] top-6 w-3 h-3 rounded-full bg-white border-2 border-[#B08988]"></span>
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-xs font-semibold text-[#B08988] tabular-nums">${escapeHtml(ev.date)}</span>
+                          <span class="text-xs text-[#C8BEB5]">·</span>
+                          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeCls}">${escapeHtml(ev.category)}</span>
+                        </div>
+                        <h3 class="font-display font-bold text-base sm:text-lg text-[#2D2725]">${escapeHtml(ev.name)}</h3>
+                        <p class="text-xs font-medium text-[#6F6661]">Lokasi: ${escapeHtml(ev.venue)}</p>
+                        ${ev.notes ? `<p class="text-xs sm:text-sm text-[#5D544F] pt-1 leading-relaxed">${escapeHtml(ev.notes)}</p>` : ""}
+                      </div>
+                      <div class="flex items-center gap-3 text-xs shrink-0 pt-1">
+                        <button type="button" onclick="openEventModal('${ev.id}')" class="font-semibold text-[#6A5184] hover:underline cursor-pointer">Edit</button>
+                        <button type="button" onclick="deleteItem('events','${ev.id}','Event')" class="font-semibold text-[#B08988] hover:underline cursor-pointer">Hapus</button>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          ` : renderEmptyState("Belum ada agenda event yang cocok.", "+ Tambah Event", "openEventModal()")}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. MENU BIRTHDAY CONCERT (GROUP ANNIVERSARY CONCERT ARCHIVE)
+    // =========================================================================
+    function renderBirthdayConcertView(skipAnim = false) {
+      const q = state.searchQuery.trim().toLowerCase();
+      const years = ["Semua", ...new Set(appData.birthdayConcerts.map(b => String(b.year))).values()].sort((a, b) => a === "Semua" ? -1 : Number(b) - Number(a));
+      const filterButtons = years.map(y => {
+        const active = state.birthdayYearFilter === y;
+        const label = y === "Semua" ? "Semua Tahun" : `Tahun ke-${y}`;
+        return `<button type="button" data-pill-active="${active}" onclick="state.birthdayYearFilter='${y}'; renderCurrentView()" class="pill-btn px-3 py-1.5 text-xs font-semibold rounded-xl ${active ? 'text-[#2D2725]' : 'text-[#6F6661] hover:text-[#2D2725]'} cursor-pointer">${label}</button>`;
+      }).join("");
+
+      const filtered = [...appData.birthdayConcerts]
+        .filter(bc => {
+          const matchYear = state.birthdayYearFilter === "Semua" || String(bc.year) === state.birthdayYearFilter;
+          const tracks = (bc.highlights || []).map(h => normalizeTrack(h));
+          const hay = [bc.title, bc.edition, bc.venue, bc.theme, ...(bc.teams || []), ...tracks.flatMap(h => [h.title, h.center])];
+          const matchQ = !q || hay.some(v => String(v).toLowerCase().includes(q));
+          return matchYear && matchQ;
+        })
+        .sort((a, b) => Number(b.year) - Number(a.year));
+
+      document.getElementById("app-content").innerHTML = `
+        <div class="${skipAnim ? '' : 'animate-view'}">
+          ${renderStickyToolbar({
+            placeholder: "Cari judul konser, edisi anniversary, venue, tema, atau lagu...",
+            filtersHtml: `
+              <div data-pill-group="birthday" class="pill-track pill-soft overflow-x-auto max-w-full">
+                <div class="pill-indicator"></div>
+                ${filterButtons}
+              </div>
+            `,
+            actionBtnHtml: `
+              <button type="button" onclick="openBirthdayModal()" class="btn-gradient px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">+ Tambah Birthday Concert</button>
+            `
+          })}
+
+          ${filtered.length ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              ${filtered.map(bc => {
+                const orderedTeams = [...(bc.teams || [])].sort((a, b) => getTeamRank(a) - getTeamRank(b));
+                return `
+                  <article class="interactive-card rounded-2xl p-6 flex flex-col justify-between gap-4">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F2EDF7] text-[#6A5184] border border-[#DFD3EC]">
+                          ${escapeHtml(bc.edition)}
+                        </span>
+                        ${bc.isUpcoming ? `
+                          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FBF0E6] text-[#946846] border border-[#F0D9C5]">
+                            <svg class="w-3 h-3 sparkle-accent" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z"/></svg>
+                            Upcoming
+                          </span>
+                        ` : `<span class="text-[11px] font-medium text-[#6F6661]">Arsip Tahun ke-${escapeHtml(bc.year)}</span>`}
+                      </div>
+
+                      <h3 class="font-display font-bold text-base sm:text-lg text-[#2D2725] leading-snug">${escapeHtml(bc.title)}</h3>
+                      <p class="text-xs text-[#6F6661] mt-2 tabular-nums">${escapeHtml(bc.date)} · ${escapeHtml(bc.venue)}</p>
+                      <p class="text-xs italic text-[#7B6E68] mt-2 line-clamp-2">“${escapeHtml(bc.theme)}”</p>
+
+                      <div class="mt-4 pt-3 border-t border-[#EAE4DC]/80">
+                        <p class="text-[11px] font-semibold text-[#6F6661] mb-2">Tim Pengisi Konser</p>
+                        <div class="flex flex-wrap gap-1.5">
+                          ${orderedTeams.map(t => renderTeamBadge(t)).join("")}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-[#EAE4DC]/70 flex items-center justify-between gap-2 text-xs">
+                      <button type="button" onclick="openBirthdayDetailModal('${bc.id}')" class="font-semibold text-[#436E55] hover:underline cursor-pointer">
+                        Lihat Setlist (${(bc.highlights || []).length})
+                      </button>
+                      <div class="flex items-center gap-3">
+                        <button type="button" onclick="openBirthdayModal('${bc.id}')" class="font-semibold text-[#6A5184] hover:underline cursor-pointer">Edit</button>
+                        <button type="button" onclick="deleteItem('birthdayConcerts','${bc.id}','Birthday Concert')" class="font-semibold text-[#B08988] hover:underline cursor-pointer">Hapus</button>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          ` : renderEmptyState("Belum ada arsip Birthday Concert SUB48.", "+ Tambah Birthday Concert", "openBirthdayModal()")}
+        </div>
+      `;
+    }
+
+    function renderEmptyState(message, btnLabel, btnAction) {
+      return `
+        <div class="glass-panel rounded-2xl p-10 text-center max-w-lg mx-auto my-6">
+          <div class="w-12 h-12 rounded-2xl bg-[#F2EDF7] text-[#6A5184] flex items-center justify-center mx-auto mb-3">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z"/></svg>
+          </div>
+          <p class="text-sm font-medium text-[#5D544F] mb-4">${escapeHtml(message)}</p>
+          <button type="button" onclick="${btnAction}" class="btn-gradient px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer">${escapeHtml(btnLabel)}</button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODALS (DETAIL & CRUD FORMS)
+    // =========================================================================
+    function openModal(title, subtitle, bodyHtml) {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-subtitle").textContent = subtitle || "";
+      document.getElementById("modal-body").innerHTML = bodyHtml;
+      const backdrop = document.getElementById("modal-backdrop");
+      backdrop.classList.remove("hidden");
+      backdrop.classList.add("flex");
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById("modal-backdrop");
+      backdrop.classList.add("hidden");
+      backdrop.classList.remove("flex");
+    }
+
+    document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "modal-backdrop") closeModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    function quickMoveMemberTeam(memberId, newTeam) {
+      const m = appData.members.find(x => x.id === memberId);
+      if (!m) return;
+      m.sixth = newTeam;
+      saveData();
+      renderCurrentView(true);
+      showToast(`${m.nickName} dipindahkan ke ${getTeamLabel(newTeam)}.`, "success");
+    }
+
+    function shuffleMemberSlots() {
+      ACTIVE_TEAMS.forEach(team => {
+        const prefix = team === "Trainee" ? "TR" : team.replace("Team ", "");
+        const list = appData.members.filter(m => m.sixth === team);
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+        list.forEach((m, idx) => {
+          m.slot = `${prefix}-${String(idx + 1).padStart(2, "0")}`;
+        });
+      });
+      saveData();
+      renderCurrentView(true);
+      showToast("Urutan slot formasi tim berhasil diacak.", "info");
+    }
+
+    // Member Detail Modal (Timeline Start -> 4th -> 5th -> 6th)
+    function openMemberDetailModal(id) {
+      const m = appData.members.find(x => x.id === id);
+      if (!m) return;
+      const age = calculateAgeFromDoB(m.dob);
+      const steps = [
+        { era: "Start", val: m.start },
+        { era: "4th", val: m.fourth },
+        { era: "5th", val: m.fifth },
+        { era: "6th (Saat Ini)", val: m.sixth }
+      ];
+      openModal(
+        m.fullName,
+        `Panggilan ${m.nickName} · Generasi ${m.gen} · Slot ${m.slot}`,
+        `
+          <div class="space-y-5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
+              <div class="p-3 rounded-xl bg-[#FAF8F6] border border-[#EAE4DC]">
+                <p class="text-[#6F6661]">DE Index</p>
+                <p class="font-bold text-[#2D2725] mt-0.5">#${escapeHtml(m.de)}</p>
+              </div>
+              <div class="p-3 rounded-xl bg-[#FAF8F6] border border-[#EAE4DC]">
+                <p class="text-[#6F6661]">Tanggal Lahir</p>
+                <p class="font-bold text-[#2D2725] mt-0.5">${escapeHtml(m.dob)}</p>
+              </div>
+              <div class="p-3 rounded-xl bg-[#FAF8F6] border border-[#EAE4DC]">
+                <p class="text-[#6F6661]">Usia Otomatis</p>
+                <p class="font-bold text-[#2D2725] mt-0.5">${age} Tahun</p>
+              </div>
+              <div class="p-3 rounded-xl bg-[#FAF8F6] border border-[#EAE4DC]">
+                <p class="text-[#6F6661]">Status Terkini</p>
+                <div class="mt-1">${renderTeamBadge(m.sixth)}</div>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-display font-bold text-sm text-[#2D2725] mb-3">Timeline Perjalanan Era (Start → 4th → 5th → 6th)</h4>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                ${steps.map((st, idx) => `
+                  <div class="p-3.5 rounded-xl bg-white border border-[#EAE4DC] flex flex-col gap-1.5">
+                    <span class="text-[11px] font-semibold text-[#6F6661]">${idx + 1}. ${escapeHtml(st.era)}</span>
+                    <div>${st.val === "-" ? `<span class="text-xs text-[#8C827D]">Belum bergabung</span>` : renderTeamBadge(st.val)}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-[#EAE4DC] flex justify-end gap-2.5">
+              <button type="button" onclick="deleteItem('members','${m.id}','Member'); closeModal();" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#FAF0F0] text-[#8B4747] border border-[#E8C5C5] cursor-pointer">Hapus</button>
+              <button type="button" onclick="openMemberModal('${m.id}')" class="btn-gradient px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Edit Profil Member</button>
+            </div>
+          </div>
+        `
+      );
+    }
+
+    // Member Add/Edit Modal
+    function openMemberModal(id = null) {
+      const m = id ? appData.members.find(x => x.id === id) : null;
+      const teamOpts = ["-", "Trainee", "Team S", "Team U", "Team B", "X"];
+      const selectOpts = (sel) => teamOpts.map(o => `<option value="${o}" ${sel === o ? "selected" : ""}>${o === "X" ? 'X (Graduated)' : o}</option>`).join("");
+      const nextDe = appData.members.length ? Math.max(...appData.members.map(x => Number(x.de) || 0)) + 1 : 1;
+
+      openModal(
+        m ? "Edit Member" : "Tambah Member Baru",
+        "Lengkapi identitas dan riwayat timeline tim (Team S → Team U → Team B → Trainee → X)",
+        `
+          <form onsubmit="saveMember(event, '${id || ""}')" class="space-y-4 text-xs sm:text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Full Name *</label>
+                <input name="fullName" required value="${escapeHtml(m?.fullName || "")}" placeholder="Contoh: Member S5" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white focus:outline-none focus:border-[#B08988]" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Nick Name *</label>
+                <input name="nickName" required value="${escapeHtml(m?.nickName || "")}" placeholder="Contoh: S5" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white focus:outline-none focus:border-[#B08988]" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">DE (Urut)</label>
+                <input name="de" type="number" required value="${escapeHtml(m ? m.de : nextDe)}" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums focus:outline-none focus:border-[#B08988]" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Generasi</label>
+                <input name="gen" type="number" min="1" required value="${escapeHtml(m ? m.gen : 6)}" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums focus:outline-none focus:border-[#B08988]" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">DoB (DD/MM/YYYY)</label>
+                <input name="dob" required value="${escapeHtml(m?.dob || "01/01/2007")}" placeholder="DD/MM/YYYY" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums focus:outline-none focus:border-[#B08988]" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Slot / Kode Tim</label>
+                <input name="slot" required value="${escapeHtml(m?.slot || "TR-04")}" placeholder="S-05 / TR-04" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white focus:outline-none focus:border-[#B08988]" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Start</label>
+                <select name="start" class="w-full px-3 py-2 rounded-xl border border-[#EAE4DC] bg-white">${selectOpts(m?.start || "Trainee")}</select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">4th</label>
+                <select name="fourth" class="w-full px-3 py-2 rounded-xl border border-[#EAE4DC] bg-white">${selectOpts(m?.fourth || "-")}</select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">5th</label>
+                <select name="fifth" class="w-full px-3 py-2 rounded-xl border border-[#EAE4DC] bg-white">${selectOpts(m?.fifth || "-")}</select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">6th (Tim Saat Ini)</label>
+                <select name="sixth" class="w-full px-3 py-2 rounded-xl border border-[#EAE4DC] bg-white">${selectOpts(m?.sixth || "Trainee")}</select>
+              </div>
+            </div>
+            <div class="pt-3 flex justify-end gap-2.5">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F0EC] text-[#5D544F] cursor-pointer">Batal</button>
+              <button type="submit" class="btn-gradient px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Member</button>
+            </div>
+          </form>
+        `
+      );
+    }
+
+    function saveMember(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const record = {
+        id: id || uid("m"),
+        de: Number(fd.get("de")),
+        fullName: fd.get("fullName").trim(),
+        nickName: fd.get("nickName").trim(),
+        gen: Number(fd.get("gen")),
+        dob: fd.get("dob").trim(),
+        start: fd.get("start"),
+        fourth: fd.get("fourth"),
+        fifth: fd.get("fifth"),
+        sixth: fd.get("sixth"),
+        slot: fd.get("slot").trim()
+      };
+      if (id) {
+        const idx = appData.members.findIndex(x => x.id === id);
+        if (idx > -1) appData.members[idx] = record;
+        showToast("Data member berhasil diperbarui.", "success");
+      } else {
+        appData.members.push(record);
+        showToast("Member baru berhasil ditambahkan.", "success");
+      }
+      saveData();
+      closeModal();
+      renderCurrentView();
+    }
+
+    // Reusable Dynamic Tracklist Row Builder (Album, Teater, Birthday Concert)
+    function createTrackEditorRowHtml(track = { title: "", memberCount: 16, center: "" }, placeholder = "Judul lagu") {
+      const t = normalizeTrack(track, 16, "");
+      return `
+        <div class="track-editor-row grid grid-cols-12 gap-2 items-center p-2 rounded-xl bg-white border border-[#EAE4DC]">
+          <div class="col-span-12 sm:col-span-5">
+            <input data-field="title" required value="${escapeHtml(t.title)}" placeholder="${escapeHtml(placeholder)}" class="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F6] text-xs focus:outline-none focus:border-[#B08988]" />
+          </div>
+          <div class="col-span-5 sm:col-span-3">
+            <input data-field="memberCount" type="number" min="0" required value="${escapeHtml(t.memberCount)}" placeholder="Jml (16)" title="Jumlah partisipasi member" class="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F6] text-xs tabular-nums focus:outline-none focus:border-[#B08988]" />
+          </div>
+          <div class="col-span-6 sm:col-span-3">
+            <input data-field="center" required value="${escapeHtml(t.center)}" placeholder="Center" title="Center lagu" class="w-full px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF8F6] text-xs focus:outline-none focus:border-[#B08988]" />
+          </div>
+          <div class="col-span-1 flex justify-end">
+            <button type="button" onclick="removeTrackEditorRow(this)" title="Hapus lagu" class="w-7 h-7 rounded-lg flex items-center justify-center text-xs text-[#B08988] hover:bg-[#FAF0F0] cursor-pointer">✕</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function addTrackEditorRow(containerId, placeholder = "Judul lagu") {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.insertAdjacentHTML("beforeend", createTrackEditorRowHtml({ title: "", memberCount: 16, center: "" }, placeholder));
+    }
+
+    function removeTrackEditorRow(btn) {
+      const row = btn.closest(".track-editor-row");
+      const container = row?.parentElement;
+      if (!container) return;
+      if (container.querySelectorAll(".track-editor-row").length <= 1) {
+        showToast("Minimal harus terdapat 1 lagu.", "warning");
+        return;
+      }
+      row.remove();
+    }
+
+    function collectTrackEditorRows(containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return [];
+      const rows = [];
+      container.querySelectorAll(".track-editor-row").forEach(row => {
+        const title = row.querySelector("[data-field='title']")?.value.trim() || "";
+        const countRaw = row.querySelector("[data-field='memberCount']")?.value;
+        const center = row.querySelector("[data-field='center']")?.value.trim() || "-";
+        if (title) {
+          rows.push({
+            title,
+            memberCount: countRaw !== "" && countRaw !== undefined ? Number(countRaw) : 16,
+            center
+          });
+        }
+      });
+      return rows;
+    }
+
+    // Single Add/Edit Modal with Smart Year 1 (1+2) vs Year 2+ (1+3) Rule
+    function openSingleModal(id = null) {
+      const s = id ? appData.singles.find(x => x.id === id) : null;
+      const year = s ? Number(s.year) : 2;
+      const nextNum = appData.singles.length ? Math.max(...appData.singles.map(x => Number(x.number) || 0)) + 1 : 1;
+      const mainT = s ? normalizeTrack(s.mainSong, 16, s.center || "") : { title: "", memberCount: 16, center: "" };
+
+      openModal(
+        s ? "Edit Single" : "Tambah Single Baru",
+        "Atur judul, jumlah partisipasi member, dan Center di setiap lagu (Year 1 = 1+2, Year 2+ = 1+3)",
+        `
+          <form onsubmit="saveSingle(event, '${id || ""}')" class="space-y-4 text-xs sm:text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Nomor Single *</label>
+                <input name="number" type="number" min="1" required value="${escapeHtml(s ? s.number : nextNum)}" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Tahun Rilis (Era) *</label>
+                <select id="single-year-select" name="year" onchange="renderSingleCouplingInputs(this.value)" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white">
+                  <option value="1" ${year === 1 ? "selected" : ""}>Tahun ke-1 (1 Main + 2 Coupling)</option>
+                  <option value="2" ${year === 2 ? "selected" : ""}>Tahun ke-2 (1 Main + 3 Coupling)</option>
+                  <option value="3" ${year === 3 ? "selected" : ""}>Tahun ke-3 (1 Main + 3 Coupling)</option>
+                  <option value="4" ${year >= 4 ? "selected" : ""}>Tahun ke-4+ (1 Main + 3 Coupling)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Tanggal Rilis *</label>
+                <input name="releaseDate" required value="${escapeHtml(s?.releaseDate || "01/06/2026")}" placeholder="DD/MM/YYYY" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Judul Single *</label>
+                <input name="title" required value="${escapeHtml(s?.title || "")}" placeholder="Single 5 — ..." class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Center Era Single *</label>
+                <input name="center" required value="${escapeHtml(s?.center || "")}" placeholder="Nama Center" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#FAF8F6] border border-[#EAE4DC] space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[#2D2725]">Struktur Lagu, Partisipasi Member &amp; Center</span>
+                <span id="single-rule-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F2EDF7] text-[#6A5184] border border-[#DFD3EC]"></span>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#436E55] mb-1">Main Song (Judul · Jml Member · Center) *</label>
+                <div class="grid grid-cols-12 gap-2">
+                  <input name="mainSongTitle" required value="${escapeHtml(mainT.title)}" placeholder="Judul lagu utama" class="col-span-12 sm:col-span-6 px-3 py-2 rounded-xl border border-[#CDE2D5] bg-white text-xs" />
+                  <input name="mainSongCount" type="number" min="0" required value="${escapeHtml(mainT.memberCount)}" placeholder="Jml (16)" class="col-span-5 sm:col-span-2 px-3 py-2 rounded-xl border border-[#CDE2D5] bg-white text-xs tabular-nums" />
+                  <input name="mainSongCenter" required value="${escapeHtml(mainT.center)}" placeholder="Center lagu" class="col-span-7 sm:col-span-4 px-3 py-2 rounded-xl border border-[#CDE2D5] bg-white text-xs" />
+                </div>
+              </div>
+              <div id="coupling-inputs-container" class="space-y-2.5"></div>
+            </div>
+            <div class="pt-2 flex justify-end gap-2.5">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F0EC] text-[#5D544F] cursor-pointer">Batal</button>
+              <button type="submit" class="btn-gradient px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Single</button>
+            </div>
+          </form>
+        `
+      );
+      renderSingleCouplingInputs(year, s?.couplingSongs || []);
+    }
+
+    function renderSingleCouplingInputs(yearVal, existing = []) {
+      const y = Number(yearVal);
+      const count = y === 1 ? 2 : 3;
+      const badge = document.getElementById("single-rule-badge");
+      if (badge) {
+        badge.textContent = y === 1 ? "Year 1: 1 Main + 2 Coupling (3 Lagu)" : `Year ${y}: 1 Main + 3 Coupling (4 Lagu)`;
+      }
+      const container = document.getElementById("coupling-inputs-container");
+      if (!container) return;
+
+      const currentValues = [];
+      container.querySelectorAll(".coupling-row").forEach(row => {
+        currentValues.push({
+          title: row.querySelector("input[name='couplingTitle']")?.value || "",
+          memberCount: row.querySelector("input[name='couplingCount']")?.value || 12,
+          center: row.querySelector("input[name='couplingCenter']")?.value || ""
+        });
+      });
+
+      const vals = existing.length
+        ? existing.map(c => normalizeTrack(c, 12, ""))
+        : currentValues;
+
+      let html = "";
+      for (let i = 0; i < count; i++) {
+        const item = vals[i] || { title: "", memberCount: 12, center: "" };
+        html += `
+          <div class="coupling-row">
+            <label class="block text-xs font-semibold text-[#6F6661] mb-1">Coupling Song ${i + 1} (Judul · Jml Member · Center) *</label>
+            <div class="grid grid-cols-12 gap-2">
+              <input name="couplingTitle" required value="${escapeHtml(item.title)}" placeholder="Judul coupling song ${i + 1}" class="col-span-12 sm:col-span-6 px-3 py-2 rounded-xl border border-[#EAE4DC] bg-white text-xs" />
+              <input name="couplingCount" type="number" min="0" required value="${escapeHtml(item.memberCount)}" placeholder="Jml (12)" class="col-span-5 sm:col-span-2 px-3 py-2 rounded-xl border border-[#EAE4DC] bg-white text-xs tabular-nums" />
+              <input name="couplingCenter" required value="${escapeHtml(item.center)}" placeholder="Center lagu" class="col-span-7 sm:col-span-4 px-3 py-2 rounded-xl border border-[#EAE4DC] bg-white text-xs" />
+            </div>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    function saveSingle(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const year = Number(fd.get("year"));
+      const requiredCoupling = year === 1 ? 2 : 3;
+      const titles = fd.getAll("couplingTitle");
+      const counts = fd.getAll("couplingCount");
+      const centers = fd.getAll("couplingCenter");
+
+      const couplingSongs = [];
+      for (let i = 0; i < requiredCoupling; i++) {
+        couplingSongs.push({
+          title: String(titles[i] || "").trim(),
+          memberCount: Number(counts[i] || 0),
+          center: String(centers[i] || "-").trim()
+        });
+      }
+
+      const record = {
+        id: id || uid("sg"),
+        number: Number(fd.get("number")),
+        title: fd.get("title").trim(),
+        year,
+        releaseDate: fd.get("releaseDate").trim(),
+        center: fd.get("center").trim(),
+        mainSong: {
+          title: fd.get("mainSongTitle").trim(),
+          memberCount: Number(fd.get("mainSongCount") || 0),
+          center: fd.get("mainSongCenter").trim()
+        },
+        couplingSongs
+      };
+      if (id) {
+        const idx = appData.singles.findIndex(x => x.id === id);
+        if (idx > -1) appData.singles[idx] = record;
+        showToast("Single berhasil diperbarui.", "success");
+      } else {
+        appData.singles.push(record);
+        showToast("Single baru berhasil disimpan.", "success");
+      }
+      saveData();
+      closeModal();
+      renderCurrentView();
+    }
+
+    // Album Add/Edit Modal
+    function openAlbumModal(id = null) {
+      const a = id ? appData.albums.find(x => x.id === id) : null;
+      const tracks = a?.tracklist?.length
+        ? a.tracklist.map(t => normalizeTrack(t, 16, ""))
+        : [{ title: "", memberCount: 16, center: "" }];
+
+      openModal(
+        a ? "Edit Album" : "Tambah Album Baru",
+        "Kelola Studio Album atau Best Album beserta jumlah partisipasi member & Center per lagu",
+        `
+          <form onsubmit="saveAlbum(event, '${id || ""}')" class="space-y-4 text-xs sm:text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-[#6F6661] mb-1">Nama Album *</label>
+              <input name="title" required value="${escapeHtml(a?.title || "")}" placeholder="Contoh: Album 3 — Harmony Stage" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Jenis Album</label>
+                <select name="type" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white">
+                  <option value="Studio Album" ${a?.type === "Studio Album" ? "selected" : ""}>Studio Album</option>
+                  <option value="Best Album" ${a?.type === "Best Album" ? "selected" : ""}>Best Album</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Tahun ke-</label>
+                <input name="year" type="number" min="1" required value="${escapeHtml(a?.year || 3)}" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Tanggal Rilis</label>
+                <input name="releaseDate" required value="${escapeHtml(a?.releaseDate || "01/09/2026")}" placeholder="DD/MM/YYYY" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums" />
+              </div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[#FAF8F6] border border-[#EAE4DC] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-bold text-[#2D2725]">Tracklist (Judul · Jml Member · Center)</label>
+                <button type="button" onclick="addTrackEditorRow('track-rows-album', 'Judul lagu album')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-[#EAE4DC] hover:border-[#B08988] text-[#2D2725] cursor-pointer">+ Tambah Lagu</button>
+              </div>
+              <div id="track-rows-album" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                ${tracks.map(t => createTrackEditorRowHtml(t, "Judul lagu album")).join("")}
+              </div>
+            </div>
+            <div class="pt-2 flex justify-end gap-2.5">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F0EC] text-[#5D544F] cursor-pointer">Batal</button>
+              <button type="submit" class="btn-gradient px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Album</button>
+            </div>
+          </form>
+        `
+      );
+    }
+
+    function saveAlbum(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const tracklist = collectTrackEditorRows("track-rows-album");
+      const record = {
+        id: id || uid("al"),
+        title: fd.get("title").trim(),
+        type: fd.get("type"),
+        year: Number(fd.get("year")),
+        releaseDate: fd.get("releaseDate").trim(),
+        tracklist
+      };
+      if (id) {
+        const idx = appData.albums.findIndex(x => x.id === id);
+        if (idx > -1) appData.albums[idx] = record;
+        showToast("Album berhasil diperbarui.", "success");
+      } else {
+        appData.albums.push(record);
+        showToast("Album baru berhasil ditambahkan.", "success");
+      }
+      saveData();
+      closeModal();
+      renderCurrentView();
+    }
+
+    // Theater Setlist Modal
+    function openTheaterModal(id = null) {
+      const th = id ? appData.theater.find(x => x.id === id) : null;
+      const songs = th?.songs?.length
+        ? th.songs.map(s => normalizeTrack(s, 16, ""))
+        : [{ title: "", memberCount: 16, center: "" }];
+
+      openModal(
+        th ? "Edit Setlist Teater" : "Tambah Setlist Teater",
+        "Kelola setlist teater beserta jumlah partisipasi member & Center di tiap lagu",
+        `
+          <form onsubmit="saveTheater(event, '${id || ""}')" class="space-y-4 text-xs sm:text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Nomor Setlist *</label>
+                <input name="number" required value="${escapeHtml(th?.number || "")}" placeholder="S3 / U2 / B2" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Tim *</label>
+                <select name="team" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white">
+                  ${ACTIVE_TEAMS.map(t => `<option value="${t}" ${th?.team === t ? "selected" : ""}>${t}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#6F6661] mb-1">Nama Setlist *</label>
+              <input name="name" required value="${escapeHtml(th?.name || "")}" placeholder="Setlist S3 — ..." class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Shonichi (Tanggal Perdana)</label>
+                <input name="shonichi" required value="${escapeHtml(th?.shonichi || "01/05/2026")}" placeholder="DD/MM/YYYY" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Senshuuraku (Tanggal Akhir / Berjalan)</label>
+                <input name="senshuuraku" required value="${escapeHtml(th?.senshuuraku || "Berjalan")}" placeholder="Berjalan atau DD/MM/YYYY" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums" />
+              </div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[#FAF8F6] border border-[#EAE4DC] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-bold text-[#2D2725]">Daftar Lagu &amp; Unit Song (Judul · Jml Member · Center)</label>
+                <button type="button" onclick="addTrackEditorRow('track-rows-theater', 'Judul lagu / Unit')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-[#EAE4DC] hover:border-[#B08988] text-[#2D2725] cursor-pointer">+ Tambah Lagu</button>
+              </div>
+              <div id="track-rows-theater" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                ${songs.map(song => createTrackEditorRowHtml(song, "Judul lagu / Unit")).join("")}
+              </div>
+            </div>
+            <div class="pt-2 flex justify-end gap-2.5">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F0EC] text-[#5D544F] cursor-pointer">Batal</button>
+              <button type="submit" class="btn-gradient px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Setlist</button>
+            </div>
+          </form>
+        `
+      );
+    }
+
+    function saveTheater(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const songs = collectTrackEditorRows("track-rows-theater");
+      const record = {
+        id: id || uid("th"),
+        number: fd.get("number").trim(),
+        name: fd.get("name").trim(),
+        team: fd.get("team"),
+        shonichi: fd.get("shonichi").trim(),
+        senshuuraku: fd.get("senshuuraku").trim(),
+        songs
+      };
+      if (id) {
+        const idx = appData.theater.findIndex(x => x.id === id);
+        if (idx > -1) appData.theater[idx] = record;
+        showToast("Setlist teater berhasil diperbarui.", "success");
+      } else {
+        appData.theater.push(record);
+        showToast("Setlist teater baru berhasil ditambahkan.", "success");
+      }
+      saveData();
+      closeModal();
+      renderCurrentView();
+    }
+
+    // Senbatsu Modal
+    function openSenbatsuModal(id = null) {
+      const sb = id ? appData.senbatsu.find(x => x.id === id) : null;
+      const fmtRow = (arr) => (arr || []).map(x => `${x.name} (${x.team})`).join(", ");
+      const nextOrder = appData.senbatsu.length ? Math.max(...appData.senbatsu.map(x => Number(x.releaseOrder) || 0)) + 1 : 1;
+
+      openModal(
+        sb ? "Edit Formasi Senbatsu" : "Tambah Formasi Senbatsu",
+        "Format penulisan anggota baris: Nama (Team S), Nama 2 (Team U)",
+        `
+          <form onsubmit="saveSenbatsu(event, '${id || ""}')" class="space-y-4 text-xs sm:text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Urutan Rilis</label>
+                <input name="releaseOrder" type="number" min="1" required value="${escapeHtml(sb ? sb.releaseOrder : nextOrder)}" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Single / Era *</label>
+                <input name="singleTitle" required value="${escapeHtml(sb?.singleTitle || "")}" placeholder="Single 5 — ..." class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#B08988] mb-1">Nama Center *</label>
+                <input name="centerName" required value="${escapeHtml(sb?.center?.name || "")}" placeholder="Contoh: Member S1" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#B08988] mb-1">Tim Center</label>
+                <select name="centerTeam" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white">
+                  ${TEAM_ORDER.map(t => `<option value="${t}" ${sb?.center?.team === t ? "selected" : ""}>${getTeamLabel(t)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#6F6661] mb-1">Baris 1 (pisahkan koma, sertakan tim dalam kurung)</label>
+              <input name="row1" required value="${escapeHtml(fmtRow(sb?.row1))}" placeholder="Member S1 (Team S), Member B1 (Team B), Member U1 (Team U)" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#6F6661] mb-1">Baris 2</label>
+              <input name="row2" value="${escapeHtml(fmtRow(sb?.row2))}" placeholder="Member S2 (Team S), Member U2 (Team U)" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#6F6661] mb-1">Baris 3</label>
+              <input name="row3" value="${escapeHtml(fmtRow(sb?.row3))}" placeholder="Member B2 (Team B), Member T1 (Trainee)" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+            </div>
+            <div class="pt-2 flex justify-end gap-2.5">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F0EC] text-[#5D544F] cursor-pointer">Batal</button>
+              <button type="submit" class="btn-gradient px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Formasi</button>
+            </div>
+          </form>
+        `
+      );
+    }
+
+    function parseSenbatsuRowInput(str) {
+      return String(str || "")
+        .split(",")
+        .map(part => part.trim())
+        .filter(Boolean)
+        .map(item => {
+          const match = item.match(/^(.+?)\s*\(([^)]+)\)$/);
+          if (match) return { name: match[1].trim(), team: match[2].trim() };
+          return { name: item, team: "Team S" };
+        });
+    }
+
+    function saveSenbatsu(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const record = {
+        id: id || uid("sb"),
+        releaseOrder: Number(fd.get("releaseOrder")),
+        singleTitle: fd.get("singleTitle").trim(),
+        center: { name: fd.get("centerName").trim(), team: fd.get("centerTeam") },
+        row1: parseSenbatsuRowInput(fd.get("row1")),
+        row2: parseSenbatsuRowInput(fd.get("row2")),
+        row3: parseSenbatsuRowInput(fd.get("row3"))
+      };
+      if (id) {
+        const idx = appData.senbatsu.findIndex(x => x.id === id);
+        if (idx > -1) appData.senbatsu[idx] = record;
+        showToast("Formasi Senbatsu berhasil diperbarui.", "success");
+      } else {
+        appData.senbatsu.push(record);
+        showToast("Formasi Senbatsu baru berhasil disimpan.", "success");
+      }
+      saveData();
+      closeModal();
+      renderCurrentView();
+    }
+
+    // Event Modal
+    function openEventModal(id = null) {
+      const ev = id ? appData.events.find(x => x.id === id) : null;
+      const cats = ["Konser", "Anniversary", "Sousenkyo", "Handshake", "Request Hour"];
+      openModal(
+        ev ? "Edit Agenda Event" : "Tambah Agenda Event",
+        "Catat jadwal dan arsip kegiatan resmi SUB48",
+        `
+          <form onsubmit="saveEvent(event, '${id || ""}')" class="space-y-4 text-xs sm:text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-[#6F6661] mb-1">Nama Event *</label>
+              <input name="name" required value="${escapeHtml(ev?.name || "")}" placeholder="Contoh: SUB48 Spring Handshake" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Kategori</label>
+                <select name="category" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white">
+                  ${cats.map(c => `<option value="${c}" ${ev?.category === c ? "selected" : ""}>${c}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Tanggal *</label>
+                <input name="date" required value="${escapeHtml(ev?.date || "10/01/2027")}" placeholder="DD/MM/YYYY" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Lokasi / Venue *</label>
+                <input name="venue" required value="${escapeHtml(ev?.venue || "")}" placeholder="Nama gedung / kota" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#6F6661] mb-1">Catatan</label>
+              <textarea name="notes" rows="3" placeholder="Keterangan singkat acara..." class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white">${escapeHtml(ev?.notes || "")}</textarea>
+            </div>
+            <div class="pt-2 flex justify-end gap-2.5">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F0EC] text-[#5D544F] cursor-pointer">Batal</button>
+              <button type="submit" class="btn-gradient px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Event</button>
+            </div>
+          </form>
+        `
+      );
+    }
+
+    function saveEvent(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const record = {
+        id: id || uid("ev"),
+        name: fd.get("name").trim(),
+        category: fd.get("category"),
+        date: fd.get("date").trim(),
+        venue: fd.get("venue").trim(),
+        notes: fd.get("notes").trim()
+      };
+      if (id) {
+        const idx = appData.events.findIndex(x => x.id === id);
+        if (idx > -1) appData.events[idx] = record;
+        showToast("Event berhasil diperbarui.", "success");
+      } else {
+        appData.events.push(record);
+        showToast("Event baru berhasil ditambahkan.", "success");
+      }
+      saveData();
+      closeModal();
+      renderCurrentView();
+    }
+
+    // Birthday Concert Detail & CRUD Modals
+    function openBirthdayDetailModal(id) {
+      const bc = appData.birthdayConcerts.find(x => x.id === id);
+      if (!bc) return;
+      const orderedTeams = [...(bc.teams || [])].sort((a, b) => getTeamRank(a) - getTeamRank(b));
+      const highlights = (bc.highlights || []).map(h => normalizeTrack(h, 16, "-"));
+      openModal(
+        bc.title,
+        `${bc.edition} · ${bc.date} · ${bc.venue}`,
+        `
+          <div class="space-y-5">
+            <div class="p-4 rounded-2xl bg-[#FAF8F6] border border-[#EAE4DC]">
+              <p class="text-xs font-semibold text-[#6F6661]">Tema &amp; Konsep Konser</p>
+              <p class="text-sm font-medium text-[#2D2725] mt-1">“${escapeHtml(bc.theme)}”</p>
+              <div class="flex flex-wrap gap-1.5 mt-3">
+                ${orderedTeams.map(t => renderTeamBadge(t)).join("")}
+              </div>
+            </div>
+            <div>
+              <h4 class="font-display font-bold text-sm text-[#2D2725] mb-2.5">Setlist Lagu &amp; Highlight Utama Konser</h4>
+              <ol class="space-y-2 text-xs sm:text-sm text-[#5D544F] tabular-nums">
+                ${highlights.map((h, i) => `
+                  <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-2.5 rounded-xl bg-white border border-[#EAE4DC]">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                      <span class="font-bold text-[#9A8C98] w-6 shrink-0">${String(i + 1).padStart(2, "0")}.</span>
+                      <span class="font-medium text-[#2D2725]">${escapeHtml(h.title)}</span>
+                    </div>
+                    ${renderTrackMetaInline(h)}
+                  </li>
+                `).join("")}
+              </ol>
+            </div>
+            <div class="pt-3 border-t border-[#EAE4DC] flex justify-end gap-2.5">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F0EC] text-[#5D544F] cursor-pointer">Tutup</button>
+              <button type="button" onclick="openBirthdayModal('${bc.id}')" class="btn-gradient px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Edit Konser</button>
+            </div>
+          </div>
+        `
+      );
+    }
+
+    function openBirthdayModal(id = null) {
+      const bc = id ? appData.birthdayConcerts.find(x => x.id === id) : null;
+      const selectedTeams = bc?.teams || ["Team S", "Team U", "Team B", "Trainee"];
+      const highlights = bc?.highlights?.length
+        ? bc.highlights.map(h => normalizeTrack(h, 16, ""))
+        : [{ title: "", memberCount: 16, center: "" }];
+
+      openModal(
+        bc ? "Edit Birthday Concert" : "Tambah Birthday Concert SUB48",
+        "Arsip & jadwal konser perayaan ulang tahun grup beserta partisipasi member & Center tiap lagu",
+        `
+          <form onsubmit="saveBirthdayConcert(event, '${id || ""}')" class="space-y-4 text-xs sm:text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-[#6F6661] mb-1">Judul Konser *</label>
+              <input name="title" required value="${escapeHtml(bc?.title || "")}" placeholder="SUB48 4th Anniversary Concert: ..." class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Edisi *</label>
+                <input name="edition" required value="${escapeHtml(bc?.edition || "")}" placeholder="4th Anniversary" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Tahun Ke- *</label>
+                <input name="year" type="number" min="1" required value="${escapeHtml(bc?.year || 4)}" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Tanggal Konser *</label>
+                <input name="date" required value="${escapeHtml(bc?.date || "28/03/2028")}" placeholder="DD/MM/YYYY" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white tabular-nums" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Venue / Lokasi *</label>
+                <input name="venue" required value="${escapeHtml(bc?.venue || "")}" placeholder="Arena / Hall" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6F6661] mb-1">Tema / Konsep *</label>
+                <input name="theme" required value="${escapeHtml(bc?.theme || "")}" placeholder="Tagline / konsep panggung" class="w-full px-3.5 py-2 rounded-xl border border-[#EAE4DC] bg-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#6F6661] mb-1.5">Daftar Pengisi (Urutan Team S → Team U → Team B → Trainee)</label>
+              <div class="flex flex-wrap gap-3">
+                ${ACTIVE_TEAMS.map(t => `
+                  <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FAF8F6] border border-[#EAE4DC] cursor-pointer">
+                    <input type="checkbox" name="teams" value="${t}" ${selectedTeams.includes(t) ? "checked" : ""} class="accent-[#B08988]" />
+                    <span class="text-xs font-semibold">${t}</span>
+                  </label>
+                `).join("")}
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FBF0E6] border border-[#F0D9C5] cursor-pointer">
+                  <input type="checkbox" name="isUpcoming" ${bc?.isUpcoming ? "checked" : ""} class="accent-[#946846]" />
+                  <span class="text-xs font-semibold text-[#946846]">Tandai Upcoming</span>
+                </label>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[#FAF8F6] border border-[#EAE4DC] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-bold text-[#2D2725]">Setlist Lagu / Highlight (Judul · Jml Member · Center)</label>
+                <button type="button" onclick="addTrackEditorRow('track-rows-birthday', 'M01. Judul Lagu / Segmen')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-[#EAE4DC] hover:border-[#B08988] text-[#2D2725] cursor-pointer">+ Tambah Lagu</button>
+              </div>
+              <div id="track-rows-birthday" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                ${highlights.map(h => createTrackEditorRowHtml(h, "M01. Judul Lagu / Segmen")).join("")}
+              </div>
+            </div>
+            <div class="pt-2 flex justify-end gap-2.5">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F0EC] text-[#5D544F] cursor-pointer">Batal</button>
+              <button type="submit" class="btn-gradient px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Konser</button>
+            </div>
+          </form>
+        `
+      );
+    }
+
+    function saveBirthdayConcert(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const teams = fd.getAll("teams").sort((a, b) => getTeamRank(a) - getTeamRank(b));
+      const highlights = collectTrackEditorRows("track-rows-birthday");
+      const record = {
+        id: id || uid("bc"),
+        title: fd.get("title").trim(),
+        edition: fd.get("edition").trim(),
+        year: Number(fd.get("year")),
+        date: fd.get("date").trim(),
+        venue: fd.get("venue").trim(),
+        theme: fd.get("theme").trim(),
+        teams: teams.length ? teams : ["Team S"],
+        isUpcoming: fd.get("isUpcoming") === "on",
+        highlights
+      };
+      if (id) {
+        const idx = appData.birthdayConcerts.findIndex(x => x.id === id);
+        if (idx > -1) appData.birthdayConcerts[idx] = record;
+        showToast("Data Birthday Concert berhasil diperbarui.", "success");
+      } else {
+        appData.birthdayConcerts.push(record);
+        showToast("Birthday Concert baru berhasil ditambahkan.", "success");
+      }
+      saveData();
+      closeModal();
+      renderCurrentView();
+    }
+
+    // Generic Delete
+    function deleteItem(collection, id, label) {
+      appData[collection] = appData[collection].filter(x => x.id !== id);
+      saveData();
+      renderCurrentView();
+      showToast(`${label} berhasil dihapus.`, "warning");
+    }
+
+    // =========================================================================
+    // SINKRONISASI DATA (GOOGLE APPS SCRIPT POST TANPA CUSTOM CONTENT-TYPE)
+    // =========================================================================
+    async function syncWithAppsScript() {
+      const icon = document.getElementById("sync-icon");
+      if (icon) icon.classList.add("animate-spin");
+
+      if (!WEB_APP_URL || WEB_APP_URL === "TEMPEL_URL_EXEC_APPS_SCRIPT_DISINI") {
+        setTimeout(() => {
+          if (icon) icon.classList.remove("animate-spin");
+          saveData();
+          showToast("Data tersimpan lokal. Isi konstanta WEB_APP_URL untuk sinkronisasi cloud.", "info");
+        }, 450);
+        return;
+      }
+
+      try {
+        const response = await fetch(WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "sync",
+            updatedAt: new Date().toISOString(),
+            payload: appData
+          })
+        });
+        const result = await response.json().catch(() => null);
+        if (result && result.payload && result.payload.members) {
+          appData = result.payload;
+          saveData();
+          renderCurrentView();
+          showToast("Sinkronisasi dua arah dengan Google Apps Script berhasil.", "success");
+        } else {
+          showToast("Data berhasil dikirim ke Google Apps Script.", "success");
+        }
+      } catch (err) {
+        showToast("Gagal menghubungi WEB_APP_URL. Perubahan tetap aman di localStorage.", "error");
+      } finally {
+        if (icon) icon.classList.remove("animate-spin");
+      }
+    }
+
+    // Download Standalone Single HTML
+    function downloadStandaloneHtml() {
+      const clone = document.documentElement.cloneNode(true);
+      const cloneApp = clone.querySelector("#app-content");
+      if (cloneApp) cloneApp.innerHTML = "";
+      const cloneToast = clone.querySelector("#toast-container");
+      if (cloneToast) cloneToast.innerHTML = "";
+      const cloneModal = clone.querySelector("#modal-backdrop");
+      if (cloneModal) {
+        cloneModal.classList.add("hidden");
+        cloneModal.classList.remove("flex");
+      }
+      const docHtml = "<!DOCTYPE html>\n" + clone.outerHTML;
+      const blob = new Blob([docHtml], { type: "text/html;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "SUB48-Management-Archive-Portal.html";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("File HTML tunggal mandiri berhasil diunduh.", "success");
+    }
+
+    // =========================================================================
+    // RENDER DISPATCHER & BOOTSTRAP
+    // =========================================================================
+    function renderCurrentView(skipAnim = false) {
+      switch (state.activeTab) {
+        case "dashboard": renderDashboardView(skipAnim); break;
+        case "discography": renderDiscographyView(skipAnim); break;
+        case "theater": renderTheaterView(skipAnim); break;
+        case "senbatsu": renderSenbatsuView(skipAnim); break;
+        case "events": renderEventsView(skipAnim); break;
+        case "birthday": renderBirthdayConcertView(skipAnim); break;
+        default: renderDashboardView(skipAnim);
+      }
+      syncLocalPills();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initSpotlightListeners();
+      updateMainNavPill();
+      renderCurrentView();
+    });
+  </script>
+</body>
+</html>
