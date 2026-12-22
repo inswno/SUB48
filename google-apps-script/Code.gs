@@ -341,13 +341,34 @@ function doGet(e) {
     }
 
     var snapshot = readBackupSnapshot(ss);
+    var hasData = Boolean(
+      snapshot && (
+        (Array.isArray(snapshot.members) && snapshot.members.length > 0) ||
+        (Array.isArray(snapshot.releases) && snapshot.releases.length > 0) ||
+        (Array.isArray(snapshot.theaterSetlists) && snapshot.theaterSetlists.length > 0) ||
+        (Array.isArray(snapshot.theaterSchedules) && snapshot.theaterSchedules.length > 0) ||
+        (Array.isArray(snapshot.eventsList) && snapshot.eventsList.length > 0) ||
+        (Array.isArray(snapshot.birthdayEventsList) && snapshot.birthdayEventsList.length > 0) ||
+        (Array.isArray(snapshot.sousenkyoList) && snapshot.sousenkyoList.length > 0) ||
+        (Array.isArray(snapshot.jankenList) && snapshot.jankenList.length > 0)
+      )
+    );
+    var membersFallback = null;
+    if (!hasData) {
+      var mSheet = ss.getSheetByName("Members");
+      if (mSheet && mSheet.getLastRow() >= 2) {
+        membersFallback = mSheet.getRange(1, 1, mSheet.getLastRow(), Math.min(20, mSheet.getLastColumn())).getValues();
+      }
+    }
     return jsonResponse({
       ok: true,
       spreadsheetName: ss.getName(),
       revision: meta.revision,
       updatedAt: meta.updatedAt,
       clientId: meta.clientId,
-      snapshot: snapshot
+      hasData: hasData,
+      snapshot: snapshot,
+      membersFallback: membersFallback
     });
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });

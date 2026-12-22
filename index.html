@@ -4043,7 +4043,8 @@
             <span class="text-[#51625A] tabular-nums">${escapeHtml(timeLabel)}</span>
           </div>
           <div class="flex items-center gap-3 shrink-0">
-            <button type="button" onclick="pushToGasWebApp({ silent: false, force: false })" class="font-semibold text-[#2E8B57] hover:underline cursor-pointer">Kirim</button>
+            <button type="button" onclick="copyGasShareLink()" class="font-semibold text-[#2E8B57] hover:underline cursor-pointer">Salin Link</button>
+            <button type="button" onclick="pushToGasWebApp({ silent: false, force: false })" class="font-semibold text-[#17231D] hover:underline cursor-pointer">Kirim</button>
             <button type="button" onclick="pullFromGasWebApp({ silent: false, onlyIfNewer: false })" class="font-semibold text-[#17231D] hover:underline cursor-pointer">Tarik</button>
             <button type="button" onclick="openSpreadsheetModal()" class="font-semibold text-[#51625A] hover:text-[#17231D] hover:underline cursor-pointer">Atur</button>
           </div>
@@ -6793,7 +6794,7 @@
     // =========================================================================
     // MULTI-BROWSER REAL-TIME SYNC (CROSS-TAB + GOOGLE APPS SCRIPT WEB APP)
     // =========================================================================
-    const APPS_SCRIPT_CODE_TEMPLATE = "/**\n * SURABAYA48 — Google Apps Script Web App Backend (Multi-Browser Sync)\n * ===================================================================\n * Cara Pasang (1x saja, gratis):\n * 1. Buka Google Sheets baru (https://sheets.new), beri nama mis: \"SURABAYA48 Database\".\n * 2. Klik menu: Ekstensi (Extensions) → Apps Script.\n * 3. Hapus seluruh kode bawaan, lalu tempel (paste) seluruh isi file Code.gs ini.\n * 4. Klik Simpan (Ctrl+S).\n * 5. Klik Terapkan (Deploy) → Deployment baru (New deployment).\n * 6. Pilih Jenis: Aplikasi Web (Web app).\n *    - Jalankan sebagai (Execute as): Saya (Me)\n *    - Siapa yang memiliki akses (Who has access): Siapa saja (Anyone)\n * 7. Klik Terapkan (Deploy) → izinkan akses akun Google Anda.\n * 8. Salin URL Web App yang berakhiran \"/exec\".\n * 9. Tempel URL tersebut di aplikasi SURABAYA48 → GSheets → tab \"Apps Script\".\n *\n * Fitur:\n * - Aman dipakai bersamaan di banyak browser/HP (LockService anti-bentrok).\n * - Deteksi revisi otomatis (optimistic concurrency) agar data tidak saling menimpa.\n * - Menyimpan 13 tab rapi untuk dibaca + tab \"_Backup\" (chunk 40.000 karakter) & \"_Meta\".\n */\n\nvar BACKUP_CHUNK_SIZE = 40000;\nvar SYNC_TABS = [\n  \"Ringkasan\",\n  \"Members\",\n  \"Tracklist\",\n  \"Teater\",\n  \"Jadwal\",\n  \"Events\",\n  \"MnG\",\n  \"Birthday\",\n  \"Birthday_MnG\",\n  \"Sousenkyo\",\n  \"Janken\",\n  \"Shuffle_History\",\n  \"Team_Mgmt\",\n  \"_Backup\",\n  \"_Meta\"\n];\n\nfunction jsonResponse(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction getOrCreateSheet(ss, name) {\n  var sheet = ss.getSheetByName(name);\n  if (!sheet) {\n    sheet = ss.insertSheet(name);\n  }\n  return sheet;\n}\n\nfunction ensureAllSheets(ss) {\n  for (var i = 0; i < SYNC_TABS.length; i++) {\n    getOrCreateSheet(ss, SYNC_TABS[i]);\n  }\n}\n\nfunction readMeta(ss) {\n  var sheet = getOrCreateSheet(ss, \"_Meta\");\n  var lastRow = sheet.getLastRow();\n  if (lastRow < 2) {\n    return { revision: 0, updatedAt: \"\", clientId: \"\", lastSummary: \"\" };\n  }\n  var values = sheet.getRange(1, 1, lastRow, 2).getValues();\n  var meta = { revision: 0, updatedAt: \"\", clientId: \"\", lastSummary: \"\" };\n  for (var i = 1; i < values.length; i++) {\n    var k = String(values[i][0] || \"\").trim();\n    var v = values[i][1];\n    if (k === \"revision\") meta.revision = Number(v) || 0;\n    else if (k === \"updatedAt\") meta.updatedAt = String(v || \"\");\n    else if (k === \"clientId\") meta.clientId = String(v || \"\");\n    else if (k === \"lastSummary\") meta.lastSummary = String(v || \"\");\n  }\n  return meta;\n}\n\nfunction writeMeta(ss, meta) {\n  var sheet = getOrCreateSheet(ss, \"_Meta\");\n  sheet.clearContents();\n  sheet.getRange(1, 1, 5, 2).setValues([\n    [\"Key\", \"Value\"],\n    [\"revision\", Number(meta.revision) || 0],\n    [\"updatedAt\", String(meta.updatedAt || new Date().toISOString())],\n    [\"clientId\", String(meta.clientId || \"\")],\n    [\"lastSummary\", String(meta.lastSummary || \"\")]\n  ]);\n}\n\nfunction readBackupSnapshot(ss) {\n  var sheet = getOrCreateSheet(ss, \"_Backup\");\n  var lastRow = sheet.getLastRow();\n  if (lastRow < 2) return null;\n  var values = sheet.getRange(2, 1, lastRow - 1, 4).getValues();\n  var buckets = {};\n  for (var i = 0; i < values.length; i++) {\n    var key = String(values[i][0] || \"\").trim();\n    var idx = Number(values[i][1]) || 0;\n    var chunk = String(values[i][3] === undefined || values[i][3] === null ? \"\" : values[i][3]);\n    if (!key) continue;\n    if (!buckets[key]) buckets[key] = [];\n    buckets[key][idx] = chunk;\n  }\n  var snapshot = {};\n  var keys = Object.keys(buckets);\n  if (!keys.length) return null;\n  for (var k = 0; k < keys.length; k++) {\n    var name = keys[k];\n    var joined = buckets[name].join(\"\");\n    try {\n      snapshot[name] = JSON.parse(joined);\n    } catch (e) {\n      snapshot[name] = null;\n    }\n  }\n  return snapshot;\n}\n\nfunction safeCell(val) {\n  if (val === null || val === undefined) return \"\";\n  var s = String(val);\n  return s.length > 49000 ? s.slice(0, 49000) : s;\n}\n\nfunction writeRowsToSheet(ss, name, rows) {\n  var sheet = getOrCreateSheet(ss, name);\n  sheet.clearContents();\n  if (!rows || !rows.length) return;\n  var cols = rows[0].length;\n  sheet.getRange(1, 1, rows.length, cols).setValues(rows);\n}\n\nfunction writeSnapshotTabs(ss, snapshot, revision, updatedAt) {\n  var snap = snapshot || {};\n  var members = Array.isArray(snap.members) ? snap.members : [];\n  var releases = Array.isArray(snap.releases) ? snap.releases : [];\n  var setlists = Array.isArray(snap.theaterSetlists) ? snap.theaterSetlists : [];\n  var schedules = Array.isArray(snap.theaterSchedules) ? snap.theaterSchedules : [];\n  var events = Array.isArray(snap.eventsList) ? snap.eventsList : [];\n  var mng = Array.isArray(snap.mngEvents) ? snap.mngEvents : [];\n  var bEvents = Array.isArray(snap.birthdayEventsList) ? snap.birthdayEventsList : [];\n  var bMng = Array.isArray(snap.birthdayMngEvents) ? snap.birthdayMngEvents : [];\n  var ssk = Array.isArray(snap.sousenkyoList) ? snap.sousenkyoList : [];\n  var janken = Array.isArray(snap.jankenList) ? snap.jankenList : [];\n  var shuffleHist = Array.isArray(snap.shuffleHistory) ? snap.shuffleHistory : [];\n  var teamMgmt = (snap.theaterTeamMgmt && typeof snap.theaterTeamMgmt === \"object\") ? snap.theaterTeamMgmt : {};\n\n  var activeCount = 0;\n  for (var i = 0; i < members.length; i++) {\n    var m = members[i] || {};\n    var isGrad = Boolean(m.exitType) || Boolean(m.gradDate) || String(m.currentTeam || \"\") === \"Graduated\";\n    if (!isGrad) activeCount++;\n  }\n\n  // Ringkasan\n  writeRowsToSheet(ss, \"Ringkasan\", [\n    [\"Portal\", \"SURABAYA48 Database Portal\"],\n    [\"Revisi\", revision],\n    [\"Terakhir Diperbarui (ISO)\", updatedAt],\n    [\"\", \"\"],\n    [\"Kategori\", \"Jumlah Data\"],\n    [\"Total Member\", members.length],\n    [\"Member Aktif\", activeCount],\n    [\"Graduate / Resign\", members.length - activeCount],\n    [\"Tracklist (Single/Album)\", releases.length],\n    [\"Setlist Teater\", setlists.length],\n    [\"Jadwal Teater\", schedules.length],\n    [\"Events / Konser\", events.length],\n    [\"Meet & Greet\", mng.length],\n    [\"Birthday Concert\", bEvents.length],\n    [\"Birthday Meet & Greet\", bMng.length],\n    [\"Sousenkyo\", ssk.length],\n    [\"Janken\", janken.length],\n    [\"Arsip Shuffle Team\", shuffleHist.length]\n  ]);\n\n  // Members\n  var memberRows = [[\"ID\", \"Nama Lengkap\", \"Panggilan\", \"Generasi\", \"Team Saat Ini\", \"Tanggal Lahir\", \"Tanggal Join\", \"Tanggal Graduate\", \"Tipe Keluar\", \"Kapten SUB48\", \"Kapten Team\", \"Center\", \"Histori Team\"]];\n  for (var mi = 0; mi < members.length; mi++) {\n    var mm = members[mi] || {};\n    var histText = \"\";\n    if (Array.isArray(mm.teamHistory)) {\n      var parts = [];\n      for (var hi = 0; hi < mm.teamHistory.length; hi++) {\n        var h = mm.teamHistory[hi] || {};\n        parts.push((h.team || \"\") + (h.date ? \" (\" + h.date + \")\" : \"\") + (h.note ? \" - \" + h.note : \"\"));\n      }\n      histText = parts.join(\" -> \");\n    }\n    memberRows.push([\n      safeCell(mm.id), safeCell(mm.fullName), safeCell(mm.nickName), safeCell(mm.gen),\n      safeCell(mm.currentTeam), safeCell(mm.dob), safeCell(mm.joinDate), safeCell(mm.gradDate),\n      safeCell(mm.exitType), mm.isSub48Captain ? \"Ya\" : \"Tidak\", mm.isTeamCaptain ? \"Ya\" : \"Tidak\",\n      mm.isCenter ? \"Ya\" : \"Tidak\", safeCell(histText)\n    ]);\n  }\n  writeRowsToSheet(ss, \"Members\", memberRows);\n\n  // Tracklist\n  var trackRows = [[\"ID\", \"Tipe\", \"Nomor\", \"Judul\", \"Tanggal Rilis\", \"Jumlah Lagu\", \"Center Utama\"]];\n  for (var ri = 0; ri < releases.length; ri++) {\n    var r = releases[ri] || {};\n    var tracks = Array.isArray(r.tracks) ? r.tracks : [];\n    var mainTrack = tracks[0] || {};\n    for (var ti = 0; ti < tracks.length; ti++) {\n      if (tracks[ti] && (tracks[ti].type === \"Main Song\" || tracks[ti].isMain)) {\n        mainTrack = tracks[ti];\n        break;\n      }\n    }\n    trackRows.push([\n      safeCell(r.id), safeCell(r.type), safeCell(r.number), safeCell(r.title),\n      safeCell(r.releaseDate), tracks.length, safeCell(mainTrack.centerName || mainTrack.center || \"\")\n    ]);\n  }\n  writeRowsToSheet(ss, \"Tracklist\", trackRows);\n\n  // Teater\n  var theaterRows = [[\"ID\", \"Kategori\", \"Judul Setlist\", \"Total Lagu\", \"Total Show (Jadwal)\"]];\n  for (var si = 0; si < setlists.length; si++) {\n    var sl = setlists[si] || {};\n    var showCount = 0;\n    for (var sci = 0; sci < schedules.length; sci++) {\n      if (schedules[sci] && schedules[sci].setlistId === sl.id) showCount++;\n    }\n    theaterRows.push([\n      safeCell(sl.id), safeCell(sl.category), safeCell(sl.title),\n      Array.isArray(sl.tracks) ? sl.tracks.length : 0, showCount\n    ]);\n  }\n  writeRowsToSheet(ss, \"Teater\", theaterRows);\n\n  // Jadwal\n  var setlistMap = {};\n  for (var sm = 0; sm < setlists.length; sm++) {\n    if (setlists[sm] && setlists[sm].id) setlistMap[setlists[sm].id] = setlists[sm].title || \"\";\n  }\n  var schRows = [[\"ID\", \"Tanggal\", \"Jam\", \"Tipe Show\", \"Setlist\", \"Tim\", \"Catatan\"]];\n  for (var ji = 0; ji < schedules.length; ji++) {\n    var sc = schedules[ji] || {};\n    schRows.push([\n      safeCell(sc.id), safeCell(sc.date), safeCell(sc.time || sc.startTime || \"\"),\n      safeCell(sc.showType || \"\"), safeCell(setlistMap[sc.setlistId] || sc.setlistTitle || sc.setlistId || \"\"),\n      safeCell(Array.isArray(sc.teams) ? sc.teams.join(\", \") : (sc.team || \"\")),\n      safeCell(sc.note || sc.notes || \"\")\n    ]);\n  }\n  writeRowsToSheet(ss, \"Jadwal\", schRows);\n\n  function mapGeneric(list, label) {\n    var rows = [[\"ID\", \"Judul\", \"Tanggal\", \"Lokasi\", \"Jumlah Track / Sesi\"]];\n    for (var idx = 0; idx < list.length; idx++) {\n      var ev = list[idx] || {};\n      var cnt = Array.isArray(ev.tracks) ? ev.tracks.length : (Array.isArray(ev.sessions) ? ev.sessions.length : (Array.isArray(ev.slots) ? ev.slots.length : 0));\n      rows.push([\n        safeCell(ev.id), safeCell(ev.title || ev.name || label),\n        safeCell(ev.date || ev.eventDate || \"\"), safeCell(ev.venue || ev.location || \"\"), cnt\n      ]);\n    }\n    return rows;\n  }\n\n  writeRowsToSheet(ss, \"Events\", mapGeneric(events, \"Event\"));\n  writeRowsToSheet(ss, \"MnG\", mapGeneric(mng, \"Meet & Greet\"));\n  writeRowsToSheet(ss, \"Birthday\", mapGeneric(bEvents, \"Birthday Concert\"));\n  writeRowsToSheet(ss, \"Birthday_MnG\", mapGeneric(bMng, \"Birthday MnG\"));\n  writeRowsToSheet(ss, \"Sousenkyo\", mapGeneric(ssk, \"Sousenkyo\"));\n  writeRowsToSheet(ss, \"Janken\", mapGeneric(janken, \"Janken\"));\n\n  // Shuffle_History\n  var shRows = [[\"ID\", \"Judul\", \"Tanggal\", \"Total Perubahan\", \"Promosi\", \"Transfer\", \"Demosi\", \"Ringkasan\"]];\n  for (var shi = 0; shi < shuffleHist.length; shi++) {\n    var sh = shuffleHist[shi] || {};\n    var mvParts = [];\n    if (Array.isArray(sh.moves)) {\n      for (var mvi = 0; mvi < sh.moves.length; mvi++) {\n        var mv = sh.moves[mvi] || {};\n        mvParts.push((mv.name || \"\") + \": \" + (mv.kind === \"kapten\" ? (\"Kapten \" + mv.toTeam) : (mv.fromTeam + \"->\" + mv.toTeam)));\n      }\n    }\n    shRows.push([\n      safeCell(sh.id), safeCell(sh.title), safeCell(sh.dateLabel || sh.dateIso || \"\"),\n      Number(sh.totalChanges) || 0, Number(sh.promosiCount) || 0,\n      Number(sh.transferCount) || 0, Number(sh.demosiCount) || 0, safeCell(mvParts.join(\"; \"))\n    ]);\n  }\n  writeRowsToSheet(ss, \"Shuffle_History\", shRows);\n\n  // Team_Mgmt\n  var tmRows = [[\"Key\", \"Value (JSON)\"]];\n  var tmKeys = Object.keys(teamMgmt);\n  for (var tk = 0; tk < tmKeys.length; tk++) {\n    var tKey = tmKeys[tk];\n    var tVal = teamMgmt[tKey];\n    tmRows.push([safeCell(tKey), safeCell(typeof tVal === \"string\" ? tVal : JSON.stringify(tVal))]);\n  }\n  writeRowsToSheet(ss, \"Team_Mgmt\", tmRows);\n\n  // _Backup (lossless chunked JSON for multi-browser round-trip sync)\n  var backupRows = [[\"Dataset\", \"ChunkIndex\", \"ChunkCount\", \"Data\"]];\n  var snapKeys = Object.keys(snap);\n  for (var bk = 0; bk < snapKeys.length; bk++) {\n    var dKey = snapKeys[bk];\n    var serialized = JSON.stringify(snap[dKey]);\n    var totalChunks = Math.max(1, Math.ceil(serialized.length / BACKUP_CHUNK_SIZE));\n    for (var ci = 0; ci < totalChunks; ci++) {\n      var chunk = serialized.slice(ci * BACKUP_CHUNK_SIZE, (ci + 1) * BACKUP_CHUNK_SIZE);\n      backupRows.push([dKey, ci, totalChunks, chunk]);\n    }\n  }\n  writeRowsToSheet(ss, \"_Backup\", backupRows);\n}\n\nfunction doGet(e) {\n  try {\n    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).toLowerCase() : \"pull\";\n    var ss = SpreadsheetApp.getActiveSpreadsheet();\n    ensureAllSheets(ss);\n    var meta = readMeta(ss);\n\n    if (action === \"ping\") {\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    if (action === \"version\") {\n      return jsonResponse({\n        ok: true,\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    var snapshot = readBackupSnapshot(ss);\n    return jsonResponse({\n      ok: true,\n      spreadsheetName: ss.getName(),\n      revision: meta.revision,\n      updatedAt: meta.updatedAt,\n      clientId: meta.clientId,\n      snapshot: snapshot\n    });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });\n  }\n}\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  if (!lock.tryLock(15000)) {\n    return jsonResponse({\n      ok: false,\n      busy: true,\n      error: \"Server Google Sheets sedang memproses browser lain. Mencoba ulang...\"\n    });\n  }\n\n  try {\n    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : \"{}\";\n    var body = JSON.parse(raw);\n    var action = String(body.action || \"push\").toLowerCase();\n    var ss = SpreadsheetApp.getActiveSpreadsheet();\n    ensureAllSheets(ss);\n    var meta = readMeta(ss);\n\n    if (action === \"version\") {\n      return jsonResponse({\n        ok: true,\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    if (action === \"pull\") {\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId,\n        snapshot: readBackupSnapshot(ss)\n      });\n    }\n\n    if (action === \"push\") {\n      var baseRev = Number(body.baseRevision);\n      var force = Boolean(body.force);\n      var clientId = String(body.clientId || \"browser\");\n\n      if (!force && !isNaN(baseRev) && meta.revision > baseRev && meta.clientId !== clientId) {\n        return jsonResponse({\n          ok: false,\n          conflict: true,\n          revision: meta.revision,\n          updatedAt: meta.updatedAt,\n          clientId: meta.clientId,\n          snapshot: readBackupSnapshot(ss),\n          error: \"Data baru terdeteksi dari browser lain.\"\n        });\n      }\n\n      var newRev = meta.revision + 1;\n      var nowIso = new Date().toISOString();\n      var snapshot = body.snapshot || {};\n      writeSnapshotTabs(ss, snapshot, newRev, nowIso);\n      writeMeta(ss, {\n        revision: newRev,\n        updatedAt: nowIso,\n        clientId: clientId,\n        lastSummary: String(body.summary || \"Sync multi-browser\")\n      });\n\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: newRev,\n        updatedAt: nowIso,\n        clientId: clientId\n      });\n    }\n\n    return jsonResponse({ ok: false, error: \"Action tidak dikenal: \" + action });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });\n  } finally {\n    lock.releaseLock();\n  }\n}\n";
+    const APPS_SCRIPT_CODE_TEMPLATE = "/**\n * SURABAYA48 — Google Apps Script Web App Backend (Multi-Browser Sync)\n * ===================================================================\n * Cara Pasang (1x saja, gratis):\n * 1. Buka Google Sheets baru (https://sheets.new), beri nama mis: \"SURABAYA48 Database\".\n * 2. Klik menu: Ekstensi (Extensions) → Apps Script.\n * 3. Hapus seluruh kode bawaan, lalu tempel (paste) seluruh isi file Code.gs ini.\n * 4. Klik Simpan (Ctrl+S).\n * 5. Klik Terapkan (Deploy) → Deployment baru (New deployment).\n * 6. Pilih Jenis: Aplikasi Web (Web app).\n *    - Jalankan sebagai (Execute as): Saya (Me)\n *    - Siapa yang memiliki akses (Who has access): Siapa saja (Anyone)\n * 7. Klik Terapkan (Deploy) → izinkan akses akun Google Anda.\n * 8. Salin URL Web App yang berakhiran \"/exec\".\n * 9. Tempel URL tersebut di aplikasi SURABAYA48 → GSheets → tab \"Apps Script\".\n *\n * Fitur:\n * - Aman dipakai bersamaan di banyak browser/HP (LockService anti-bentrok).\n * - Deteksi revisi otomatis (optimistic concurrency) agar data tidak saling menimpa.\n * - Menyimpan 13 tab rapi untuk dibaca + tab \"_Backup\" (chunk 40.000 karakter) & \"_Meta\".\n */\n\nvar BACKUP_CHUNK_SIZE = 40000;\nvar SYNC_TABS = [\n  \"Ringkasan\",\n  \"Members\",\n  \"Tracklist\",\n  \"Teater\",\n  \"Jadwal\",\n  \"Events\",\n  \"MnG\",\n  \"Birthday\",\n  \"Birthday_MnG\",\n  \"Sousenkyo\",\n  \"Janken\",\n  \"Shuffle_History\",\n  \"Team_Mgmt\",\n  \"_Backup\",\n  \"_Meta\"\n];\n\nfunction jsonResponse(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction getOrCreateSheet(ss, name) {\n  var sheet = ss.getSheetByName(name);\n  if (!sheet) {\n    sheet = ss.insertSheet(name);\n  }\n  return sheet;\n}\n\nfunction ensureAllSheets(ss) {\n  for (var i = 0; i < SYNC_TABS.length; i++) {\n    getOrCreateSheet(ss, SYNC_TABS[i]);\n  }\n}\n\nfunction readMeta(ss) {\n  var sheet = getOrCreateSheet(ss, \"_Meta\");\n  var lastRow = sheet.getLastRow();\n  if (lastRow < 2) {\n    return { revision: 0, updatedAt: \"\", clientId: \"\", lastSummary: \"\" };\n  }\n  var values = sheet.getRange(1, 1, lastRow, 2).getValues();\n  var meta = { revision: 0, updatedAt: \"\", clientId: \"\", lastSummary: \"\" };\n  for (var i = 1; i < values.length; i++) {\n    var k = String(values[i][0] || \"\").trim();\n    var v = values[i][1];\n    if (k === \"revision\") meta.revision = Number(v) || 0;\n    else if (k === \"updatedAt\") meta.updatedAt = String(v || \"\");\n    else if (k === \"clientId\") meta.clientId = String(v || \"\");\n    else if (k === \"lastSummary\") meta.lastSummary = String(v || \"\");\n  }\n  return meta;\n}\n\nfunction writeMeta(ss, meta) {\n  var sheet = getOrCreateSheet(ss, \"_Meta\");\n  sheet.clearContents();\n  sheet.getRange(1, 1, 5, 2).setValues([\n    [\"Key\", \"Value\"],\n    [\"revision\", Number(meta.revision) || 0],\n    [\"updatedAt\", String(meta.updatedAt || new Date().toISOString())],\n    [\"clientId\", String(meta.clientId || \"\")],\n    [\"lastSummary\", String(meta.lastSummary || \"\")]\n  ]);\n}\n\nfunction readBackupSnapshot(ss) {\n  var sheet = getOrCreateSheet(ss, \"_Backup\");\n  var lastRow = sheet.getLastRow();\n  if (lastRow < 2) return null;\n  var values = sheet.getRange(2, 1, lastRow - 1, 4).getValues();\n  var buckets = {};\n  for (var i = 0; i < values.length; i++) {\n    var key = String(values[i][0] || \"\").trim();\n    var idx = Number(values[i][1]) || 0;\n    var chunk = String(values[i][3] === undefined || values[i][3] === null ? \"\" : values[i][3]);\n    if (!key) continue;\n    if (!buckets[key]) buckets[key] = [];\n    buckets[key][idx] = chunk;\n  }\n  var snapshot = {};\n  var keys = Object.keys(buckets);\n  if (!keys.length) return null;\n  for (var k = 0; k < keys.length; k++) {\n    var name = keys[k];\n    var joined = buckets[name].join(\"\");\n    try {\n      snapshot[name] = JSON.parse(joined);\n    } catch (e) {\n      snapshot[name] = null;\n    }\n  }\n  return snapshot;\n}\n\nfunction safeCell(val) {\n  if (val === null || val === undefined) return \"\";\n  var s = String(val);\n  return s.length > 49000 ? s.slice(0, 49000) : s;\n}\n\nfunction writeRowsToSheet(ss, name, rows) {\n  var sheet = getOrCreateSheet(ss, name);\n  sheet.clearContents();\n  if (!rows || !rows.length) return;\n  var cols = rows[0].length;\n  sheet.getRange(1, 1, rows.length, cols).setValues(rows);\n}\n\nfunction writeSnapshotTabs(ss, snapshot, revision, updatedAt) {\n  var snap = snapshot || {};\n  var members = Array.isArray(snap.members) ? snap.members : [];\n  var releases = Array.isArray(snap.releases) ? snap.releases : [];\n  var setlists = Array.isArray(snap.theaterSetlists) ? snap.theaterSetlists : [];\n  var schedules = Array.isArray(snap.theaterSchedules) ? snap.theaterSchedules : [];\n  var events = Array.isArray(snap.eventsList) ? snap.eventsList : [];\n  var mng = Array.isArray(snap.mngEvents) ? snap.mngEvents : [];\n  var bEvents = Array.isArray(snap.birthdayEventsList) ? snap.birthdayEventsList : [];\n  var bMng = Array.isArray(snap.birthdayMngEvents) ? snap.birthdayMngEvents : [];\n  var ssk = Array.isArray(snap.sousenkyoList) ? snap.sousenkyoList : [];\n  var janken = Array.isArray(snap.jankenList) ? snap.jankenList : [];\n  var shuffleHist = Array.isArray(snap.shuffleHistory) ? snap.shuffleHistory : [];\n  var teamMgmt = (snap.theaterTeamMgmt && typeof snap.theaterTeamMgmt === \"object\") ? snap.theaterTeamMgmt : {};\n\n  var activeCount = 0;\n  for (var i = 0; i < members.length; i++) {\n    var m = members[i] || {};\n    var isGrad = Boolean(m.exitType) || Boolean(m.gradDate) || String(m.currentTeam || \"\") === \"Graduated\";\n    if (!isGrad) activeCount++;\n  }\n\n  // Ringkasan\n  writeRowsToSheet(ss, \"Ringkasan\", [\n    [\"Portal\", \"SURABAYA48 Database Portal\"],\n    [\"Revisi\", revision],\n    [\"Terakhir Diperbarui (ISO)\", updatedAt],\n    [\"\", \"\"],\n    [\"Kategori\", \"Jumlah Data\"],\n    [\"Total Member\", members.length],\n    [\"Member Aktif\", activeCount],\n    [\"Graduate / Resign\", members.length - activeCount],\n    [\"Tracklist (Single/Album)\", releases.length],\n    [\"Setlist Teater\", setlists.length],\n    [\"Jadwal Teater\", schedules.length],\n    [\"Events / Konser\", events.length],\n    [\"Meet & Greet\", mng.length],\n    [\"Birthday Concert\", bEvents.length],\n    [\"Birthday Meet & Greet\", bMng.length],\n    [\"Sousenkyo\", ssk.length],\n    [\"Janken\", janken.length],\n    [\"Arsip Shuffle Team\", shuffleHist.length]\n  ]);\n\n  // Members\n  var memberRows = [[\"ID\", \"Nama Lengkap\", \"Panggilan\", \"Generasi\", \"Team Saat Ini\", \"Tanggal Lahir\", \"Tanggal Join\", \"Tanggal Graduate\", \"Tipe Keluar\", \"Kapten SUB48\", \"Kapten Team\", \"Center\", \"Histori Team\"]];\n  for (var mi = 0; mi < members.length; mi++) {\n    var mm = members[mi] || {};\n    var histText = \"\";\n    if (Array.isArray(mm.teamHistory)) {\n      var parts = [];\n      for (var hi = 0; hi < mm.teamHistory.length; hi++) {\n        var h = mm.teamHistory[hi] || {};\n        parts.push((h.team || \"\") + (h.date ? \" (\" + h.date + \")\" : \"\") + (h.note ? \" - \" + h.note : \"\"));\n      }\n      histText = parts.join(\" -> \");\n    }\n    memberRows.push([\n      safeCell(mm.id), safeCell(mm.fullName), safeCell(mm.nickName), safeCell(mm.gen),\n      safeCell(mm.currentTeam), safeCell(mm.dob), safeCell(mm.joinDate), safeCell(mm.gradDate),\n      safeCell(mm.exitType), mm.isSub48Captain ? \"Ya\" : \"Tidak\", mm.isTeamCaptain ? \"Ya\" : \"Tidak\",\n      mm.isCenter ? \"Ya\" : \"Tidak\", safeCell(histText)\n    ]);\n  }\n  writeRowsToSheet(ss, \"Members\", memberRows);\n\n  // Tracklist\n  var trackRows = [[\"ID\", \"Tipe\", \"Nomor\", \"Judul\", \"Tanggal Rilis\", \"Jumlah Lagu\", \"Center Utama\"]];\n  for (var ri = 0; ri < releases.length; ri++) {\n    var r = releases[ri] || {};\n    var tracks = Array.isArray(r.tracks) ? r.tracks : [];\n    var mainTrack = tracks[0] || {};\n    for (var ti = 0; ti < tracks.length; ti++) {\n      if (tracks[ti] && (tracks[ti].type === \"Main Song\" || tracks[ti].isMain)) {\n        mainTrack = tracks[ti];\n        break;\n      }\n    }\n    trackRows.push([\n      safeCell(r.id), safeCell(r.type), safeCell(r.number), safeCell(r.title),\n      safeCell(r.releaseDate), tracks.length, safeCell(mainTrack.centerName || mainTrack.center || \"\")\n    ]);\n  }\n  writeRowsToSheet(ss, \"Tracklist\", trackRows);\n\n  // Teater\n  var theaterRows = [[\"ID\", \"Kategori\", \"Judul Setlist\", \"Total Lagu\", \"Total Show (Jadwal)\"]];\n  for (var si = 0; si < setlists.length; si++) {\n    var sl = setlists[si] || {};\n    var showCount = 0;\n    for (var sci = 0; sci < schedules.length; sci++) {\n      if (schedules[sci] && schedules[sci].setlistId === sl.id) showCount++;\n    }\n    theaterRows.push([\n      safeCell(sl.id), safeCell(sl.category), safeCell(sl.title),\n      Array.isArray(sl.tracks) ? sl.tracks.length : 0, showCount\n    ]);\n  }\n  writeRowsToSheet(ss, \"Teater\", theaterRows);\n\n  // Jadwal\n  var setlistMap = {};\n  for (var sm = 0; sm < setlists.length; sm++) {\n    if (setlists[sm] && setlists[sm].id) setlistMap[setlists[sm].id] = setlists[sm].title || \"\";\n  }\n  var schRows = [[\"ID\", \"Tanggal\", \"Jam\", \"Tipe Show\", \"Setlist\", \"Tim\", \"Catatan\"]];\n  for (var ji = 0; ji < schedules.length; ji++) {\n    var sc = schedules[ji] || {};\n    schRows.push([\n      safeCell(sc.id), safeCell(sc.date), safeCell(sc.time || sc.startTime || \"\"),\n      safeCell(sc.showType || \"\"), safeCell(setlistMap[sc.setlistId] || sc.setlistTitle || sc.setlistId || \"\"),\n      safeCell(Array.isArray(sc.teams) ? sc.teams.join(\", \") : (sc.team || \"\")),\n      safeCell(sc.note || sc.notes || \"\")\n    ]);\n  }\n  writeRowsToSheet(ss, \"Jadwal\", schRows);\n\n  function mapGeneric(list, label) {\n    var rows = [[\"ID\", \"Judul\", \"Tanggal\", \"Lokasi\", \"Jumlah Track / Sesi\"]];\n    for (var idx = 0; idx < list.length; idx++) {\n      var ev = list[idx] || {};\n      var cnt = Array.isArray(ev.tracks) ? ev.tracks.length : (Array.isArray(ev.sessions) ? ev.sessions.length : (Array.isArray(ev.slots) ? ev.slots.length : 0));\n      rows.push([\n        safeCell(ev.id), safeCell(ev.title || ev.name || label),\n        safeCell(ev.date || ev.eventDate || \"\"), safeCell(ev.venue || ev.location || \"\"), cnt\n      ]);\n    }\n    return rows;\n  }\n\n  writeRowsToSheet(ss, \"Events\", mapGeneric(events, \"Event\"));\n  writeRowsToSheet(ss, \"MnG\", mapGeneric(mng, \"Meet & Greet\"));\n  writeRowsToSheet(ss, \"Birthday\", mapGeneric(bEvents, \"Birthday Concert\"));\n  writeRowsToSheet(ss, \"Birthday_MnG\", mapGeneric(bMng, \"Birthday MnG\"));\n  writeRowsToSheet(ss, \"Sousenkyo\", mapGeneric(ssk, \"Sousenkyo\"));\n  writeRowsToSheet(ss, \"Janken\", mapGeneric(janken, \"Janken\"));\n\n  // Shuffle_History\n  var shRows = [[\"ID\", \"Judul\", \"Tanggal\", \"Total Perubahan\", \"Promosi\", \"Transfer\", \"Demosi\", \"Ringkasan\"]];\n  for (var shi = 0; shi < shuffleHist.length; shi++) {\n    var sh = shuffleHist[shi] || {};\n    var mvParts = [];\n    if (Array.isArray(sh.moves)) {\n      for (var mvi = 0; mvi < sh.moves.length; mvi++) {\n        var mv = sh.moves[mvi] || {};\n        mvParts.push((mv.name || \"\") + \": \" + (mv.kind === \"kapten\" ? (\"Kapten \" + mv.toTeam) : (mv.fromTeam + \"->\" + mv.toTeam)));\n      }\n    }\n    shRows.push([\n      safeCell(sh.id), safeCell(sh.title), safeCell(sh.dateLabel || sh.dateIso || \"\"),\n      Number(sh.totalChanges) || 0, Number(sh.promosiCount) || 0,\n      Number(sh.transferCount) || 0, Number(sh.demosiCount) || 0, safeCell(mvParts.join(\"; \"))\n    ]);\n  }\n  writeRowsToSheet(ss, \"Shuffle_History\", shRows);\n\n  // Team_Mgmt\n  var tmRows = [[\"Key\", \"Value (JSON)\"]];\n  var tmKeys = Object.keys(teamMgmt);\n  for (var tk = 0; tk < tmKeys.length; tk++) {\n    var tKey = tmKeys[tk];\n    var tVal = teamMgmt[tKey];\n    tmRows.push([safeCell(tKey), safeCell(typeof tVal === \"string\" ? tVal : JSON.stringify(tVal))]);\n  }\n  writeRowsToSheet(ss, \"Team_Mgmt\", tmRows);\n\n  // _Backup (lossless chunked JSON for multi-browser round-trip sync)\n  var backupRows = [[\"Dataset\", \"ChunkIndex\", \"ChunkCount\", \"Data\"]];\n  var snapKeys = Object.keys(snap);\n  for (var bk = 0; bk < snapKeys.length; bk++) {\n    var dKey = snapKeys[bk];\n    var serialized = JSON.stringify(snap[dKey]);\n    var totalChunks = Math.max(1, Math.ceil(serialized.length / BACKUP_CHUNK_SIZE));\n    for (var ci = 0; ci < totalChunks; ci++) {\n      var chunk = serialized.slice(ci * BACKUP_CHUNK_SIZE, (ci + 1) * BACKUP_CHUNK_SIZE);\n      backupRows.push([dKey, ci, totalChunks, chunk]);\n    }\n  }\n  writeRowsToSheet(ss, \"_Backup\", backupRows);\n}\n\nfunction doGet(e) {\n  try {\n    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).toLowerCase() : \"pull\";\n    var ss = SpreadsheetApp.getActiveSpreadsheet();\n    ensureAllSheets(ss);\n    var meta = readMeta(ss);\n\n    if (action === \"ping\") {\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    if (action === \"version\") {\n      return jsonResponse({\n        ok: true,\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    var snapshot = readBackupSnapshot(ss);\n    var hasData = Boolean(\n      snapshot && (\n        (Array.isArray(snapshot.members) && snapshot.members.length > 0) ||\n        (Array.isArray(snapshot.releases) && snapshot.releases.length > 0) ||\n        (Array.isArray(snapshot.theaterSetlists) && snapshot.theaterSetlists.length > 0) ||\n        (Array.isArray(snapshot.theaterSchedules) && snapshot.theaterSchedules.length > 0) ||\n        (Array.isArray(snapshot.eventsList) && snapshot.eventsList.length > 0) ||\n        (Array.isArray(snapshot.birthdayEventsList) && snapshot.birthdayEventsList.length > 0) ||\n        (Array.isArray(snapshot.sousenkyoList) && snapshot.sousenkyoList.length > 0) ||\n        (Array.isArray(snapshot.jankenList) && snapshot.jankenList.length > 0)\n      )\n    );\n    var membersFallback = null;\n    if (!hasData) {\n      var mSheet = ss.getSheetByName(\"Members\");\n      if (mSheet && mSheet.getLastRow() >= 2) {\n        membersFallback = mSheet.getRange(1, 1, mSheet.getLastRow(), Math.min(20, mSheet.getLastColumn())).getValues();\n      }\n    }\n    return jsonResponse({\n      ok: true,\n      spreadsheetName: ss.getName(),\n      revision: meta.revision,\n      updatedAt: meta.updatedAt,\n      clientId: meta.clientId,\n      hasData: hasData,\n      snapshot: snapshot,\n      membersFallback: membersFallback\n    });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });\n  }\n}\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  if (!lock.tryLock(15000)) {\n    return jsonResponse({\n      ok: false,\n      busy: true,\n      error: \"Server Google Sheets sedang memproses browser lain. Mencoba ulang...\"\n    });\n  }\n\n  try {\n    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : \"{}\";\n    var body = JSON.parse(raw);\n    var action = String(body.action || \"push\").toLowerCase();\n    var ss = SpreadsheetApp.getActiveSpreadsheet();\n    ensureAllSheets(ss);\n    var meta = readMeta(ss);\n\n    if (action === \"version\") {\n      return jsonResponse({\n        ok: true,\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    if (action === \"pull\") {\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId,\n        snapshot: readBackupSnapshot(ss)\n      });\n    }\n\n    if (action === \"push\") {\n      var baseRev = Number(body.baseRevision);\n      var force = Boolean(body.force);\n      var clientId = String(body.clientId || \"browser\");\n\n      if (!force && !isNaN(baseRev) && meta.revision > baseRev && meta.clientId !== clientId) {\n        return jsonResponse({\n          ok: false,\n          conflict: true,\n          revision: meta.revision,\n          updatedAt: meta.updatedAt,\n          clientId: meta.clientId,\n          snapshot: readBackupSnapshot(ss),\n          error: \"Data baru terdeteksi dari browser lain.\"\n        });\n      }\n\n      var newRev = meta.revision + 1;\n      var nowIso = new Date().toISOString();\n      var snapshot = body.snapshot || {};\n      writeSnapshotTabs(ss, snapshot, newRev, nowIso);\n      writeMeta(ss, {\n        revision: newRev,\n        updatedAt: nowIso,\n        clientId: clientId,\n        lastSummary: String(body.summary || \"Sync multi-browser\")\n      });\n\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: newRev,\n        updatedAt: nowIso,\n        clientId: clientId\n      });\n    }\n\n    return jsonResponse({ ok: false, error: \"Action tidak dikenal: \" + action });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });\n  } finally {\n    lock.releaseLock();\n  }\n}\n";
     const SUB48_CLIENT_ID = (() => {
       try {
         let id = sessionStorage.getItem("sub48_client_id_v1");
@@ -6892,6 +6893,80 @@
       return /^https:\/\/script\.google\.com\/.+/i.test(s);
     }
 
+    function getShareableGasSyncUrl() {
+      if (!sheetConfig.gasUrl) return "";
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set("gas", sheetConfig.gasUrl);
+        return u.toString();
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function syncGasUrlToBrowserAddressBar() {
+      try {
+        const u = new URL(window.location.href);
+        if (sheetConfig.gasUrl) {
+          if (u.searchParams.get("gas") === sheetConfig.gasUrl) return;
+          u.searchParams.set("gas", sheetConfig.gasUrl);
+        } else {
+          if (!u.searchParams.has("gas") && !u.searchParams.has("sync")) return;
+          u.searchParams.delete("gas");
+          u.searchParams.delete("sync");
+        }
+        if (window.history && typeof window.history.replaceState === "function") {
+          window.history.replaceState(null, "", u.toString());
+        }
+      } catch (e) {}
+    }
+
+    function copyGasShareLink() {
+      const shareUrl = getShareableGasSyncUrl();
+      if (!shareUrl) {
+        showToast("Hubungkan URL Web App Apps Script terlebih dahulu.", "warning");
+        return;
+      }
+      copyTextToClipboardSafe(shareUrl, "Link Multi-Browser disalin! Buka link ini di browser lain agar data otomatis muncul.");
+    }
+
+    function readGasUrlFromPageQuery() {
+      try {
+        const params = new URLSearchParams(window.location.search || "");
+        const candidate = params.get("gas") || params.get("sync") || "";
+        return isValidGasWebAppUrl(candidate) ? String(candidate).trim() : "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function localHasAnyData() {
+      return (
+        (Array.isArray(members) && members.length > 0) ||
+        (Array.isArray(releases) && releases.length > 0) ||
+        (Array.isArray(theaterSetlists) && theaterSetlists.length > 0) ||
+        (typeof theaterSchedules !== "undefined" && Array.isArray(theaterSchedules) && theaterSchedules.length > 0) ||
+        (typeof eventsList !== "undefined" && Array.isArray(eventsList) && eventsList.length > 0) ||
+        (typeof birthdayEventsList !== "undefined" && Array.isArray(birthdayEventsList) && birthdayEventsList.length > 0) ||
+        (typeof sousenkyoList !== "undefined" && Array.isArray(sousenkyoList) && sousenkyoList.length > 0) ||
+        (typeof jankenList !== "undefined" && Array.isArray(jankenList) && jankenList.length > 0)
+      );
+    }
+
+    function snapshotHasAnyData(snap) {
+      if (!snap || typeof snap !== "object") return false;
+      return (
+        (Array.isArray(snap.members) && snap.members.length > 0) ||
+        (Array.isArray(snap.releases) && snap.releases.length > 0) ||
+        (Array.isArray(snap.theaterSetlists) && snap.theaterSetlists.length > 0) ||
+        (Array.isArray(snap.theaterSchedules) && snap.theaterSchedules.length > 0) ||
+        (Array.isArray(snap.eventsList) && snap.eventsList.length > 0) ||
+        (Array.isArray(snap.birthdayEventsList) && snap.birthdayEventsList.length > 0) ||
+        (Array.isArray(snap.sousenkyoList) && snap.sousenkyoList.length > 0) ||
+        (Array.isArray(snap.jankenList) && snap.jankenList.length > 0)
+      );
+    }
+
     function toggleGasCodePreview() {
       gasCodePreviewOpen = !gasCodePreviewOpen;
       if (currentSpreadsheetModalOpen) renderSpreadsheetModalBody();
@@ -6947,13 +7022,19 @@
         sheetConfig.gasPollSec = Math.max(5, Number(pollSel?.value || 10));
         sheetConfig.gasSheetName = data.spreadsheetName || "SURABAYA48 GSheets";
         saveSheetConfig();
+        syncGasUrlToBrowserAddressBar();
         renderSheetStatusBar();
         setupGasPollingTimer();
 
         const remoteRev = Number(data.revision) || 0;
         if (remoteRev > 0) {
-          await pullFromGasWebApp({ silent: true, onlyIfNewer: false });
-          showToast(`Terhubung ke "${sheetConfig.gasSheetName}" (Rev ${sheetConfig.gasRevision}). Data tersinkron!`, "success");
+          const pullResult = await pullFromGasWebApp({ silent: true, onlyIfNewer: false });
+          if (pullResult === "remote_empty" && localHasAnyData()) {
+            await pushToGasWebApp({ silent: true, force: true });
+            showToast(`Terhubung ke "${sheetConfig.gasSheetName}". Data lokal Anda dikirim ke Google Sheets!`, "success");
+          } else {
+            showToast(`Terhubung ke "${sheetConfig.gasSheetName}" (Rev ${sheetConfig.gasRevision}). Data tersinkron!`, "success");
+          }
         } else {
           await pushToGasWebApp({ silent: true, force: true });
           showToast(`Terhubung ke "${sheetConfig.gasSheetName}". Database awal siap dipakai multi-browser!`, "success");
@@ -6984,6 +7065,7 @@
       sheetConfig.gasLastAction = "";
       sheetConfig.gasSheetName = "";
       saveSheetConfig();
+      syncGasUrlToBrowserAddressBar();
       setupGasPollingTimer();
       renderSheetStatusBar();
       if (currentSpreadsheetModalOpen) renderSpreadsheetModalBody();
@@ -6997,7 +7079,29 @@
       gasPushTimerId = setTimeout(() => {
         gasPushTimerId = null;
         pushToGasWebApp({ silent: true, force: false, retryCount: 0 });
-      }, 1800);
+      }, 600);
+    }
+
+    function flushGasPendingPush() {
+      if (!gasPushTimerId || !sheetConfig.gasUrl || !sheetConfig.gasAutoSync) return;
+      clearTimeout(gasPushTimerId);
+      gasPushTimerId = null;
+      try {
+        const payload = JSON.stringify({
+          action: "push",
+          clientId: SUB48_CLIENT_ID,
+          baseRevision: Number(sheetConfig.gasRevision) || 0,
+          force: false,
+          summary: gasLastDirtyReason || "flush",
+          snapshot: getAllSyncDatasetsSnapshot()
+        });
+        fetch(sheetConfig.gasUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: payload,
+          keepalive: true
+        }).catch(() => {});
+      } catch (e) {}
     }
 
     async function pushToGasWebApp({ silent = false, force = false, retryCount = 0 } = {}) {
@@ -7112,7 +7216,8 @@
         if (!pData || !pData.ok) throw new Error(pData?.error || "Gagal menarik data.");
         if (pData.spreadsheetName) sheetConfig.gasSheetName = pData.spreadsheetName;
 
-        if (pData.snapshot && typeof pData.snapshot === "object") {
+        const hasSnapData = pData.hasData !== undefined ? Boolean(pData.hasData) : snapshotHasAnyData(pData.snapshot);
+        if (hasSnapData && pData.snapshot && typeof pData.snapshot === "object") {
           isApplyingRemoteSync = true;
           try {
             applyPulledFullSnapshot(pData.snapshot);
@@ -7131,9 +7236,35 @@
           if (!silent) {
             showToast(`Data terbaru ditarik dari "${sheetConfig.gasSheetName || "Google Sheets"}" (Rev ${sheetConfig.gasRevision}).`, "success");
           }
-        } else if (!silent) {
+          return "updated";
+        } else if (Array.isArray(pData.membersFallback) && pData.membersFallback.length >= 2) {
+          const imported = rowsMatrixToMembers(pData.membersFallback);
+          if (imported.length > 0) {
+            isApplyingRemoteSync = true;
+            try {
+              members = preserveLocalLockedPhotos(imported, members);
+              saveMembers();
+            } finally {
+              isApplyingRemoteSync = false;
+            }
+            sheetConfig.gasRevision = Number(pData.revision) || sheetConfig.gasRevision;
+            sheetConfig.gasLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            sheetConfig.gasLastAction = "Pull";
+            saveSheetConfig();
+            renderSheetStatusBar();
+            rerenderAllPortalViews();
+            if (!silent) {
+              showToast(`${imported.length} member ditarik dari tab Members Google Sheets.`, "success");
+            }
+            return "updated";
+          }
+        }
+        sheetConfig.gasRevision = Number(pData.revision) || sheetConfig.gasRevision;
+        saveSheetConfig();
+        if (!silent) {
           showToast("Spreadsheet masih kosong. Klik Kirim untuk mengisi data awal.", "info");
         }
+        return "remote_empty";
       } catch (err) {
         if (!silent) {
           gsheetsUiState.errorNotice = `Gagal tarik dari Apps Script: ${err.message}`;
@@ -7165,6 +7296,9 @@
         reloadAllLocalStateFromStorage();
       }
     });
+
+    window.addEventListener("pagehide", () => flushGasPendingPush());
+    window.addEventListener("beforeunload", () => flushGasPendingPush());
 
     window.addEventListener("online", () => {
       if (sheetConfig.gasUrl && sheetConfig.gasAutoSync) {
@@ -7993,6 +8127,7 @@
               <div class="flex flex-wrap items-center gap-2 pt-1">
                 <button type="button" onclick="saveAndConnectGasWebApp()" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Hubungkan &amp; Sync</button>
                 ${sheetConfig.gasUrl ? `
+                  <button type="button" onclick="copyGasShareLink()" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold text-[#2E8B57] cursor-pointer">Salin Link Browser Lain</button>
                   <button type="button" onclick="pushToGasWebApp({ silent: false, force: false })" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Kirim</button>
                   <button type="button" onclick="pullFromGasWebApp({ silent: false, onlyIfNewer: false })" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Tarik</button>
                   <button type="button" onclick="disconnectGasWebApp()" class="text-xs font-semibold text-[#C71F4C] hover:underline px-2 py-1 cursor-pointer ml-auto">Putuskan</button>
@@ -8627,7 +8762,9 @@
 
     // Re-sync instantly when user returns to this tab if auto-sync is enabled
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && sheetConfig.gasUrl && sheetConfig.gasAutoSync) {
+      if (document.hidden) {
+        flushGasPendingPush();
+      } else if (sheetConfig.gasUrl && sheetConfig.gasAutoSync) {
         pullFromGasWebApp({ silent: true, onlyIfNewer: true });
       }
       if (!document.hidden && sheetConfig.url && sheetConfig.autoSync) {
@@ -15309,9 +15446,19 @@
       renderBirthday();
       updateFooterMenuNote();
       setupAutoSyncTimer();
+      const urlGas = readGasUrlFromPageQuery();
+      if (urlGas && urlGas !== sheetConfig.gasUrl) {
+        sheetConfig.gasUrl = urlGas;
+        sheetConfig.gasAutoSync = true;
+        sheetConfig.gasRevision = 0;
+        saveSheetConfig();
+      } else if (sheetConfig.gasUrl) {
+        syncGasUrlToBrowserAddressBar();
+      }
+      renderSheetStatusBar();
       setupGasPollingTimer();
-      if (sheetConfig.gasUrl && sheetConfig.gasAutoSync) {
-        pullFromGasWebApp({ silent: true, onlyIfNewer: true });
+      if (sheetConfig.gasUrl) {
+        pullFromGasWebApp({ silent: false, onlyIfNewer: !urlGas && Number(sheetConfig.gasRevision) > 0 });
       }
       if (sheetConfig.url && sheetConfig.autoSync) {
         syncFromGoogleSheet(true);
