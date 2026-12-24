@@ -8,6 +8,13 @@
   <meta property="og:title" content="SUB48 — Informasi Member" />
   <meta property="og:description" content="Portal informasi profil member SUB48 (Surabaya48) dengan histori shuffle team, filter generasi/team/bulan lahir, dan sinkronisasi Google Sheets." />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="/src/assets/images/sub48_favicon_logo_1798108570028.jpg" />
+  <meta name="theme-color" content="#00A86B" />
+
+  <!-- SUB48 Favicon & App Icons -->
+  <link rel="icon" type="image/jpeg" href="/src/assets/images/sub48_favicon_logo_1798108570028.jpg" />
+  <link rel="shortcut icon" type="image/jpeg" href="/src/assets/images/sub48_favicon_logo_1798108570028.jpg" />
+  <link rel="apple-touch-icon" href="/src/assets/images/sub48_favicon_logo_1798108570028.jpg" />
 
   <!-- Google Fonts: Plus Jakarta Sans & DM Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -51,11 +58,13 @@
       --team-trainee: #A97B56;
       --team-grad: #687570;
 
-      --glass-surface: rgba(253, 252, 250, 0.94);
-      --glass-soft: rgba(248, 252, 249, 0.88);
-      --border-soft: rgba(255, 255, 255, 0.68);
-      --ink-primary: #17231D;
-      --ink-secondary: #51625A;
+      --glass-surface: rgba(255, 255, 255, 0.88);
+      --glass-soft: rgba(248, 253, 250, 0.84);
+      --border-soft: rgba(255, 255, 255, 0.9);
+      --border-hairline: rgba(13, 46, 32, 0.068);
+      --ink-primary: #0F1E18;
+      --ink-secondary: #465950;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
       --cursor-x: 50vw;
       --cursor-y: 20vh;
     }
@@ -67,8 +76,10 @@
     html {
       scroll-behavior: smooth;
       font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #EDF5F1;
+      background-color: #F4F8F6;
       color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
     body {
@@ -76,46 +87,32 @@
       margin: 0;
       position: relative;
       overflow-x: hidden;
-      background-color: #EDF5F1;
+      background-color: #F4F8F6;
       background-image:
-        /* 2027 Soft Idol Stage Aura (Airy Jade, Pearl Blush, Sky Veil) */
-        radial-gradient(ellipse 64% 46% at 8% 0%, rgba(0, 168, 107, 0.14) 0%, transparent 62%),
-        radial-gradient(ellipse 54% 42% at 94% 6%, rgba(243, 58, 106, 0.085) 0%, transparent 58%),
-        radial-gradient(ellipse 62% 48% at 88% 96%, rgba(17, 30, 108, 0.075) 0%, transparent 60%),
-        radial-gradient(ellipse 58% 42% at 14% 94%, rgba(0, 168, 107, 0.11) 0%, transparent 62%),
-        /* Whisper-soft 2027 gingham stage grid */
-        repeating-linear-gradient(
-          0deg,
-          rgba(0, 130, 82, 0.022) 0px,
-          rgba(0, 130, 82, 0.022) 32px,
-          transparent 32px,
-          transparent 64px
-        ),
-        repeating-linear-gradient(
-          90deg,
-          rgba(0, 130, 82, 0.022) 0px,
-          rgba(0, 130, 82, 0.022) 32px,
-          transparent 32px,
-          transparent 64px
-        ),
-        linear-gradient(180deg, #F6FAF8 0%, #EDF5F1 52%, #E8F2ED 100%);
+        /* 2027 Luminous Atelier Mesh Aura (Silk Jade, Rose Quartz, Periwinkle, Warm Pearl) */
+        radial-gradient(ellipse 66% 52% at 2% -6%, rgba(0, 192, 124, 0.2) 0%, transparent 58%),
+        radial-gradient(ellipse 50% 44% at 98% -2%, rgba(244, 78, 124, 0.145) 0%, transparent 56%),
+        radial-gradient(ellipse 58% 46% at 86% 100%, rgba(68, 98, 224, 0.12) 0%, transparent 58%),
+        radial-gradient(ellipse 54% 42% at 10% 98%, rgba(0, 176, 114, 0.14) 0%, transparent 58%),
+        radial-gradient(ellipse 36% 28% at 50% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 72%),
+        radial-gradient(ellipse 46% 36% at 48% 66%, rgba(255, 240, 246, 0.34) 0%, transparent 70%),
+        linear-gradient(180deg, #FCFDFC 0%, #F3F8F5 46%, #ECF3F0 100%);
       background-attachment: fixed;
     }
 
-    /* 2027 Minimalist Idol Backdrop Textures (Fine Weave + Soft Light Dots) */
+    /* 2027 Ultra-Fine Architectural Dot Grid & Subtle Light Specks */
     #idol-texture-mesh {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.72;
+      opacity: 0.48;
       background-image:
-        radial-gradient(circle at 20% 16%, rgba(0, 168, 107, 0.16) 0 1.2px, transparent 2px),
-        radial-gradient(circle at 78% 22%, rgba(243, 58, 106, 0.14) 0 1.2px, transparent 2px),
-        radial-gradient(circle at 46% 70%, rgba(17, 30, 108, 0.1) 0 1.1px, transparent 1.9px),
-        linear-gradient(to right, rgba(0, 118, 74, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(0, 118, 74, 0.04) 1px, transparent 1px);
-      background-size: 300px 300px, 340px 340px, 380px 380px, 64px 64px, 64px 64px;
+        radial-gradient(circle at 16% 12%, rgba(0, 184, 118, 0.22) 0 1px, transparent 2px),
+        radial-gradient(circle at 84% 18%, rgba(243, 58, 106, 0.18) 0 1px, transparent 2px),
+        radial-gradient(circle at 46% 74%, rgba(68, 98, 224, 0.15) 0 1px, transparent 2px),
+        radial-gradient(rgba(15, 62, 42, 0.085) 0.75px, transparent 0.75px);
+      background-size: 260px 260px, 310px 310px, 340px 340px, 26px 26px;
     }
 
     #idol-texture-grain {
@@ -123,11 +120,11 @@
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.028;
+      opacity: 0.018;
       mix-blend-mode: multiply;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
       background-repeat: repeat;
-      background-size: 220px 220px;
+      background-size: 200px 200px;
     }
 
     #idol-texture-ribbons {
@@ -136,13 +133,14 @@
       pointer-events: none;
       z-index: 0;
       background:
-        radial-gradient(110% 24% at 50% -6%, rgba(255, 255, 255, 0.85) 0%, transparent 72%),
-        radial-gradient(90% 20% at 50% 106%, rgba(0, 130, 82, 0.09) 0%, transparent 74%);
+        radial-gradient(125% 28% at 50% -10%, rgba(255, 255, 255, 0.96) 0%, transparent 72%),
+        radial-gradient(95% 22% at 50% 108%, rgba(0, 152, 98, 0.08) 0%, transparent 74%);
     }
 
     h1, h2, h3, h4, .font-display {
       font-family: 'Plus Jakarta Sans', sans-serif;
       text-wrap: balance;
+      letter-spacing: -0.025em;
     }
 
     .tabular-nums {
@@ -156,32 +154,33 @@
       pointer-events: none;
       z-index: 1;
       background: radial-gradient(
-        520px circle at var(--cursor-x) var(--cursor-y),
-        rgba(255, 255, 255, 0.13),
-        transparent 68%
+        580px circle at var(--cursor-x) var(--cursor-y),
+        rgba(255, 255, 255, 0.24),
+        transparent 66%
       );
     }
 
-    /* 2027 Luminous Pastel-Glass Surfaces */
+    /* 2027 Silk Pearl-Glass Surfaces */
     .glass-shell {
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(251, 252, 250, 0.91) 100%);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid rgba(255, 255, 255, 0.82);
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 253, 252, 0.85) 100%);
+      backdrop-filter: blur(28px) saturate(150%);
+      -webkit-backdrop-filter: blur(28px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
       box-shadow:
-        0 20px 46px -22px rgba(0, 56, 35, 0.36),
-        0 1.5px 0 rgba(255, 255, 255, 0.95) inset,
-        0 -1px 0 rgba(220, 234, 226, 0.45) inset;
+        0 1.5px 0 0 rgba(255, 255, 255, 1) inset,
+        0 0 0 1px rgba(13, 46, 32, 0.052),
+        0 24px 56px -28px rgba(10, 46, 32, 0.22);
     }
 
     .glass-header {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(249, 253, 250, 0.89) 100%);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid rgba(255, 255, 255, 0.86);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.93) 0%, rgba(248, 252, 250, 0.84) 100%);
+      backdrop-filter: blur(30px) saturate(165%);
+      -webkit-backdrop-filter: blur(30px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.97);
       box-shadow:
-        0 14px 36px -20px rgba(0, 56, 35, 0.34),
-        0 1px 0 rgba(255, 255, 255, 0.95) inset;
+        0 1.5px 0 0 rgba(255, 255, 255, 1) inset,
+        0 0 0 1px rgba(13, 46, 32, 0.055),
+        0 18px 46px -24px rgba(10, 46, 32, 0.22);
     }
 
     /* Compact Checkbox Styling for Graduate / Resign */
@@ -227,18 +226,22 @@
     /* Member Card */
     .member-card {
       position: relative;
-      background: rgba(253, 252, 250, 0.96);
-      border: 1px solid rgba(255, 255, 255, 0.88);
-      box-shadow: 0 12px 28px -18px rgba(0, 62, 39, 0.28);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(250, 253, 251, 0.95) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow:
+        0 0 0 1px rgba(15, 48, 34, 0.052),
+        0 14px 30px -20px rgba(10, 44, 30, 0.24);
       transition:
-        transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-        box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-        border-color 0.22s ease;
+        transform 0.2s var(--ease-spring),
+        box-shadow 0.2s var(--ease-spring),
+        border-color 0.2s ease;
     }
 
     .member-card:hover {
       transform: translateY(-4px);
-      box-shadow: 0 22px 40px -18px rgba(0, 56, 35, 0.36);
+      box-shadow:
+        0 0 0 1px rgba(0, 168, 107, 0.14),
+        0 24px 44px -20px rgba(10, 44, 30, 0.3);
     }
 
     /* Strict Kabesha Crop: 3:4 upper-chest only (never shows hands, arms, cuffs, or waist) */
@@ -426,31 +429,42 @@
 
     /* Primary Button */
     .btn-primary {
-      background: linear-gradient(125deg, #17231D 0%, #244033 100%);
+      background: linear-gradient(135deg, #10241B 0%, #1C4A36 58%, #0E6B47 100%);
       color: #FFFFFF;
-      box-shadow: 0 10px 22px -12px rgba(23, 35, 29, 0.55);
-      transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16) inset, 0 10px 24px -12px rgba(12, 46, 32, 0.56);
+      transition: transform 0.16s var(--ease-spring), box-shadow 0.18s ease, opacity 0.18s ease;
     }
     .btn-primary:hover {
-      box-shadow: 0 14px 26px -12px rgba(23, 35, 29, 0.65);
-      opacity: 0.96;
+      transform: translateY(-1px);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 16px 28px -12px rgba(12, 58, 39, 0.62);
     }
     .btn-primary:active {
-      transform: scale(0.97);
+      transform: translateY(0) scale(0.97);
+    }
+    .btn-primary:focus-visible {
+      outline: 2px solid #00A86B;
+      outline-offset: 2px;
     }
 
     .btn-soft {
-      background: #FFFFFF;
-      color: #17231D;
-      border: 1px solid #D7E4DD;
-      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+      background: rgba(255, 255, 255, 0.92);
+      color: #12231B;
+      border: 1px solid rgba(15, 48, 34, 0.12);
+      box-shadow: 0 1px 2px rgba(15, 48, 34, 0.04);
+      transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s var(--ease-spring);
     }
     .btn-soft:hover {
-      background: #F4FAF6;
-      border-color: #9CCCB1;
+      background: #FFFFFF;
+      border-color: rgba(0, 168, 107, 0.42);
+      box-shadow: 0 6px 16px -10px rgba(0, 118, 74, 0.3);
+      transform: translateY(-1px);
     }
     .btn-soft:active {
-      transform: scale(0.97);
+      transform: translateY(0) scale(0.97);
+    }
+    .btn-soft:focus-visible {
+      outline: 2px solid #00A86B;
+      outline-offset: 2px;
     }
 
     /* Smooth Entrance */
@@ -498,25 +512,29 @@
 
     /* 2027 Header Menu Tabs */
     .nav-menu-shell {
-      background: rgba(235, 244, 239, 0.88);
-      border: 1px solid rgba(209, 227, 217, 0.9);
-      box-shadow: inset 0 1px 2px rgba(0, 56, 35, 0.06);
+      background: rgba(232, 241, 236, 0.72);
+      border: 1px solid rgba(15, 48, 34, 0.065);
+      box-shadow: inset 0 1px 2px rgba(10, 44, 30, 0.05);
     }
     .nav-menu-btn {
       font-family: "Plus Jakarta Sans", sans-serif;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       font-weight: 700;
-      color: #465B50;
-      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
+      color: #465A50;
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.18s var(--ease-spring), transform 0.14s var(--ease-spring);
     }
     .nav-menu-btn:hover:not(.is-active) {
-      color: #17231D;
-      background: rgba(255, 255, 255, 0.55);
+      color: #111F19;
+      background: rgba(255, 255, 255, 0.62);
     }
     .nav-menu-btn.is-active {
       background: #FFFFFF;
-      color: #0E3324;
-      box-shadow: 0 6px 16px -8px rgba(0, 95, 60, 0.42), 0 0 0 1px rgba(0, 168, 107, 0.22);
+      color: #0B3A26;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 8px 18px -10px rgba(0, 108, 68, 0.36), 0 0 0 1px rgba(0, 168, 107, 0.2);
+    }
+    .nav-menu-btn:focus-visible {
+      outline: 2px solid #00A86B;
+      outline-offset: 1px;
     }
 
     /* Photocard Specular Hover Sheen (2027 idol collectible card feel) */
@@ -608,16 +626,131 @@
       width: 100%;
       padding: 0.625rem 0.875rem;
       border-radius: 0.875rem;
-      border: 1px solid #D7E3DC;
-      background-color: #FFFFFF;
-      color: #17231D;
+      border: 1px solid rgba(15, 48, 34, 0.12);
+      background-color: rgba(255, 255, 255, 0.94);
+      color: #111F19;
       font-size: 0.875rem;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+      box-shadow: 0 1px 2px rgba(15, 48, 34, 0.025);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .field-input:hover:not(:focus) {
+      border-color: rgba(15, 48, 34, 0.22);
+      background-color: #FFFFFF;
     }
     .field-input:focus {
       outline: none;
-      border-color: #2E8B57;
-      box-shadow: 0 0 0 3px rgba(0, 168, 107, 0.16);
+      background-color: #FFFFFF;
+      border-color: #00A86B;
+      box-shadow: 0 0 0 3.5px rgba(0, 168, 107, 0.16);
+    }
+
+    /* Reference Date ("Tanggal Acuan") Compact Glass Instrument Control */
+    .ref-date-shell {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.24rem 0.6rem;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(13, 46, 32, 0.11);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 1px 2px rgba(13, 46, 32, 0.035), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      transition: border-color 0.16s ease, box-shadow 0.18s var(--ease-spring), background-color 0.16s ease;
+      height: 31px;
+    }
+    .ref-date-shell:hover:not(:focus-within) {
+      border-color: rgba(0, 168, 107, 0.36);
+      background: #FFFFFF;
+    }
+    .ref-date-shell:focus-within {
+      border-color: #00A86B;
+      box-shadow: 0 0 0 3px rgba(0, 168, 107, 0.15);
+    }
+    .ref-date-shell.is-custom {
+      border-color: rgba(0, 168, 107, 0.5);
+      background: linear-gradient(135deg, rgba(232, 252, 243, 0.96) 0%, rgba(255, 255, 255, 0.98) 100%);
+      box-shadow: 0 6px 16px -10px rgba(0, 148, 92, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .ref-date-input {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #0F1E18;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      outline: none;
+      min-width: 108px;
+      line-height: 1;
+    }
+    .ref-date-input::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.62;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      margin-left: 2px;
+    }
+    .ref-date-input:hover::-webkit-calendar-picker-indicator {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+
+    /* Universal Compact Generate Icon Button (matches Janken/Sousenkyo minimal style) */
+    .gen-icon-btn {
+      width: 31px;
+      height: 31px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(13, 46, 32, 0.12);
+      color: #16402F;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 1px 2px rgba(13, 46, 32, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      transition: transform 0.16s var(--ease-spring), background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.18s ease;
+    }
+    .gen-icon-btn:hover {
+      background: linear-gradient(135deg, #EFFBF5 0%, #FFFFFF 100%);
+      border-color: rgba(0, 168, 107, 0.48);
+      color: #007A4E;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px -10px rgba(0, 148, 92, 0.42);
+    }
+    .gen-icon-btn:active {
+      transform: translateY(0) scale(0.94);
+    }
+    .gen-icon-btn:focus-visible {
+      outline: 2px solid #00A86B;
+      outline-offset: 2px;
+    }
+    .gen-icon-btn.is-jade {
+      background: linear-gradient(135deg, #E8F9F1 0%, #D9F4E7 100%);
+      border-color: rgba(0, 168, 107, 0.36);
+      color: #0A6A45;
+    }
+    .gen-icon-btn.is-jade:hover {
+      background: linear-gradient(135deg, #D8F4E6 0%, #C5EEDB 100%);
+      border-color: rgba(0, 168, 107, 0.62);
+      color: #064E32;
+    }
+    .gen-icon-btn.is-navy {
+      background: linear-gradient(135deg, #EFF2FB 0%, #E3E9F8 100%);
+      border-color: rgba(17, 30, 108, 0.24);
+      color: #111E6C;
+    }
+    .gen-icon-btn.is-navy:hover {
+      background: linear-gradient(135deg, #E3E9F8 0%, #D5DEF5 100%);
+      border-color: rgba(17, 30, 108, 0.46);
+    }
+    .gen-icon-btn.is-rose {
+      background: linear-gradient(135deg, #FEF1F5 0%, #FCE4EC 100%);
+      border-color: rgba(243, 58, 106, 0.28);
+      color: #B91B46;
+    }
+    .gen-icon-btn.is-rose:hover {
+      background: linear-gradient(135deg, #FCE4EC 0%, #F9D2DF 100%);
+      border-color: rgba(243, 58, 106, 0.5);
     }
 
     /* Filter Trigger Accessibility */
@@ -1151,37 +1284,39 @@
       align-items: center;
       gap: 4px;
       padding: 4px;
-      border-radius: 12px;
-      background: #EDF4F0;
+      border-radius: 13px;
+      background: rgba(232, 241, 236, 0.72);
+      border: 1px solid rgba(15, 48, 34, 0.06);
     }
     .subtab-btn {
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 9px;
       font-size: 11.5px;
       font-weight: 700;
-      color: #4B6156;
+      color: #465A50;
       white-space: nowrap;
       cursor: pointer;
-      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.18s var(--ease-spring);
     }
     .subtab-btn:hover:not(.is-active) {
-      color: #17231D;
-      background: rgba(255, 255, 255, 0.6);
+      color: #111F19;
+      background: rgba(255, 255, 255, 0.65);
     }
     .subtab-btn.is-active {
       background: #FFFFFF;
-      color: #0E3324;
-      box-shadow: 0 3px 10px -4px rgba(0, 82, 51, 0.25);
+      color: #0B3A26;
+      box-shadow: 0 5px 14px -8px rgba(0, 82, 51, 0.28), 0 0 0 1px rgba(0, 168, 107, 0.16);
     }
     .event-card {
-      background: #FFFFFF;
-      border: 1px solid #E2ECE6;
-      box-shadow: 0 12px 26px -20px rgba(0, 56, 35, 0.28);
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 48, 34, 0.075);
+      box-shadow: 0 14px 30px -22px rgba(10, 44, 30, 0.24);
+      transition: transform 0.18s var(--ease-spring), box-shadow 0.18s var(--ease-spring), border-color 0.18s ease;
     }
     .event-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 18px 34px -20px rgba(0, 56, 35, 0.34);
+      border-color: rgba(0, 168, 107, 0.24);
+      box-shadow: 0 20px 38px -22px rgba(10, 44, 30, 0.28);
     }
     .ev-anc-row {
       background: linear-gradient(90deg, #FFF7E4 0%, #FFFBF2 60%, #FFF5DC 100%);
@@ -1832,18 +1967,6 @@
             BIRTHDAY
           </button>
         </nav>
-        <button
-          type="button"
-          id="header-gsheets-btn"
-          onclick="openSpreadsheetModal()"
-          class="btn-soft px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          title="Sinkronisasi Google Sheets"
-        >
-          <svg id="header-gsheets-icon" class="w-3.5 h-3.5 text-[#51625A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8M12 13v4"/>
-          </svg>
-          <span>GSheets</span>
-        </button>
       </div>
     </header>
 
@@ -1865,6 +1988,27 @@
             </div>
 
             <div id="info-header-actions" class="flex flex-wrap items-center gap-2 shrink-0">
+              <div id="ref-date-shell" class="ref-date-shell shrink-0" title="Tanggal acuan global (umur, lama bergabung, rilis single, event, jadwal &amp; lainnya)">
+                <svg class="w-3.5 h-3.5 text-[#00A86B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>
+                </svg>
+                <label for="ref-date-input" class="sr-only">Tanggal acuan global</label>
+                <input
+                  id="ref-date-input"
+                  type="date"
+                  onchange="setPortalReferenceDate(this.value)"
+                  class="ref-date-input"
+                  aria-label="Tanggal acuan global"
+                />
+                <button
+                  id="btn-reset-ref-date"
+                  type="button"
+                  onclick="resetPortalReferenceDate()"
+                  class="hidden w-4 h-4 rounded-md text-[11px] font-bold text-[#465A50] hover:text-[#C71F4C] hover:bg-[#FDEEF3] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors leading-none"
+                  title="Kembalikan ke tanggal hari ini (realtime)"
+                  aria-label="Reset tanggal acuan ke hari ini"
+                >×</button>
+              </div>
               <button type="button" onclick="openSpreadsheetModal()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <svg class="w-3.5 h-3.5 text-[#2E8B57]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8M12 13v4"/>
@@ -1889,13 +2033,10 @@
           </div>
         </section>
 
-      <!-- Live GSheets Sync Indicator Strip (only visible when connected or syncing) -->
-      <div id="gsheets-status-bar" class="hidden glass-shell rounded-2xl px-4 py-2.5 flex-wrap items-center justify-between gap-3 text-xs text-[#17231D]"></div>
-
       <div id="info-members-pane" class="flex flex-col gap-3">
       <!-- Search, Filters (Generasi, Team, Bulan Lahir) & View Switch -->
       <section class="glass-shell rounded-[22px] p-4 sm:p-5 flex flex-col gap-4">
-        <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+        <div class="flex flex-col xl:flex-row xl:items-center gap-2.5">
           <!-- Search -->
           <div class="relative flex-1 min-w-0">
             <svg class="w-4 h-4 text-[#697B72] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1912,12 +2053,12 @@
           </div>
 
           <!-- 3 Required Filters: Generasi, Team, Bulan Lahir -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 lg:w-auto lg:flex lg:items-center">
-            <select id="filter-gen" onchange="setFilter('gen', this.value)" class="field-input lg:w-36 cursor-pointer" aria-label="Filter generasi">
+          <div class="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:items-center gap-2 shrink-0">
+            <select id="filter-gen" onchange="setFilter('gen', this.value)" class="field-input lg:w-[144px] cursor-pointer" aria-label="Filter generasi">
               <option value="all">Semua Generasi</option>
             </select>
 
-            <select id="filter-team" onchange="setFilter('team', this.value)" class="field-input lg:w-40 cursor-pointer" aria-label="Filter team">
+            <select id="filter-team" onchange="setFilter('team', this.value)" class="field-input lg:w-[140px] cursor-pointer" aria-label="Filter team">
               <option value="all">Semua Team</option>
               <option value="Team S">Team S</option>
               <option value="Team U">Team U</option>
@@ -1926,7 +2067,7 @@
               <option value="Graduated">Graduated</option>
             </select>
 
-            <select id="filter-month" onchange="setFilter('month', this.value)" class="field-input lg:w-44 cursor-pointer" aria-label="Filter bulan lahir">
+            <select id="filter-month" onchange="setFilter('month', this.value)" class="field-input lg:w-[160px] cursor-pointer" aria-label="Filter bulan lahir">
               <option value="all">Semua Bulan Lahir</option>
               <option value="1">Jan</option>
               <option value="2">Feb</option>
@@ -2015,6 +2156,20 @@
               <p class="text-[11px] sm:text-xs text-[#51625A] truncate">Rilis single, album &amp; formasi lagu</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="quickGenerateReleaseModal()"
+                class="gen-icon-btn is-jade"
+                title="Auto Generate Single (Acak Formasi &amp; Tanggal Acuan)"
+                aria-label="Auto generate single"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                  <path d="M3 3v5h5"/>
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                  <path d="M16 16h5v5"/>
+                </svg>
+              </button>
               <button type="button" onclick="openReleaseModal()" class="btn-primary px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                   <path d="M12 5v14M5 12h14"/>
@@ -2110,6 +2265,20 @@
               <p class="text-[11px] sm:text-xs text-[#51625A] truncate">Setlist panggung M00–M16 &amp; bloking M01</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="quickGenerateTheaterSetlistModal()"
+                class="gen-icon-btn is-jade"
+                title="Auto Generate Setlist Teater Baru (Tanggal Acuan)"
+                aria-label="Auto generate setlist teater"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                  <path d="M3 3v5h5"/>
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                  <path d="M16 16h5v5"/>
+                </svg>
+              </button>
               <button type="button" onclick="openTheaterSetlistModal()" class="btn-primary px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                   <path d="M12 5v14M5 12h14"/>
@@ -2160,8 +2329,19 @@
               <button type="button" onclick="openTheaterTeamManagerModal()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">
                 Kelola Tim
               </button>
-              <button type="button" onclick="openAutoGenerateScheduleModal()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">
-                Generate Bulanan
+              <button
+                type="button"
+                onclick="openAutoGenerateScheduleModal()"
+                class="gen-icon-btn is-jade"
+                title="Generate Jadwal Bulanan Otomatis"
+                aria-label="Generate jadwal bulanan otomatis"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                  <path d="M3 3v5h5"/>
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                  <path d="M16 16h5v5"/>
+                </svg>
               </button>
               <button type="button" onclick="detectAndSuggestSeitansai()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">
                 Deteksi Seitansai
@@ -2308,33 +2488,8 @@
 
   <script>
     // =========================================================================
-    // KONFIGURASI PENYIMPANAN & SINKRONISASI GOOGLE SHEETS
+    // KONFIGURASI PENYIMPANAN CLOUD (SERVER + SPREADSHEET, TANPA LOCAL STORAGE)
     // =========================================================================
-    const STORAGE_KEY = "sub48_info_portal_v2";
-    const SHEET_CONFIG_KEY = "sub48_gsheets_config_v2";
-    const FRESH_ZERO_FLAG_KEY = "sub48_fresh_zero_v1";
-    (function ensureFreshZeroStartOnce() {
-      try {
-        if (!localStorage.getItem(FRESH_ZERO_FLAG_KEY)) {
-          [
-            "sub48_info_portal_v2",
-            "sub48_tracklist_v1",
-            "sub48_theater_v1",
-            "sub48_theater_schedule_v1",
-            "sub48_theater_team_mgmt_v1",
-            "sub48_events_v1",
-            "sub48_mng_v1",
-            "sub48_birthday_events_v1",
-            "sub48_birthday_mng_v1",
-            "sub48_sousenkyo_v1",
-            "sub48_janken_v1",
-            "sub48_shuffle_draft_v1",
-            "sub48_shuffle_history_v1"
-          ].forEach(k => localStorage.removeItem(k));
-          localStorage.setItem(FRESH_ZERO_FLAG_KEY, "1");
-        }
-      } catch (e) {}
-    })();
     const DEFAULT_WEB_APP_URL = "";
 
     const TEAM_OPTIONS = ["Team S", "Team U", "Team B", "Trainee", "Graduated"];
@@ -2581,30 +2736,11 @@
     }
 
     function loadReleases() {
-      try {
-        const raw = localStorage.getItem(RELEASE_STORAGE_KEY);
-        if (!raw) {
-          const initial = createInitialReleases();
-          localStorage.setItem(RELEASE_STORAGE_KEY, JSON.stringify(initial));
-          return initial;
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error("Invalid releases array");
-        return parsed.map(normalizeReleaseRecord);
-      } catch (e) {
-        const fallback = createInitialReleases();
-        localStorage.setItem(RELEASE_STORAGE_KEY, JSON.stringify(fallback));
-        return fallback;
-      }
+      return createInitialReleases();
     }
 
     function saveReleases() {
-      try {
-        localStorage.setItem(RELEASE_STORAGE_KEY, JSON.stringify(releases));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("releases");
-      } catch (e) {
-        showToast("Gagal menyimpan data tracklist ke browser.", "error");
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("releases");
     }
 
     // =========================================================================
@@ -2880,30 +3016,11 @@
     }
 
     function loadTheaterSetlists() {
-      try {
-        const raw = localStorage.getItem(THEATER_STORAGE_KEY);
-        if (!raw) {
-          const initial = createInitialTheaterSetlists();
-          localStorage.setItem(THEATER_STORAGE_KEY, JSON.stringify(initial));
-          return initial;
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error("Format tidak valid");
-        return parsed.map((s, i) => normalizeTheaterSetlist(s, i));
-      } catch (e) {
-        const fallback = createInitialTheaterSetlists();
-        localStorage.setItem(THEATER_STORAGE_KEY, JSON.stringify(fallback));
-        return fallback;
-      }
+      return createInitialTheaterSetlists();
     }
 
     function saveTheaterSetlists() {
-      try {
-        localStorage.setItem(THEATER_STORAGE_KEY, JSON.stringify(theaterSetlists));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("theater");
-      } catch (e) {
-        showToast("Gagal menyimpan data teater ke browser.", "error");
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("theater");
     }
 
     // =========================================================================
@@ -2912,6 +3029,7 @@
     let members = loadMembers();
     let releases = loadReleases();
     let theaterSetlists = loadTheaterSetlists();
+    let portalSettings = { referenceDate: "" }; // "" = realtime hari ini, "YYYY-MM-DD" = tanggal acuan kustom
     let sheetConfig = loadSheetConfig();
     let uiState = {
       activeMenu: "informasi", // informasi | tracklist | senbatsu | teater | jadwal | events | birthday
@@ -3098,39 +3216,15 @@
     syncCenterHistoryToMembers();
 
     function loadMembers() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          const initial = createInitialMembers();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-          return initial;
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error("Invalid members array");
-        const needsMigration = parsed.some(m => !m || !m.photoLocked || !m.lockedPhotoUrl);
-        const normalized = parsed.map(normalizeMemberRecord);
-        if (needsMigration) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-        }
-        return normalized;
-      } catch (e) {
-        const fallback = createInitialMembers();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(fallback));
-        return fallback;
-      }
+      return createInitialMembers();
     }
 
     function saveMembers() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("members");
-      } catch (e) {
-        showToast("Gagal menyimpan ke penyimpanan lokal browser.", "error");
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("members");
     }
 
     function loadSheetConfig() {
-      const defaults = {
+      return {
         url: DEFAULT_WEB_APP_URL,
         autoSync: false,
         intervalSec: 60,
@@ -3140,29 +3234,23 @@
         spreadsheetTitle: "",
         lastApiSyncAt: "",
         lastApiAction: "",
-        gasUrl: "",
+        configured: false,
+        configuredViaEnv: false,
+        gasUrlMasked: "",
         gasAutoSync: true,
-        gasPollSec: 10,
+        gasPollSec: 12,
         gasRevision: 0,
         gasLastSyncAt: "",
         gasLastAction: "",
-        gasSheetName: ""
+        gasLastStatus: "unconfigured",
+        gasLastError: "",
+        gasSheetName: "",
+        pendingPush: false
       };
-      try {
-        const raw = localStorage.getItem(SHEET_CONFIG_KEY);
-        if (!raw) return defaults;
-        return Object.assign({}, defaults, JSON.parse(raw));
-      } catch (e) {
-        return defaults;
-      }
     }
 
     function saveSheetConfig() {
-      try {
-        localStorage.setItem(SHEET_CONFIG_KEY, JSON.stringify(sheetConfig));
-      } catch (e) {
-        // ignore storage quota errors
-      }
+      // Disimpan terpusat di server & Google Sheets (bukan localStorage browser)
     }
 
     // =========================================================================
@@ -3265,10 +3353,89 @@
       return dt ? dt.getMonth() + 1 : 0;
     }
 
+    function normalizeReferenceDateIso(raw) {
+      const s = String(raw || "").trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return "";
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      const dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return "";
+      return s;
+    }
+
+    function isUsingCustomReferenceDate() {
+      return Boolean(normalizeReferenceDateIso(portalSettings?.referenceDate));
+    }
+
+    function getEffectiveReferenceDate() {
+      const iso = normalizeReferenceDateIso(portalSettings?.referenceDate);
+      if (iso) {
+        const [y, mo, d] = iso.split("-").map(Number);
+        return new Date(y, mo - 1, d);
+      }
+      return new Date();
+    }
+
+    function getEffectiveReferenceDateIso() {
+      const iso = normalizeReferenceDateIso(portalSettings?.referenceDate);
+      if (iso) return iso;
+      return toISODateLocal(new Date());
+    }
+
+    function getReferenceDateShortLabel() {
+      const dt = getEffectiveReferenceDate();
+      if (!isUsingCustomReferenceDate()) return "Hari ini";
+      return `${dt.getDate()} ${MONTH_NAMES_ID[dt.getMonth() + 1]} ${dt.getFullYear()}`;
+    }
+
+    function renderReferenceDateControl() {
+      const input = document.getElementById("ref-date-input");
+      const shell = document.getElementById("ref-date-shell");
+      const resetBtn = document.getElementById("btn-reset-ref-date");
+      const iso = normalizeReferenceDateIso(portalSettings?.referenceDate);
+      const isCustom = Boolean(iso);
+      if (input && document.activeElement !== input) {
+        input.value = iso;
+      }
+      if (shell) {
+        shell.classList.toggle("is-custom", isCustom);
+      }
+      if (resetBtn) {
+        resetBtn.classList.toggle("hidden", !isCustom);
+      }
+    }
+
+    function setPortalReferenceDate(rawIso) {
+      const iso = normalizeReferenceDateIso(rawIso);
+      if (portalSettings.referenceDate === iso) return;
+      portalSettings.referenceDate = iso;
+      const dt = getEffectiveReferenceDate();
+      uiState.scheduleYear = dt.getFullYear();
+      uiState.scheduleMonth = dt.getMonth();
+      renderReferenceDateControl();
+      renderMembers();
+      if (typeof renderSenbatsu === "function") renderSenbatsu();
+      if (typeof renderSchedule === "function") renderSchedule();
+      updateMemberFormPreview();
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("reference_date");
+      showToast(
+        iso
+          ? `Tanggal acuan diubah ke ${getReferenceDateShortLabel()}. Umur & lama bergabung dihitung dari tanggal ini.`
+          : "Tanggal acuan dikembalikan ke tanggal hari ini (realtime).",
+        "info"
+      );
+    }
+
+    function resetPortalReferenceDate() {
+      setPortalReferenceDate("");
+    }
+
     function calculateAge(dobRaw) {
       const birth = parseFlexibleDate(dobRaw);
       if (!birth) return null;
-      const now = new Date();
+      const now = getEffectiveReferenceDate();
       let age = now.getFullYear() - birth.getFullYear();
       const mDiff = now.getMonth() - birth.getMonth();
       if (mDiff < 0 || (mDiff === 0 && now.getDate() < birth.getDate())) {
@@ -3299,7 +3466,7 @@
     function calculateTenure(joinRaw, gradRaw) {
       const start = parseFlexibleDate(joinRaw);
       if (!start) return { text: "-", totalDays: 0 };
-      const end = parseFlexibleDate(gradRaw) || new Date();
+      const end = parseFlexibleDate(gradRaw) || getEffectiveReferenceDate();
       const endClean = new Date(end.getFullYear(), end.getMonth(), end.getDate());
       if (endClean < start) return { text: "0 hari", totalDays: 0 };
 
@@ -3684,7 +3851,7 @@
 
           <dl class="space-y-1">
             <div class="flex justify-between gap-2"><dt class="text-[#63746B]">Tgl. Lahir</dt><dd class="font-semibold text-[#17231D]">${escapeHtml(formatDateIndonesian(m.dob))}</dd></div>
-            <div class="flex justify-between gap-2"><dt class="text-[#63746B]">Umur / Zodiak</dt><dd class="font-semibold text-[#17231D]">${age !== null ? `${age} th` : "-"} · ${escapeHtml(zodiac.name)} ${escapeHtml(zodiac.symbol)}</dd></div>
+            <div class="flex justify-between gap-2"><dt class="text-[#63746B]">Umur / Zodiak${isUsingCustomReferenceDate() ? ` (${escapeHtml(getReferenceDateShortLabel())})` : ""}</dt><dd class="font-semibold text-[#17231D]">${age !== null ? `${age} th` : "-"} · ${escapeHtml(zodiac.name)} ${escapeHtml(zodiac.symbol)}</dd></div>
             <div class="flex justify-between gap-2"><dt class="text-[#63746B]">Tgl. Join</dt><dd class="font-semibold text-[#17231D]">${escapeHtml(formatDateIndonesian(m.joinDate))}</dd></div>
             <div class="flex justify-between gap-2"><dt class="text-[#63746B]">Lama Bergabung</dt><dd class="font-bold text-[#17231D]">${escapeHtml(tenure.text)}</dd></div>
             ${m.gradDate ? `<div class="flex justify-between gap-2"><dt class="text-[#63746B]">Show Terakhir</dt><dd class="font-semibold text-[#C71F4C]">${escapeHtml(formatDateIndonesian(m.gradDate))}</dd></div>` : ""}
@@ -3934,6 +4101,8 @@
       const cB = countTeam("Team B");
       const cT = countTeam("Trainee");
 
+      const refCustom = isUsingCustomReferenceDate();
+      const refLabel = getReferenceDateShortLabel();
       el.innerHTML = `
         <span class="inline-flex items-center gap-1">Aktif <strong class="text-[#00A86B]">${active}</strong></span>
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
@@ -3946,6 +4115,8 @@
         <span class="inline-flex items-center gap-1">${getTeamIconSvg("Trainee", "w-3.5 h-3.5")}Trainee <strong class="text-[#A97B56]">${cT}</strong></span>
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
         <span class="inline-flex items-center gap-1">Total <strong class="text-[#17231D]">${total}</strong>${inactive > 0 ? ` <span class="text-[10.5px] text-[#7A8C83]">(${inactive} nonaktif)</span>` : ''}</span>
+        <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
+        <span class="inline-flex items-center gap-1 ${refCustom ? 'text-[#007B4E] font-semibold' : 'text-[#51625A]'}" title="Tanggal acuan perhitungan umur &amp; lama bergabung">Acuan <strong>${escapeHtml(refLabel)}</strong></span>
       `;
     }
 
@@ -4015,82 +4186,13 @@
     }
 
     function renderSheetStatusBar() {
-      const headerIcon = document.getElementById("header-gsheets-icon");
-      if (headerIcon) {
-        const isLinked = Boolean(sheetConfig.gasUrl || sheetConfig.spreadsheetId || sheetConfig.url);
-        headerIcon.classList.toggle("text-[#00A86B]", isLinked);
-        headerIcon.classList.toggle("text-[#51625A]", !isLinked);
-      }
+      // Status bar disembunyikan agar tampilan tetap bersih sesuai permintaan
       const bar = document.getElementById("gsheets-status-bar");
-      if (!bar) return;
-      if (uiState.infoSubMenu === "shuffle") {
+      if (bar) {
         bar.classList.add("hidden");
         bar.classList.remove("flex");
-        return;
+        bar.innerHTML = "";
       }
-      if (sheetConfig.gasUrl) {
-        bar.classList.remove("hidden");
-        bar.classList.add("flex");
-        const titleLabel = sheetConfig.gasSheetName || "GSheets Multi-Browser";
-        const revLabel = sheetConfig.gasRevision ? `Rev ${sheetConfig.gasRevision}` : "Siap sync";
-        const timeLabel = sheetConfig.gasLastSyncAt ? `${sheetConfig.gasLastAction || "Sync"} ${sheetConfig.gasLastSyncAt}` : "Menunggu sinkronisasi";
-        bar.innerHTML = `
-          <div class="flex flex-wrap items-center gap-2 min-w-0">
-            <span class="font-semibold text-[#2E8B57] truncate max-w-[260px]">${escapeHtml(titleLabel)}</span>
-            <span class="text-[#889B92]" aria-hidden="true">·</span>
-            <span class="text-[#51625A] tabular-nums">${escapeHtml(revLabel)}</span>
-            <span class="text-[#889B92]" aria-hidden="true">·</span>
-            <span class="text-[#51625A] tabular-nums">${escapeHtml(timeLabel)}</span>
-          </div>
-          <div class="flex items-center gap-3 shrink-0">
-            <button type="button" onclick="copyGasShareLink()" class="font-semibold text-[#2E8B57] hover:underline cursor-pointer">Salin Link</button>
-            <button type="button" onclick="pushToGasWebApp({ silent: false, force: false })" class="font-semibold text-[#17231D] hover:underline cursor-pointer">Kirim</button>
-            <button type="button" onclick="pullFromGasWebApp({ silent: false, onlyIfNewer: false })" class="font-semibold text-[#17231D] hover:underline cursor-pointer">Tarik</button>
-            <button type="button" onclick="openSpreadsheetModal()" class="font-semibold text-[#51625A] hover:text-[#17231D] hover:underline cursor-pointer">Atur</button>
-          </div>
-        `;
-        return;
-      }
-      if (sheetConfig.spreadsheetId) {
-        bar.classList.remove("hidden");
-        bar.classList.add("flex");
-        const titleLabel = sheetConfig.spreadsheetTitle || "Spreadsheet Terhubung";
-        const timeLabel = sheetConfig.lastApiSyncAt ? `${sheetConfig.lastApiAction || "Sync"} ${sheetConfig.lastApiSyncAt}` : "Belum disinkronkan";
-        bar.innerHTML = `
-          <div class="flex flex-wrap items-center gap-2 min-w-0">
-            <span class="font-semibold text-[#2E8B57] truncate max-w-[260px]">${escapeHtml(titleLabel)}</span>
-            <span class="text-[#889B92]" aria-hidden="true">·</span>
-            <span class="text-[#51625A] tabular-nums">${escapeHtml(timeLabel)}</span>
-          </div>
-          <div class="flex items-center gap-3 shrink-0">
-            <button type="button" onclick="confirmPushToGSheets()" class="font-semibold text-[#2E8B57] hover:underline cursor-pointer">Kirim</button>
-            <button type="button" onclick="confirmPullFromGSheets()" class="font-semibold text-[#17231D] hover:underline cursor-pointer">Tarik</button>
-            <button type="button" onclick="openSpreadsheetModal()" class="font-semibold text-[#51625A] hover:text-[#17231D] hover:underline cursor-pointer">Atur</button>
-          </div>
-        `;
-        return;
-      }
-      if (!sheetConfig.url) {
-        bar.classList.add("hidden");
-        bar.classList.remove("flex");
-        return;
-      }
-      bar.classList.remove("hidden");
-      bar.classList.add("flex");
-      const timeLabel = sheetConfig.lastSyncedAt ? `Terakhir sync ${sheetConfig.lastSyncedAt}` : "Belum disinkronkan";
-      bar.innerHTML = `
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="font-semibold text-[#2E8B57]">Google Sheets CSV Terhubung</span>
-          <span class="text-[#889B92]" aria-hidden="true">·</span>
-          <span class="text-[#51625A]">${sheetConfig.autoSync ? `Auto-sync aktif (tiap ${sheetConfig.intervalSec} dtk)` : "Sync manual"}</span>
-          <span class="text-[#889B92]" aria-hidden="true">·</span>
-          <span class="text-[#51625A] tabular-nums">${escapeHtml(timeLabel)}</span>
-        </div>
-        <div class="flex items-center gap-3">
-          <button type="button" onclick="syncFromGoogleSheet(false)" class="font-semibold text-[#2E8B57] hover:underline cursor-pointer">Sync Sekarang</button>
-          <button type="button" onclick="openSpreadsheetModal()" class="font-semibold text-[#51625A] hover:text-[#17231D] hover:underline cursor-pointer">Atur</button>
-        </div>
-      `;
     }
 
     function renderAvatar(member, sizeClass = "min-w-[56px] px-2 h-9 text-[10.5px]") {
@@ -4203,6 +4305,7 @@
     function renderMembers() {
       syncCenterHistoryToMembers();
       syncGenFilterOptions();
+      renderReferenceDateControl();
       renderMetrics();
       renderSheetStatusBar();
       renderInfoSubMenuChrome();
@@ -4275,7 +4378,7 @@
                         ${escapeHtml(m.fullName)}
                       </h2>
                       <p class="text-[10.5px] text-[#51625A] truncate leading-tight mt-0.5 tabular-nums">
-                        ${escapeHtml(m.nickName)} · Gen ${escapeHtml(m.gen)}
+                        ${escapeHtml(m.nickName)} · Gen ${escapeHtml(m.gen)}${(() => { const a = calculateAge(m.dob); return a !== null ? ` · ${a} thn` : ""; })()}
                       </p>
                     </div>
                     <button
@@ -4340,9 +4443,9 @@
                   <th class="py-3.5 px-3">Team &amp; Histori</th>
                   <th class="py-3.5 px-3">Senbatsu / Center / Coupling</th>
                   <th class="py-3.5 px-3">Tanggal Lahir</th>
-                  <th class="py-3.5 px-3">Umur / Zodiak</th>
+                  <th class="py-3.5 px-3">Umur / Zodiak${isUsingCustomReferenceDate() ? `<div class="text-[10px] font-semibold text-[#007B4E] tabular-nums">per ${escapeHtml(getReferenceDateShortLabel())}</div>` : ""}</th>
                   <th class="py-3.5 px-3">Graduate / Resign</th>
-                  <th class="py-3.5 px-3">Lama Bergabung</th>
+                  <th class="py-3.5 px-3">Lama Bergabung${isUsingCustomReferenceDate() ? `<div class="text-[10px] font-semibold text-[#007B4E] tabular-nums">per ${escapeHtml(getReferenceDateShortLabel())}</div>` : ""}</th>
                   <th class="py-3.5 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -4444,23 +4547,11 @@
     let shuffleDragMemberId = null;
 
     function loadShuffleHistory() {
-      try {
-        const raw = localStorage.getItem(SHUFFLE_HISTORY_STORAGE_KEY);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (e) {
-        return [];
-      }
+      return [];
     }
 
     function saveShuffleHistory() {
-      try {
-        localStorage.setItem(SHUFFLE_HISTORY_STORAGE_KEY, JSON.stringify(shuffleHistory));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("shuffle_history");
-      } catch (e) {
-        console.warn("Gagal menyimpan riwayat shuffle:", e);
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("shuffle_history");
     }
 
     function buildBaselineShuffleDraft() {
@@ -4513,24 +4604,12 @@
     }
 
     function loadShuffleDraft() {
-      try {
-        const raw = localStorage.getItem(SHUFFLE_DRAFT_STORAGE_KEY);
-        if (!raw) return buildBaselineShuffleDraft();
-        const parsed = JSON.parse(raw);
-        return syncShuffleDraftWithActiveMembers(parsed);
-      } catch (e) {
-        return buildBaselineShuffleDraft();
-      }
+      return buildBaselineShuffleDraft();
     }
 
     function saveShuffleDraft() {
-      try {
-        shuffleDraft.updatedAt = new Date().toISOString();
-        localStorage.setItem(SHUFFLE_DRAFT_STORAGE_KEY, JSON.stringify(shuffleDraft));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("shuffle_draft");
-      } catch (e) {
-        console.warn("Gagal menyimpan draf shuffle:", e);
-      }
+      shuffleDraft.updatedAt = new Date().toISOString();
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("shuffle_draft");
     }
 
     let shuffleHistory = loadShuffleHistory();
@@ -4644,10 +4723,6 @@
       }
       if (headerActions) {
         headerActions.classList.toggle("hidden", isShuffle);
-      }
-      if (statusBar && isShuffle) {
-        statusBar.classList.add("hidden");
-        statusBar.classList.remove("flex");
       }
     }
 
@@ -4935,7 +5010,7 @@
         showToast("Belum ada perubahan tim atau kapten pada draf.", "warning");
         return;
       }
-      const todayIso = toISODateLocal(new Date());
+      const todayIso = getEffectiveReferenceDateIso();
       const rowsHtml = diff.changes.map(c => {
         const fromSt = getTeamStyle(c.fromTeam);
         const toSt = getTeamStyle(c.toTeam);
@@ -5000,7 +5075,7 @@
         return;
       }
       const titleInput = (document.getElementById("commit-shuffle-title")?.value || "").trim() || "Shuffle Team";
-      const dateIso = document.getElementById("commit-shuffle-date")?.value || toISODateLocal(new Date());
+      const dateIso = document.getElementById("commit-shuffle-date")?.value || getEffectiveReferenceDateIso();
       const ddmmyyyy = formatDateToDDMMYYYY(dateIso);
 
       const historyMoves = [];
@@ -5147,7 +5222,20 @@
               <span>Berubah</span>
             </label>
 
-            <button type="button" onclick="openAutoShuffleModal()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Shuffle Otomatis</button>
+            <button
+              type="button"
+              onclick="openAutoShuffleModal()"
+              class="gen-icon-btn is-jade"
+              title="Shuffle Otomatis (Acak Komposisi Tim)"
+              aria-label="Shuffle otomatis"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                <path d="M16 16h5v5"/>
+              </svg>
+            </button>
             <button type="button" onclick="copyShuffleAnnouncementText()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Salin Teks</button>
             <button type="button" onclick="resetShuffleDraft()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${diff.changes.length === 0 ? 'opacity-50' : ''}">Reset Draf</button>
             <button type="button" onclick="openApplyShuffleModal()" class="btn-primary px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${diff.changes.length === 0 ? 'opacity-55' : ''}" ${diff.changes.length === 0 ? 'disabled' : ''}>Terapkan Shuffle</button>
@@ -5400,12 +5488,13 @@
       const zodiac = getZodiac(dobVal);
       const tenure = calculateTenure(joinVal, gradVal);
 
+      const refSuffix = isUsingCustomReferenceDate() ? ` (${escapeHtml(getReferenceDateShortLabel())})` : "";
       preview.innerHTML = `
-        <span>Umur: <strong class="text-[#17231D]">${age !== null ? `${age} thn` : "-"}</strong></span>
+        <span>Umur${refSuffix}: <strong class="text-[#17231D]">${age !== null ? `${age} thn` : "-"}</strong></span>
         <span aria-hidden="true">·</span>
         <span>Zodiak: <strong class="text-[#17231D]">${escapeHtml(zodiac.name)} ${escapeHtml(zodiac.symbol)}</strong></span>
         <span aria-hidden="true">·</span>
-        <span>Lama bergabung: <strong class="text-[#17231D]">${escapeHtml(tenure.text)}</strong></span>
+        <span>Lama bergabung${refSuffix}: <strong class="text-[#17231D]">${escapeHtml(tenure.text)}</strong></span>
       `;
     }
 
@@ -5448,7 +5537,7 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#45564E] mb-1">Tanggal Join Grup *</label>
-                <input id="form-join" name="joinDate" type="date" required value="${escapeHtml(formatDateToInputISO(m?.joinDate))}" onchange="updateMemberFormPreview()" oninput="updateMemberFormPreview()" class="field-input tabular-nums" />
+                <input id="form-join" name="joinDate" type="date" required value="${escapeHtml(m ? formatDateToInputISO(m.joinDate) : getEffectiveReferenceDateIso())}" onchange="updateMemberFormPreview()" oninput="updateMemberFormPreview()" class="field-input tabular-nums" />
               </div>
             </div>
 
@@ -5579,7 +5668,7 @@
         historyRows.push({ team: currentTeam, date: gradDate || joinDate, note: isEdit ? "Diperbarui" : "Bergabung" });
       } else if (historyRows[historyRows.length - 1].team !== currentTeam) {
         const noteLabel = exitType === "resign" ? "Resign" : (exitType === "graduate" ? "Graduation Concert" : "Update Team");
-        historyRows.push({ team: currentTeam, date: gradDate || formatDateToDDMMYYYY(new Date()), note: noteLabel });
+        historyRows.push({ team: currentTeam, date: gradDate || formatDateToDDMMYYYY(getEffectiveReferenceDate()), note: noteLabel });
       }
 
       const record = normalizeMemberRecord(Object.assign({
@@ -5681,7 +5770,7 @@
                     <dd class="font-semibold text-[#17231D]">${escapeHtml(formatDateIndonesian(m.dob))}</dd>
                   </div>
                   <div>
-                    <dt class="text-[#63746B] text-[10.5px]">Umur / Zodiak</dt>
+                    <dt class="text-[#63746B] text-[10.5px]">Umur / Zodiak${isUsingCustomReferenceDate() ? ` · per ${escapeHtml(getReferenceDateShortLabel())}` : ""}</dt>
                     <dd class="font-semibold text-[#17231D]">${age !== null ? `${age} th` : "-"} · ${escapeHtml(zodiac.name)} ${escapeHtml(zodiac.symbol)}</dd>
                   </div>
                   <div>
@@ -5689,7 +5778,7 @@
                     <dd class="font-semibold text-[#17231D]">${escapeHtml(formatDateIndonesian(m.joinDate))}</dd>
                   </div>
                   <div>
-                    <dt class="text-[#63746B] text-[10.5px]">Lama Bergabung</dt>
+                    <dt class="text-[#63746B] text-[10.5px]">Lama Bergabung${isUsingCustomReferenceDate() ? ` · per ${escapeHtml(getReferenceDateShortLabel())}` : ""}</dt>
                     <dd class="font-bold text-[#17231D]">${escapeHtml(tenure.text)}</dd>
                   </div>
                 </dl>
@@ -6520,10 +6609,38 @@
       list.appendChild(wrapper.firstElementChild);
     }
 
-    function openReleaseModal(id = null) {
+    function quickGenerateReleaseModal() {
+      const active = members.filter(isActiveMember);
+      if (!active.length) {
+        showToast("Tambahkan minimal 1 member aktif terlebih dahulu untuk auto-generate single.", "warning");
+        return;
+      }
+      const nextNum = releases.filter(r => r.type === "Single").length + 1;
+      const targetCount = Math.min(16, active.length);
+      const picked = (typeof weightedShuffleMembers === "function" ? weightedShuffleMembers(active) : shuffleArrayFisherYates(active)).slice(0, targetCount);
+      const center = picked[0];
+      openReleaseModal(null, {
+        type: "Single",
+        code: `S${String(nextNum).padStart(2, "0")}`,
+        title: `Single ke-${nextNum}`,
+        releaseDate: getEffectiveReferenceDateIso(),
+        mainSong: {
+          title: `Single ke-${nextNum}`,
+          centerMemberId: center.id,
+          centerName: center.nickName || center.fullName,
+          memberIds: picked.map(m => m.id),
+          blockingEnabled: true,
+          blockingOrder: picked.map(m => m.id),
+          participantsCount: picked.length
+        }
+      });
+      showToast(`Form Single ke-${nextNum} terisi otomatis (Tanggal Acuan ${getReferenceDateShortLabel()}). Silakan tinjau & simpan.`, "info");
+    }
+
+    function openReleaseModal(id = null, prefill = null) {
       syncCenterHistoryToMembers();
       const isEdit = Boolean(id);
-      const rel = isEdit ? releases.find(x => x.id === id) : null;
+      const rel = isEdit ? releases.find(x => x.id === id) : (prefill || null);
       const couplingSeed = rel && Array.isArray(rel.couplingSongs) ? rel.couplingSongs : [{ title: "", centerMemberId: "", participantsCount: 12, memberIds: [] }];
       const activeIdSet = new Set(members.filter(isActiveMember).map(m => m.id));
       const mainIds = normalizeMemberIdList(rel?.mainSong?.memberIds).filter(mid => activeIdSet.has(mid));
@@ -6535,6 +6652,9 @@
         if (!initialBlocking.includes(mid)) initialBlocking.push(mid);
       });
       uiState.modalBlockingOrder = initialBlocking;
+      const defaultReleaseDateIso = isEdit
+        ? formatDateToInputISO(rel?.releaseDate)
+        : (formatDateToInputISO(rel?.releaseDate) || getEffectiveReferenceDateIso());
 
       openModal(
         isEdit ? "Edit Single / Album" : "Tambah Single / Album Baru",
@@ -6558,7 +6678,7 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#45564E] mb-1">Tanggal Rilis</label>
-                <input name="releaseDate" type="date" value="${escapeHtml(formatDateToInputISO(rel?.releaseDate))}" class="field-input tabular-nums" />
+                <input name="releaseDate" type="date" value="${escapeHtml(defaultReleaseDateIso)}" class="field-input tabular-nums" />
               </div>
             </div>
 
@@ -6736,10 +6856,10 @@
     function confirmResetDemoData() {
       openModal(
         "Reset Seluruh Data ke 0",
-        "Kosongkan semua data yang tersimpan di browser ini?",
+        "Kosongkan seluruh data yang tersimpan di server & Google Sheets?",
         `
           <div class="space-y-5 text-sm text-[#51625A]">
-            <p>Tindakan ini akan menghapus seluruh data member, tracklist, teater, jadwal, events, birthday, sousenkyo, janken, dan riwayat shuffle team agar mulai kembali dari 0. Koneksi Google Sheets tetap dipertahankan.</p>
+            <p>Tindakan ini akan menghapus seluruh data member, tracklist, teater, jadwal, events, birthday, sousenkyo, janken, dan riwayat shuffle team agar mulai kembali dari 0 di semua browser. Koneksi Spreadsheet tetap dipertahankan.</p>
             <div class="flex justify-end gap-2.5 pt-2">
               <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl font-semibold cursor-pointer">Batal</button>
               <button type="button" onclick="doResetDemoData()" class="px-4 py-2 rounded-xl font-semibold text-white bg-[#F33A6A] hover:opacity-95 cursor-pointer">Ya, Kosongkan Semua</button>
@@ -6763,28 +6883,16 @@
       if (typeof jankenList !== "undefined") jankenList = [];
       if (typeof shuffleHistory !== "undefined") shuffleHistory = [];
       if (typeof shuffleDraft !== "undefined") shuffleDraft = { assignments: {}, captains: {}, updatedAt: new Date().toISOString() };
+      if (typeof portalSettings !== "undefined") portalSettings = { referenceDate: "" };
 
       uiState.sskSelectedId = "";
       uiState.jankenSelectedId = "";
       uiState.theaterBlockingSetlistId = "";
 
-      saveMembers();
-      saveReleases();
-      saveTheaterSetlists();
-      if (typeof saveTheaterSchedules === "function") saveTheaterSchedules();
-      if (typeof saveTheaterTeamMgmt === "function") saveTheaterTeamMgmt();
-      if (typeof saveEventsData === "function") saveEventsData();
-      if (typeof saveMngData === "function") saveMngData();
-      if (typeof saveBirthdayEventsData === "function") saveBirthdayEventsData();
-      if (typeof saveBirthdayMngData === "function") saveBirthdayMngData();
-      if (typeof saveSousenkyoData === "function") saveSousenkyoData();
-      if (typeof saveJankenData === "function") saveJankenData();
-      if (typeof saveShuffleHistory === "function") saveShuffleHistory();
-      if (typeof saveShuffleDraft === "function") saveShuffleDraft();
-
       closeModal();
       rerenderAllPortalViews();
-      showToast("Seluruh data berhasil dikosongkan ke 0.", "info");
+      pushPortalStateToServer({ reason: "reset_zero", immediate: true });
+      showToast("Seluruh data berhasil dikosongkan ke 0 di semua browser.", "info");
     }
 
     // =========================================================================
@@ -6792,195 +6900,234 @@
     // =========================================================================
 
     // =========================================================================
-    // MULTI-BROWSER REAL-TIME SYNC (CROSS-TAB + GOOGLE APPS SCRIPT WEB APP)
+    // CLOUD SYNC ENGINE (SERVER + GOOGLE SHEETS 2-ARAH, TANPA LOCAL STORAGE)
     // =========================================================================
-    const APPS_SCRIPT_CODE_TEMPLATE = "/**\n * SURABAYA48 — Google Apps Script Web App Backend (Multi-Browser Sync)\n * ===================================================================\n * Cara Pasang (1x saja, gratis):\n * 1. Buka Google Sheets baru (https://sheets.new), beri nama mis: \"SURABAYA48 Database\".\n * 2. Klik menu: Ekstensi (Extensions) → Apps Script.\n * 3. Hapus seluruh kode bawaan, lalu tempel (paste) seluruh isi file Code.gs ini.\n * 4. Klik Simpan (Ctrl+S).\n * 5. Klik Terapkan (Deploy) → Deployment baru (New deployment).\n * 6. Pilih Jenis: Aplikasi Web (Web app).\n *    - Jalankan sebagai (Execute as): Saya (Me)\n *    - Siapa yang memiliki akses (Who has access): Siapa saja (Anyone)\n * 7. Klik Terapkan (Deploy) → izinkan akses akun Google Anda.\n * 8. Salin URL Web App yang berakhiran \"/exec\".\n * 9. Tempel URL tersebut di aplikasi SURABAYA48 → GSheets → tab \"Apps Script\".\n *\n * Fitur:\n * - Aman dipakai bersamaan di banyak browser/HP (LockService anti-bentrok).\n * - Deteksi revisi otomatis (optimistic concurrency) agar data tidak saling menimpa.\n * - Menyimpan 13 tab rapi untuk dibaca + tab \"_Backup\" (chunk 40.000 karakter) & \"_Meta\".\n */\n\nvar BACKUP_CHUNK_SIZE = 40000;\nvar SYNC_TABS = [\n  \"Ringkasan\",\n  \"Members\",\n  \"Tracklist\",\n  \"Teater\",\n  \"Jadwal\",\n  \"Events\",\n  \"MnG\",\n  \"Birthday\",\n  \"Birthday_MnG\",\n  \"Sousenkyo\",\n  \"Janken\",\n  \"Shuffle_History\",\n  \"Team_Mgmt\",\n  \"_Backup\",\n  \"_Meta\"\n];\n\nfunction jsonResponse(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction getOrCreateSheet(ss, name) {\n  var sheet = ss.getSheetByName(name);\n  if (!sheet) {\n    sheet = ss.insertSheet(name);\n  }\n  return sheet;\n}\n\nfunction ensureAllSheets(ss) {\n  for (var i = 0; i < SYNC_TABS.length; i++) {\n    getOrCreateSheet(ss, SYNC_TABS[i]);\n  }\n}\n\nfunction readMeta(ss) {\n  var sheet = getOrCreateSheet(ss, \"_Meta\");\n  var lastRow = sheet.getLastRow();\n  if (lastRow < 2) {\n    return { revision: 0, updatedAt: \"\", clientId: \"\", lastSummary: \"\" };\n  }\n  var values = sheet.getRange(1, 1, lastRow, 2).getValues();\n  var meta = { revision: 0, updatedAt: \"\", clientId: \"\", lastSummary: \"\" };\n  for (var i = 1; i < values.length; i++) {\n    var k = String(values[i][0] || \"\").trim();\n    var v = values[i][1];\n    if (k === \"revision\") meta.revision = Number(v) || 0;\n    else if (k === \"updatedAt\") meta.updatedAt = String(v || \"\");\n    else if (k === \"clientId\") meta.clientId = String(v || \"\");\n    else if (k === \"lastSummary\") meta.lastSummary = String(v || \"\");\n  }\n  return meta;\n}\n\nfunction writeMeta(ss, meta) {\n  var sheet = getOrCreateSheet(ss, \"_Meta\");\n  sheet.clearContents();\n  sheet.getRange(1, 1, 5, 2).setValues([\n    [\"Key\", \"Value\"],\n    [\"revision\", Number(meta.revision) || 0],\n    [\"updatedAt\", String(meta.updatedAt || new Date().toISOString())],\n    [\"clientId\", String(meta.clientId || \"\")],\n    [\"lastSummary\", String(meta.lastSummary || \"\")]\n  ]);\n}\n\nfunction readBackupSnapshot(ss) {\n  var sheet = getOrCreateSheet(ss, \"_Backup\");\n  var lastRow = sheet.getLastRow();\n  if (lastRow < 2) return null;\n  var values = sheet.getRange(2, 1, lastRow - 1, 4).getValues();\n  var buckets = {};\n  for (var i = 0; i < values.length; i++) {\n    var key = String(values[i][0] || \"\").trim();\n    var idx = Number(values[i][1]) || 0;\n    var chunk = String(values[i][3] === undefined || values[i][3] === null ? \"\" : values[i][3]);\n    if (!key) continue;\n    if (!buckets[key]) buckets[key] = [];\n    buckets[key][idx] = chunk;\n  }\n  var snapshot = {};\n  var keys = Object.keys(buckets);\n  if (!keys.length) return null;\n  for (var k = 0; k < keys.length; k++) {\n    var name = keys[k];\n    var joined = buckets[name].join(\"\");\n    try {\n      snapshot[name] = JSON.parse(joined);\n    } catch (e) {\n      snapshot[name] = null;\n    }\n  }\n  return snapshot;\n}\n\nfunction safeCell(val) {\n  if (val === null || val === undefined) return \"\";\n  var s = String(val);\n  return s.length > 49000 ? s.slice(0, 49000) : s;\n}\n\nfunction writeRowsToSheet(ss, name, rows) {\n  var sheet = getOrCreateSheet(ss, name);\n  sheet.clearContents();\n  if (!rows || !rows.length) return;\n  var cols = rows[0].length;\n  sheet.getRange(1, 1, rows.length, cols).setValues(rows);\n}\n\nfunction writeSnapshotTabs(ss, snapshot, revision, updatedAt) {\n  var snap = snapshot || {};\n  var members = Array.isArray(snap.members) ? snap.members : [];\n  var releases = Array.isArray(snap.releases) ? snap.releases : [];\n  var setlists = Array.isArray(snap.theaterSetlists) ? snap.theaterSetlists : [];\n  var schedules = Array.isArray(snap.theaterSchedules) ? snap.theaterSchedules : [];\n  var events = Array.isArray(snap.eventsList) ? snap.eventsList : [];\n  var mng = Array.isArray(snap.mngEvents) ? snap.mngEvents : [];\n  var bEvents = Array.isArray(snap.birthdayEventsList) ? snap.birthdayEventsList : [];\n  var bMng = Array.isArray(snap.birthdayMngEvents) ? snap.birthdayMngEvents : [];\n  var ssk = Array.isArray(snap.sousenkyoList) ? snap.sousenkyoList : [];\n  var janken = Array.isArray(snap.jankenList) ? snap.jankenList : [];\n  var shuffleHist = Array.isArray(snap.shuffleHistory) ? snap.shuffleHistory : [];\n  var teamMgmt = (snap.theaterTeamMgmt && typeof snap.theaterTeamMgmt === \"object\") ? snap.theaterTeamMgmt : {};\n\n  var activeCount = 0;\n  for (var i = 0; i < members.length; i++) {\n    var m = members[i] || {};\n    var isGrad = Boolean(m.exitType) || Boolean(m.gradDate) || String(m.currentTeam || \"\") === \"Graduated\";\n    if (!isGrad) activeCount++;\n  }\n\n  // Ringkasan\n  writeRowsToSheet(ss, \"Ringkasan\", [\n    [\"Portal\", \"SURABAYA48 Database Portal\"],\n    [\"Revisi\", revision],\n    [\"Terakhir Diperbarui (ISO)\", updatedAt],\n    [\"\", \"\"],\n    [\"Kategori\", \"Jumlah Data\"],\n    [\"Total Member\", members.length],\n    [\"Member Aktif\", activeCount],\n    [\"Graduate / Resign\", members.length - activeCount],\n    [\"Tracklist (Single/Album)\", releases.length],\n    [\"Setlist Teater\", setlists.length],\n    [\"Jadwal Teater\", schedules.length],\n    [\"Events / Konser\", events.length],\n    [\"Meet & Greet\", mng.length],\n    [\"Birthday Concert\", bEvents.length],\n    [\"Birthday Meet & Greet\", bMng.length],\n    [\"Sousenkyo\", ssk.length],\n    [\"Janken\", janken.length],\n    [\"Arsip Shuffle Team\", shuffleHist.length]\n  ]);\n\n  // Members\n  var memberRows = [[\"ID\", \"Nama Lengkap\", \"Panggilan\", \"Generasi\", \"Team Saat Ini\", \"Tanggal Lahir\", \"Tanggal Join\", \"Tanggal Graduate\", \"Tipe Keluar\", \"Kapten SUB48\", \"Kapten Team\", \"Center\", \"Histori Team\"]];\n  for (var mi = 0; mi < members.length; mi++) {\n    var mm = members[mi] || {};\n    var histText = \"\";\n    if (Array.isArray(mm.teamHistory)) {\n      var parts = [];\n      for (var hi = 0; hi < mm.teamHistory.length; hi++) {\n        var h = mm.teamHistory[hi] || {};\n        parts.push((h.team || \"\") + (h.date ? \" (\" + h.date + \")\" : \"\") + (h.note ? \" - \" + h.note : \"\"));\n      }\n      histText = parts.join(\" -> \");\n    }\n    memberRows.push([\n      safeCell(mm.id), safeCell(mm.fullName), safeCell(mm.nickName), safeCell(mm.gen),\n      safeCell(mm.currentTeam), safeCell(mm.dob), safeCell(mm.joinDate), safeCell(mm.gradDate),\n      safeCell(mm.exitType), mm.isSub48Captain ? \"Ya\" : \"Tidak\", mm.isTeamCaptain ? \"Ya\" : \"Tidak\",\n      mm.isCenter ? \"Ya\" : \"Tidak\", safeCell(histText)\n    ]);\n  }\n  writeRowsToSheet(ss, \"Members\", memberRows);\n\n  // Tracklist\n  var trackRows = [[\"ID\", \"Tipe\", \"Nomor\", \"Judul\", \"Tanggal Rilis\", \"Jumlah Lagu\", \"Center Utama\"]];\n  for (var ri = 0; ri < releases.length; ri++) {\n    var r = releases[ri] || {};\n    var tracks = Array.isArray(r.tracks) ? r.tracks : [];\n    var mainTrack = tracks[0] || {};\n    for (var ti = 0; ti < tracks.length; ti++) {\n      if (tracks[ti] && (tracks[ti].type === \"Main Song\" || tracks[ti].isMain)) {\n        mainTrack = tracks[ti];\n        break;\n      }\n    }\n    trackRows.push([\n      safeCell(r.id), safeCell(r.type), safeCell(r.number), safeCell(r.title),\n      safeCell(r.releaseDate), tracks.length, safeCell(mainTrack.centerName || mainTrack.center || \"\")\n    ]);\n  }\n  writeRowsToSheet(ss, \"Tracklist\", trackRows);\n\n  // Teater\n  var theaterRows = [[\"ID\", \"Kategori\", \"Judul Setlist\", \"Total Lagu\", \"Total Show (Jadwal)\"]];\n  for (var si = 0; si < setlists.length; si++) {\n    var sl = setlists[si] || {};\n    var showCount = 0;\n    for (var sci = 0; sci < schedules.length; sci++) {\n      if (schedules[sci] && schedules[sci].setlistId === sl.id) showCount++;\n    }\n    theaterRows.push([\n      safeCell(sl.id), safeCell(sl.category), safeCell(sl.title),\n      Array.isArray(sl.tracks) ? sl.tracks.length : 0, showCount\n    ]);\n  }\n  writeRowsToSheet(ss, \"Teater\", theaterRows);\n\n  // Jadwal\n  var setlistMap = {};\n  for (var sm = 0; sm < setlists.length; sm++) {\n    if (setlists[sm] && setlists[sm].id) setlistMap[setlists[sm].id] = setlists[sm].title || \"\";\n  }\n  var schRows = [[\"ID\", \"Tanggal\", \"Jam\", \"Tipe Show\", \"Setlist\", \"Tim\", \"Catatan\"]];\n  for (var ji = 0; ji < schedules.length; ji++) {\n    var sc = schedules[ji] || {};\n    schRows.push([\n      safeCell(sc.id), safeCell(sc.date), safeCell(sc.time || sc.startTime || \"\"),\n      safeCell(sc.showType || \"\"), safeCell(setlistMap[sc.setlistId] || sc.setlistTitle || sc.setlistId || \"\"),\n      safeCell(Array.isArray(sc.teams) ? sc.teams.join(\", \") : (sc.team || \"\")),\n      safeCell(sc.note || sc.notes || \"\")\n    ]);\n  }\n  writeRowsToSheet(ss, \"Jadwal\", schRows);\n\n  function mapGeneric(list, label) {\n    var rows = [[\"ID\", \"Judul\", \"Tanggal\", \"Lokasi\", \"Jumlah Track / Sesi\"]];\n    for (var idx = 0; idx < list.length; idx++) {\n      var ev = list[idx] || {};\n      var cnt = Array.isArray(ev.tracks) ? ev.tracks.length : (Array.isArray(ev.sessions) ? ev.sessions.length : (Array.isArray(ev.slots) ? ev.slots.length : 0));\n      rows.push([\n        safeCell(ev.id), safeCell(ev.title || ev.name || label),\n        safeCell(ev.date || ev.eventDate || \"\"), safeCell(ev.venue || ev.location || \"\"), cnt\n      ]);\n    }\n    return rows;\n  }\n\n  writeRowsToSheet(ss, \"Events\", mapGeneric(events, \"Event\"));\n  writeRowsToSheet(ss, \"MnG\", mapGeneric(mng, \"Meet & Greet\"));\n  writeRowsToSheet(ss, \"Birthday\", mapGeneric(bEvents, \"Birthday Concert\"));\n  writeRowsToSheet(ss, \"Birthday_MnG\", mapGeneric(bMng, \"Birthday MnG\"));\n  writeRowsToSheet(ss, \"Sousenkyo\", mapGeneric(ssk, \"Sousenkyo\"));\n  writeRowsToSheet(ss, \"Janken\", mapGeneric(janken, \"Janken\"));\n\n  // Shuffle_History\n  var shRows = [[\"ID\", \"Judul\", \"Tanggal\", \"Total Perubahan\", \"Promosi\", \"Transfer\", \"Demosi\", \"Ringkasan\"]];\n  for (var shi = 0; shi < shuffleHist.length; shi++) {\n    var sh = shuffleHist[shi] || {};\n    var mvParts = [];\n    if (Array.isArray(sh.moves)) {\n      for (var mvi = 0; mvi < sh.moves.length; mvi++) {\n        var mv = sh.moves[mvi] || {};\n        mvParts.push((mv.name || \"\") + \": \" + (mv.kind === \"kapten\" ? (\"Kapten \" + mv.toTeam) : (mv.fromTeam + \"->\" + mv.toTeam)));\n      }\n    }\n    shRows.push([\n      safeCell(sh.id), safeCell(sh.title), safeCell(sh.dateLabel || sh.dateIso || \"\"),\n      Number(sh.totalChanges) || 0, Number(sh.promosiCount) || 0,\n      Number(sh.transferCount) || 0, Number(sh.demosiCount) || 0, safeCell(mvParts.join(\"; \"))\n    ]);\n  }\n  writeRowsToSheet(ss, \"Shuffle_History\", shRows);\n\n  // Team_Mgmt\n  var tmRows = [[\"Key\", \"Value (JSON)\"]];\n  var tmKeys = Object.keys(teamMgmt);\n  for (var tk = 0; tk < tmKeys.length; tk++) {\n    var tKey = tmKeys[tk];\n    var tVal = teamMgmt[tKey];\n    tmRows.push([safeCell(tKey), safeCell(typeof tVal === \"string\" ? tVal : JSON.stringify(tVal))]);\n  }\n  writeRowsToSheet(ss, \"Team_Mgmt\", tmRows);\n\n  // _Backup (lossless chunked JSON for multi-browser round-trip sync)\n  var backupRows = [[\"Dataset\", \"ChunkIndex\", \"ChunkCount\", \"Data\"]];\n  var snapKeys = Object.keys(snap);\n  for (var bk = 0; bk < snapKeys.length; bk++) {\n    var dKey = snapKeys[bk];\n    var serialized = JSON.stringify(snap[dKey]);\n    var totalChunks = Math.max(1, Math.ceil(serialized.length / BACKUP_CHUNK_SIZE));\n    for (var ci = 0; ci < totalChunks; ci++) {\n      var chunk = serialized.slice(ci * BACKUP_CHUNK_SIZE, (ci + 1) * BACKUP_CHUNK_SIZE);\n      backupRows.push([dKey, ci, totalChunks, chunk]);\n    }\n  }\n  writeRowsToSheet(ss, \"_Backup\", backupRows);\n}\n\nfunction doGet(e) {\n  try {\n    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).toLowerCase() : \"pull\";\n    var ss = SpreadsheetApp.getActiveSpreadsheet();\n    ensureAllSheets(ss);\n    var meta = readMeta(ss);\n\n    if (action === \"ping\") {\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    if (action === \"version\") {\n      return jsonResponse({\n        ok: true,\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    var snapshot = readBackupSnapshot(ss);\n    var hasData = Boolean(\n      snapshot && (\n        (Array.isArray(snapshot.members) && snapshot.members.length > 0) ||\n        (Array.isArray(snapshot.releases) && snapshot.releases.length > 0) ||\n        (Array.isArray(snapshot.theaterSetlists) && snapshot.theaterSetlists.length > 0) ||\n        (Array.isArray(snapshot.theaterSchedules) && snapshot.theaterSchedules.length > 0) ||\n        (Array.isArray(snapshot.eventsList) && snapshot.eventsList.length > 0) ||\n        (Array.isArray(snapshot.birthdayEventsList) && snapshot.birthdayEventsList.length > 0) ||\n        (Array.isArray(snapshot.sousenkyoList) && snapshot.sousenkyoList.length > 0) ||\n        (Array.isArray(snapshot.jankenList) && snapshot.jankenList.length > 0)\n      )\n    );\n    var membersFallback = null;\n    if (!hasData) {\n      var mSheet = ss.getSheetByName(\"Members\");\n      if (mSheet && mSheet.getLastRow() >= 2) {\n        membersFallback = mSheet.getRange(1, 1, mSheet.getLastRow(), Math.min(20, mSheet.getLastColumn())).getValues();\n      }\n    }\n    return jsonResponse({\n      ok: true,\n      spreadsheetName: ss.getName(),\n      revision: meta.revision,\n      updatedAt: meta.updatedAt,\n      clientId: meta.clientId,\n      hasData: hasData,\n      snapshot: snapshot,\n      membersFallback: membersFallback\n    });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });\n  }\n}\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  if (!lock.tryLock(15000)) {\n    return jsonResponse({\n      ok: false,\n      busy: true,\n      error: \"Server Google Sheets sedang memproses browser lain. Mencoba ulang...\"\n    });\n  }\n\n  try {\n    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : \"{}\";\n    var body = JSON.parse(raw);\n    var action = String(body.action || \"push\").toLowerCase();\n    var ss = SpreadsheetApp.getActiveSpreadsheet();\n    ensureAllSheets(ss);\n    var meta = readMeta(ss);\n\n    if (action === \"version\") {\n      return jsonResponse({\n        ok: true,\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId\n      });\n    }\n\n    if (action === \"pull\") {\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: meta.revision,\n        updatedAt: meta.updatedAt,\n        clientId: meta.clientId,\n        snapshot: readBackupSnapshot(ss)\n      });\n    }\n\n    if (action === \"push\") {\n      var baseRev = Number(body.baseRevision);\n      var force = Boolean(body.force);\n      var clientId = String(body.clientId || \"browser\");\n\n      if (!force && !isNaN(baseRev) && meta.revision > baseRev && meta.clientId !== clientId) {\n        return jsonResponse({\n          ok: false,\n          conflict: true,\n          revision: meta.revision,\n          updatedAt: meta.updatedAt,\n          clientId: meta.clientId,\n          snapshot: readBackupSnapshot(ss),\n          error: \"Data baru terdeteksi dari browser lain.\"\n        });\n      }\n\n      var newRev = meta.revision + 1;\n      var nowIso = new Date().toISOString();\n      var snapshot = body.snapshot || {};\n      writeSnapshotTabs(ss, snapshot, newRev, nowIso);\n      writeMeta(ss, {\n        revision: newRev,\n        updatedAt: nowIso,\n        clientId: clientId,\n        lastSummary: String(body.summary || \"Sync multi-browser\")\n      });\n\n      return jsonResponse({\n        ok: true,\n        spreadsheetName: ss.getName(),\n        revision: newRev,\n        updatedAt: nowIso,\n        clientId: clientId\n      });\n    }\n\n    return jsonResponse({ ok: false, error: \"Action tidak dikenal: \" + action });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });\n  } finally {\n    lock.releaseLock();\n  }\n}\n";
-    const SUB48_CLIENT_ID = (() => {
-      try {
-        let id = sessionStorage.getItem("sub48_client_id_v1");
-        if (!id) {
-          id = "br_" + Math.random().toString(36).slice(2, 9) + "_" + Date.now().toString(36);
-          sessionStorage.setItem("sub48_client_id_v1", id);
-        }
-        return id;
-      } catch (e) {
-        return "br_" + Math.random().toString(36).slice(2, 10);
-      }
-    })();
-
-    const SYNC_CHANNEL_NAME = "sub48_portal_sync_v1";
-    let sub48BroadcastChannel = null;
+    const SUB48_CLIENT_ID = "br_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+    let serverRevision = 0;
     let isApplyingRemoteSync = false;
-    let gasPushTimerId = null;
-    let gasPollTimerId = null;
-    let gasSyncInFlight = false;
+    let serverPushTimerId = null;
+    let serverPushInFlight = false;
+    let serverPendingDirty = false;
+    let serverPendingReason = "update";
+    let serverPullInFlight = false;
+    let serverPollTimerId = null;
+    let serverSseSource = null;
     let gasCodePreviewOpen = false;
-    let gasLastDirtyReason = "";
+    let cachedCodeGsText = "";
 
-    const SYNC_STORAGE_KEYS_SET = new Set([
-      "sub48_info_portal_v2",
-      "sub48_tracklist_v1",
-      "sub48_theater_v1",
-      "sub48_theater_schedule_v1",
-      "sub48_theater_team_mgmt_v1",
-      "sub48_events_v1",
-      "sub48_mng_v1",
-      "sub48_birthday_events_v1",
-      "sub48_birthday_mng_v1",
-      "sub48_sousenkyo_v1",
-      "sub48_janken_v1",
-      "sub48_shuffle_draft_v1",
-      "sub48_shuffle_history_v1"
-    ]);
-
-    function initCrossTabSync() {
-      try {
-        if (typeof BroadcastChannel === "function") {
-          sub48BroadcastChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
-          sub48BroadcastChannel.onmessage = (ev) => {
-            const msg = ev && ev.data;
-            if (!msg || msg.clientId === SUB48_CLIENT_ID) return;
-            reloadAllLocalStateFromStorage();
-          };
+    function applyServerSheetMeta(sheet) {
+      if (!sheet || typeof sheet !== "object") return;
+      sheetConfig.configured = Boolean(sheet.configured);
+      sheetConfig.configuredViaEnv = Boolean(sheet.configuredViaEnv);
+      sheetConfig.gasUrlMasked = String(sheet.gasUrlMasked || "");
+      sheetConfig.gasSheetName = String(sheet.sheetName || (sheet.configured ? "Google Sheets" : ""));
+      sheetConfig.gasRevision = Number(sheet.sheetRevision) || 0;
+      sheetConfig.gasLastSyncAt = String(sheet.lastSyncAt || "");
+      sheetConfig.gasLastAction = sheet.lastSyncAction === "push" ? "Push" : (sheet.lastSyncAction === "pull" ? "Pull" : "");
+      sheetConfig.gasLastStatus = String(sheet.lastSyncStatus || (sheet.configured ? "idle" : "unconfigured"));
+      sheetConfig.gasLastError = String(sheet.lastSyncError || "");
+      sheetConfig.pendingPush = Boolean(sheet.pendingPush);
+      if (sheet.pollSec) sheetConfig.gasPollSec = Number(sheet.pollSec) || 12;
+      renderSheetStatusBar();
+      if (currentSpreadsheetModalOpen && gsheetsUiState.activeTab === "gas" && !gsheetsUiState.isBusy) {
+        const activeEl = document.activeElement;
+        if (!activeEl || activeEl.id !== "gas-webapp-url-input") {
+          renderSpreadsheetModalBody();
         }
-      } catch (e) {
-        sub48BroadcastChannel = null;
-      }
-    }
-
-    function reloadAllLocalStateFromStorage() {
-      if (isApplyingRemoteSync) return;
-      isApplyingRemoteSync = true;
-      try {
-        if (typeof loadMembers === "function") members = loadMembers();
-        if (typeof loadReleases === "function") releases = loadReleases();
-        if (typeof loadTheaterSetlists === "function") theaterSetlists = loadTheaterSetlists();
-        if (typeof loadTheaterTeamMgmt === "function") theaterTeamMgmt = loadTheaterTeamMgmt();
-        if (typeof loadTheaterSchedules === "function") theaterSchedules = loadTheaterSchedules();
-        if (typeof loadEventsData === "function") eventsList = loadEventsData();
-        if (typeof loadMngData === "function") mngEvents = loadMngData();
-        if (typeof loadBirthdayEventsData === "function") birthdayEventsList = loadBirthdayEventsData();
-        if (typeof loadBirthdayMngData === "function") birthdayMngEvents = loadBirthdayMngData();
-        if (typeof loadSousenkyoData === "function") sousenkyoList = loadSousenkyoData();
-        if (typeof loadJankenData === "function") jankenList = loadJankenData();
-        if (typeof loadShuffleHistory === "function") shuffleHistory = loadShuffleHistory();
-        if (typeof loadShuffleDraft === "function") shuffleDraft = loadShuffleDraft();
-        if (typeof loadSheetConfig === "function") {
-          const freshCfg = loadSheetConfig();
-          sheetConfig = Object.assign({}, sheetConfig, freshCfg);
-        }
-        renderSheetStatusBar();
-        if (typeof rerenderAllPortalViews === "function") rerenderAllPortalViews();
-      } catch (err) {
-        console.warn("Cross-tab reload skipped:", err);
-      } finally {
-        isApplyingRemoteSync = false;
       }
     }
 
     function notifyPortalDataMutated(reason = "update") {
       if (isApplyingRemoteSync) return;
-      try {
-        if (sub48BroadcastChannel) {
-          sub48BroadcastChannel.postMessage({ type: "mutated", reason, clientId: SUB48_CLIENT_ID, at: Date.now() });
-        }
-      } catch (e) {}
-      scheduleGasAutoPush(reason);
+      scheduleServerPush(reason);
     }
 
     function isValidGasWebAppUrl(url) {
       const s = String(url || "").trim();
-      return /^https:\/\/script\.google\.com\/.+/i.test(s);
+      return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/(exec|dev)$/i.test(s);
     }
 
-    function getShareableGasSyncUrl() {
-      if (!sheetConfig.gasUrl) return "";
-      try {
-        const u = new URL(window.location.href);
-        u.searchParams.set("gas", sheetConfig.gasUrl);
-        return u.toString();
-      } catch (e) {
-        return "";
+    function scheduleServerPush(reason = "update") {
+      serverPendingDirty = true;
+      serverPendingReason = reason;
+      if (serverPushTimerId) clearTimeout(serverPushTimerId);
+      serverPushTimerId = setTimeout(() => {
+        serverPushTimerId = null;
+        void pushPortalStateToServer({ reason: serverPendingReason, immediate: false });
+      }, 300);
+    }
+
+    function flushServerPendingPush() {
+      if (!serverPendingDirty && !serverPushTimerId) return;
+      if (serverPushTimerId) {
+        clearTimeout(serverPushTimerId);
+        serverPushTimerId = null;
       }
-    }
-
-    function syncGasUrlToBrowserAddressBar() {
+      serverPendingDirty = false;
       try {
-        const u = new URL(window.location.href);
-        if (sheetConfig.gasUrl) {
-          if (u.searchParams.get("gas") === sheetConfig.gasUrl) return;
-          u.searchParams.set("gas", sheetConfig.gasUrl);
-        } else {
-          if (!u.searchParams.has("gas") && !u.searchParams.has("sync")) return;
-          u.searchParams.delete("gas");
-          u.searchParams.delete("sync");
-        }
-        if (window.history && typeof window.history.replaceState === "function") {
-          window.history.replaceState(null, "", u.toString());
-        }
+        const payload = JSON.stringify({
+          clientId: SUB48_CLIENT_ID,
+          reason: serverPendingReason || "flush",
+          baseRevision: serverRevision,
+          snapshot: getAllSyncDatasetsSnapshot()
+        });
+        fetch("/api/db/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true
+        }).catch(() => {});
       } catch (e) {}
     }
 
-    function copyGasShareLink() {
-      const shareUrl = getShareableGasSyncUrl();
-      if (!shareUrl) {
-        showToast("Hubungkan URL Web App Apps Script terlebih dahulu.", "warning");
+    async function pushPortalStateToServer({ reason = "update", immediate = false } = {}) {
+      if (serverPushTimerId && immediate) {
+        clearTimeout(serverPushTimerId);
+        serverPushTimerId = null;
+      }
+      if (serverPushInFlight) {
+        serverPendingDirty = true;
+        serverPendingReason = reason;
         return;
       }
-      copyTextToClipboardSafe(shareUrl, "Link Multi-Browser disalin! Buka link ini di browser lain agar data otomatis muncul.");
-    }
-
-    function readGasUrlFromPageQuery() {
+      serverPushInFlight = true;
+      serverPendingDirty = false;
       try {
-        const params = new URLSearchParams(window.location.search || "");
-        const candidate = params.get("gas") || params.get("sync") || "";
-        return isValidGasWebAppUrl(candidate) ? String(candidate).trim() : "";
-      } catch (e) {
-        return "";
+        const res = await fetch("/api/db/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            clientId: SUB48_CLIENT_ID,
+            reason,
+            baseRevision: serverRevision,
+            snapshot: getAllSyncDatasetsSnapshot()
+          })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error(data?.error || "Gagal menyimpan data.");
+        serverRevision = Number(data.revision) || serverRevision;
+        if (data.sheet) applyServerSheetMeta(data.sheet);
+      } catch (err) {
+        console.warn("Server save failed:", err);
+        showToast("Gagal menyimpan perubahan ke server. Periksa koneksi lalu coba lagi.", "error");
+      } finally {
+        serverPushInFlight = false;
+        if (serverPendingDirty) {
+          scheduleServerPush(serverPendingReason);
+        }
       }
     }
 
-    function localHasAnyData() {
-      return (
-        (Array.isArray(members) && members.length > 0) ||
-        (Array.isArray(releases) && releases.length > 0) ||
-        (Array.isArray(theaterSetlists) && theaterSetlists.length > 0) ||
-        (typeof theaterSchedules !== "undefined" && Array.isArray(theaterSchedules) && theaterSchedules.length > 0) ||
-        (typeof eventsList !== "undefined" && Array.isArray(eventsList) && eventsList.length > 0) ||
-        (typeof birthdayEventsList !== "undefined" && Array.isArray(birthdayEventsList) && birthdayEventsList.length > 0) ||
-        (typeof sousenkyoList !== "undefined" && Array.isArray(sousenkyoList) && sousenkyoList.length > 0) ||
-        (typeof jankenList !== "undefined" && Array.isArray(jankenList) && jankenList.length > 0)
-      );
+    async function hydrateFromServerDb({ refresh = false, silent = true } = {}) {
+      if (serverPullInFlight) return;
+      if (!refresh && (serverPendingDirty || serverPushInFlight)) return;
+      serverPullInFlight = true;
+      try {
+        const url = "/api/db/state" + (refresh ? "?refresh=1&t=" : "?t=") + Date.now();
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error(data?.error || "Gagal memuat data.");
+
+        serverRevision = Number(data.revision) || 0;
+        if (data.snapshot && typeof data.snapshot === "object") {
+          isApplyingRemoteSync = true;
+          try {
+            applyPulledFullSnapshot(data.snapshot);
+          } finally {
+            isApplyingRemoteSync = false;
+          }
+          rerenderAllPortalViews();
+        }
+        if (data.sheet) applyServerSheetMeta(data.sheet);
+        if (!silent) {
+          showToast("Data terbaru berhasil dimuat dari server & Spreadsheet.", "success");
+        }
+      } catch (err) {
+        console.warn("Server hydrate error:", err);
+        if (!silent) {
+          showToast("Gagal memuat data dari server.", "error");
+        }
+      } finally {
+        serverPullInFlight = false;
+      }
     }
 
-    function snapshotHasAnyData(snap) {
-      if (!snap || typeof snap !== "object") return false;
-      return (
-        (Array.isArray(snap.members) && snap.members.length > 0) ||
-        (Array.isArray(snap.releases) && snap.releases.length > 0) ||
-        (Array.isArray(snap.theaterSetlists) && snap.theaterSetlists.length > 0) ||
-        (Array.isArray(snap.theaterSchedules) && snap.theaterSchedules.length > 0) ||
-        (Array.isArray(snap.eventsList) && snap.eventsList.length > 0) ||
-        (Array.isArray(snap.birthdayEventsList) && snap.birthdayEventsList.length > 0) ||
-        (Array.isArray(snap.sousenkyoList) && snap.sousenkyoList.length > 0) ||
-        (Array.isArray(snap.jankenList) && snap.jankenList.length > 0)
-      );
+    function initRealtimeServerStream() {
+      if (serverSseSource) {
+        try { serverSseSource.close(); } catch (e) {}
+        serverSseSource = null;
+      }
+      if (typeof EventSource !== "function") return;
+      try {
+        const es = new EventSource("/api/db/events");
+        serverSseSource = es;
+        es.addEventListener("db_update", (ev) => {
+          try {
+            const payload = JSON.parse(ev.data || "{}");
+            if (payload.sheet) applyServerSheetMeta(payload.sheet);
+            const nextRev = Number(payload.revision) || 0;
+            if (payload.clientId === SUB48_CLIENT_ID && nextRev <= serverRevision) return;
+            if (nextRev > serverRevision || payload.reason === "config_updated" || payload.reason === "sheet_pull") {
+              void hydrateFromServerDb({ refresh: false, silent: true });
+            }
+          } catch (e) {}
+        });
+        es.addEventListener("sheet_status", (ev) => {
+          try {
+            const payload = JSON.parse(ev.data || "{}");
+            if (payload.sheet) applyServerSheetMeta(payload.sheet);
+          } catch (e) {}
+        });
+        es.onerror = () => {
+          // Browser EventSource otomatis reconnect
+        };
+      } catch (e) {}
+
+      if (serverPollTimerId) clearInterval(serverPollTimerId);
+      serverPollTimerId = setInterval(() => {
+        if (!document.hidden && navigator.onLine !== false && !serverPendingDirty && !serverPushInFlight) {
+          void hydrateFromServerDb({ refresh: false, silent: true });
+        }
+      }, 15000);
     }
 
-    function toggleGasCodePreview() {
+    async function fetchLatestCodeGs() {
+      if (cachedCodeGsText) return cachedCodeGsText;
+      const res = await fetch("/api/db/code-gs", { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      cachedCodeGsText = await res.text();
+      return cachedCodeGsText;
+    }
+
+    async function toggleGasCodePreview() {
       gasCodePreviewOpen = !gasCodePreviewOpen;
+      if (gasCodePreviewOpen && !cachedCodeGsText) {
+        try {
+          await fetchLatestCodeGs();
+        } catch (e) {
+          showToast("Gagal memuat kode Code.gs dari server.", "error");
+        }
+      }
       if (currentSpreadsheetModalOpen) renderSpreadsheetModalBody();
     }
 
-    function copyAppsScriptCode() {
-      if (typeof copyTextToClipboardSafe === "function") {
-        copyTextToClipboardSafe(APPS_SCRIPT_CODE_TEMPLATE, "Kode Code.gs berhasil disalin! Tempel ke Google Apps Script.");
+    async function copyAppsScriptCode() {
+      try {
+        const code = await fetchLatestCodeGs();
+        if (typeof copyTextToClipboardSafe === "function") {
+          copyTextToClipboardSafe(code, "Kode Code.gs V2 berhasil disalin! Tempel ke Google Apps Script.");
+        }
+      } catch (e) {
+        showToast("Gagal menyalin kode Code.gs.", "error");
       }
     }
 
-    function downloadAppsScriptCode() {
+    async function downloadAppsScriptCode() {
       try {
-        const blob = new Blob([APPS_SCRIPT_CODE_TEMPLATE], { type: "text/plain;charset=utf-8" });
+        const code = await fetchLatestCodeGs();
+        const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -6989,7 +7136,7 @@
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast("File Code.gs berhasil diunduh.", "success");
+        showToast("File Code.gs V2 berhasil diunduh.", "success");
       } catch (e) {
         showToast("Gagal mengunduh Code.gs. Gunakan tombol Salin Kode.", "error");
       }
@@ -6997,320 +7144,111 @@
 
     async function saveAndConnectGasWebApp() {
       const urlInput = document.getElementById("gas-webapp-url-input");
-      const autoToggle = document.getElementById("gas-autosync-toggle");
       const pollSel = document.getElementById("gas-poll-select");
       const rawUrl = String(urlInput?.value || "").trim();
 
       if (!rawUrl || !isValidGasWebAppUrl(rawUrl)) {
-        gsheetsUiState.errorNotice = "Masukkan URL Web App Google Apps Script yang valid (diawali https://script.google.com/... dan berakhiran /exec).";
+        gsheetsUiState.errorNotice = "Masukkan URL Web App Google Apps Script resmi (https://script.google.com/macros/s/.../exec).";
         if (currentSpreadsheetModalOpen) renderSpreadsheetModalBody();
         showToast("URL Web App Apps Script tidak valid.", "warning");
         return;
       }
 
       gsheetsUiState.errorNotice = "";
-      setGSheetsBusy(true, "Menghubungkan ke Apps Script Web App...");
+      setGSheetsBusy(true, "Menghubungkan Spreadsheet di server untuk semua browser...");
       try {
-        const pingUrl = rawUrl + (rawUrl.includes("?") ? "&" : "?") + "action=ping&t=" + Date.now();
-        const res = await fetch(pingUrl, { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        const res = await fetch("/api/db/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            gasUrl: rawUrl,
+            pollSec: Math.max(5, Number(pollSel?.value || 12))
+          })
+        });
         const data = await res.json();
-        if (!data || !data.ok) throw new Error(data?.error || "Respon Apps Script tidak valid.");
-
-        sheetConfig.gasUrl = rawUrl;
-        sheetConfig.gasAutoSync = autoToggle ? Boolean(autoToggle.checked) : true;
-        sheetConfig.gasPollSec = Math.max(5, Number(pollSel?.value || 10));
-        sheetConfig.gasSheetName = data.spreadsheetName || "SURABAYA48 GSheets";
-        saveSheetConfig();
-        syncGasUrlToBrowserAddressBar();
-        renderSheetStatusBar();
-        setupGasPollingTimer();
-
-        const remoteRev = Number(data.revision) || 0;
-        if (remoteRev > 0) {
-          const pullResult = await pullFromGasWebApp({ silent: true, onlyIfNewer: false });
-          if (pullResult === "remote_empty" && localHasAnyData()) {
-            await pushToGasWebApp({ silent: true, force: true });
-            showToast(`Terhubung ke "${sheetConfig.gasSheetName}". Data lokal Anda dikirim ke Google Sheets!`, "success");
-          } else {
-            showToast(`Terhubung ke "${sheetConfig.gasSheetName}" (Rev ${sheetConfig.gasRevision}). Data tersinkron!`, "success");
-          }
-        } else {
-          await pushToGasWebApp({ silent: true, force: true });
-          showToast(`Terhubung ke "${sheetConfig.gasSheetName}". Database awal siap dipakai multi-browser!`, "success");
+        if (!res.ok || !data || !data.ok) {
+          throw new Error(data?.error || "Gagal menghubungkan Spreadsheet.");
         }
+        serverRevision = Number(data.revision) || serverRevision;
+        if (data.snapshot && typeof data.snapshot === "object") {
+          isApplyingRemoteSync = true;
+          try {
+            applyPulledFullSnapshot(data.snapshot);
+          } finally {
+            isApplyingRemoteSync = false;
+          }
+          rerenderAllPortalViews();
+        }
+        if (data.sheet) applyServerSheetMeta(data.sheet);
+        showToast(`Terhubung ke "${sheetConfig.gasSheetName || "Google Sheets"}". Semua browser kini sinkron otomatis!`, "success");
       } catch (err) {
-        gsheetsUiState.errorNotice = `Gagal terhubung ke Apps Script: ${err.message}. Pastikan Deploy → Web app diset "Anyone" (Siapa saja).`;
-        showToast("Gagal terhubung ke Apps Script.", "error");
+        gsheetsUiState.errorNotice = err.message || "Gagal menghubungkan ke Google Apps Script.";
+        showToast("Gagal menghubungkan ke Spreadsheet.", "error");
       } finally {
         setGSheetsBusy(false);
       }
     }
 
-    function updateGasAutoSyncSettings() {
-      const autoToggle = document.getElementById("gas-autosync-toggle");
-      const pollSel = document.getElementById("gas-poll-select");
-      sheetConfig.gasAutoSync = Boolean(autoToggle?.checked);
-      sheetConfig.gasPollSec = Math.max(5, Number(pollSel?.value || 10));
-      saveSheetConfig();
-      setupGasPollingTimer();
-      renderSheetStatusBar();
-    }
-
-    function disconnectGasWebApp() {
-      if (gasPushTimerId) { clearTimeout(gasPushTimerId); gasPushTimerId = null; }
-      sheetConfig.gasUrl = "";
-      sheetConfig.gasRevision = 0;
-      sheetConfig.gasLastSyncAt = "";
-      sheetConfig.gasLastAction = "";
-      sheetConfig.gasSheetName = "";
-      saveSheetConfig();
-      syncGasUrlToBrowserAddressBar();
-      setupGasPollingTimer();
-      renderSheetStatusBar();
-      if (currentSpreadsheetModalOpen) renderSpreadsheetModalBody();
-      showToast("Koneksi Apps Script Multi-Browser diputuskan.", "info");
-    }
-
-    function scheduleGasAutoPush(reason = "update") {
-      if (!sheetConfig.gasUrl || !sheetConfig.gasAutoSync) return;
-      gasLastDirtyReason = reason;
-      if (gasPushTimerId) clearTimeout(gasPushTimerId);
-      gasPushTimerId = setTimeout(() => {
-        gasPushTimerId = null;
-        pushToGasWebApp({ silent: true, force: false, retryCount: 0 });
-      }, 600);
-    }
-
-    function flushGasPendingPush() {
-      if (!gasPushTimerId || !sheetConfig.gasUrl || !sheetConfig.gasAutoSync) return;
-      clearTimeout(gasPushTimerId);
-      gasPushTimerId = null;
+    async function syncServerSpreadsheetNow(mode = "pull") {
+      gsheetsUiState.errorNotice = "";
+      setGSheetsBusy(true, mode === "push" ? "Mengirim data terbaru ke Spreadsheet..." : "Menarik pembaruan dari Spreadsheet...");
       try {
-        const payload = JSON.stringify({
-          action: "push",
-          clientId: SUB48_CLIENT_ID,
-          baseRevision: Number(sheetConfig.gasRevision) || 0,
-          force: false,
-          summary: gasLastDirtyReason || "flush",
-          snapshot: getAllSyncDatasetsSnapshot()
-        });
-        fetch(sheetConfig.gasUrl, {
+        const res = await fetch("/api/db/sync-now", {
           method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: payload,
-          keepalive: true
-        }).catch(() => {});
-      } catch (e) {}
-    }
-
-    async function pushToGasWebApp({ silent = false, force = false, retryCount = 0 } = {}) {
-      if (!sheetConfig.gasUrl) return;
-      if (gasSyncInFlight) {
-        if (retryCount < 3) {
-          setTimeout(() => pushToGasWebApp({ silent, force, retryCount: retryCount + 1 }), 1200);
-        }
-        return;
-      }
-      gasSyncInFlight = true;
-      if (!silent) {
-        gsheetsUiState.errorNotice = "";
-        setGSheetsBusy(true, "Mengirim data ke Google Sheets...");
-      }
-      try {
-        const snapshot = getAllSyncDatasetsSnapshot();
-        const res = await fetch(sheetConfig.gasUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "push",
-            clientId: SUB48_CLIENT_ID,
-            baseRevision: Number(sheetConfig.gasRevision) || 0,
-            force: Boolean(force),
-            summary: gasLastDirtyReason || "sync",
-            snapshot
-          })
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode })
         });
-        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-
-        if (data && data.busy) {
-          gasSyncInFlight = false;
-          if (retryCount < 3) {
-            setTimeout(() => pushToGasWebApp({ silent, force, retryCount: retryCount + 1 }), 2000);
-          } else if (!silent) {
-            showToast("Google Sheets sedang sibuk dipakai browser lain. Coba lagi sebentar.", "warning");
-          }
-          return;
+        if (!res.ok || !data || !data.ok) {
+          throw new Error(data?.error || "Gagal menyinkronkan Spreadsheet.");
         }
-
-        if (data && data.conflict) {
-          if (data.snapshot && typeof data.snapshot === "object") {
-            isApplyingRemoteSync = true;
-            try {
-              applyPulledFullSnapshot(data.snapshot);
-              if (sub48BroadcastChannel) {
-                sub48BroadcastChannel.postMessage({ type: "mutated", reason: "remote_conflict_merge", clientId: SUB48_CLIENT_ID, at: Date.now() });
-              }
-            } finally {
-              isApplyingRemoteSync = false;
-            }
-            sheetConfig.gasRevision = Number(data.revision) || sheetConfig.gasRevision;
-            sheetConfig.gasLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-            sheetConfig.gasLastAction = "Pull";
-            saveSheetConfig();
-            renderSheetStatusBar();
-            rerenderAllPortalViews();
-            showToast("Perubahan terbaru dari browser lain dimuat otomatis agar data tidak bentrok.", "info");
-          }
-          return;
-        }
-
-        if (!data || !data.ok) throw new Error(data?.error || "Gagal menyimpan ke Google Sheets.");
-
-        sheetConfig.gasRevision = Number(data.revision) || (sheetConfig.gasRevision + 1);
-        if (data.spreadsheetName) sheetConfig.gasSheetName = data.spreadsheetName;
-        sheetConfig.gasLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        sheetConfig.gasLastAction = "Push";
-        saveSheetConfig();
-        renderSheetStatusBar();
-        if (!silent) {
-          showToast(`Berhasil mengirim ke "${sheetConfig.gasSheetName || "Google Sheets"}" (Rev ${sheetConfig.gasRevision}).`, "success");
-        }
-      } catch (err) {
-        if (!silent) {
-          gsheetsUiState.errorNotice = `Gagal kirim ke Apps Script: ${err.message}`;
-          showToast("Gagal mengirim data ke Apps Script.", "error");
-        }
-      } finally {
-        gasSyncInFlight = false;
-        if (!silent) setGSheetsBusy(false);
-      }
-    }
-
-    async function pullFromGasWebApp({ silent = true, onlyIfNewer = true } = {}) {
-      if (!sheetConfig.gasUrl || gasSyncInFlight) return;
-      if (gasPushTimerId) return; // Keep pending local edits intact while debouncing a push
-      gasSyncInFlight = true;
-      if (!silent) {
-        gsheetsUiState.errorNotice = "";
-        setGSheetsBusy(true, "Menarik pembaruan dari Google Sheets...");
-      }
-      try {
-        const sep = sheetConfig.gasUrl.includes("?") ? "&" : "?";
-        if (onlyIfNewer) {
-          const vRes = await fetch(sheetConfig.gasUrl + sep + "action=version&t=" + Date.now(), { cache: "no-store" });
-          if (!vRes.ok) throw new Error("HTTP " + vRes.status);
-          const vData = await vRes.json();
-          if (!vData || !vData.ok) throw new Error(vData?.error || "Gagal cek revisi.");
-          const remoteRev = Number(vData.revision) || 0;
-          const localRev = Number(sheetConfig.gasRevision) || 0;
-          if (remoteRev <= localRev || vData.clientId === SUB48_CLIENT_ID) {
-            return;
-          }
-        }
-
-        const pRes = await fetch(sheetConfig.gasUrl + sep + "action=pull&t=" + Date.now(), { cache: "no-store" });
-        if (!pRes.ok) throw new Error("HTTP " + pRes.status);
-        const pData = await pRes.json();
-        if (!pData || !pData.ok) throw new Error(pData?.error || "Gagal menarik data.");
-        if (pData.spreadsheetName) sheetConfig.gasSheetName = pData.spreadsheetName;
-
-        const hasSnapData = pData.hasData !== undefined ? Boolean(pData.hasData) : snapshotHasAnyData(pData.snapshot);
-        if (hasSnapData && pData.snapshot && typeof pData.snapshot === "object") {
+        serverRevision = Number(data.revision) || serverRevision;
+        if (mode === "pull" && data.snapshot && typeof data.snapshot === "object") {
           isApplyingRemoteSync = true;
           try {
-            applyPulledFullSnapshot(pData.snapshot);
-            if (sub48BroadcastChannel) {
-              sub48BroadcastChannel.postMessage({ type: "mutated", reason: "remote_pull", clientId: SUB48_CLIENT_ID, at: Date.now() });
-            }
+            applyPulledFullSnapshot(data.snapshot);
           } finally {
             isApplyingRemoteSync = false;
           }
-          sheetConfig.gasRevision = Number(pData.revision) || sheetConfig.gasRevision;
-          sheetConfig.gasLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          sheetConfig.gasLastAction = "Pull";
-          saveSheetConfig();
-          renderSheetStatusBar();
           rerenderAllPortalViews();
-          if (!silent) {
-            showToast(`Data terbaru ditarik dari "${sheetConfig.gasSheetName || "Google Sheets"}" (Rev ${sheetConfig.gasRevision}).`, "success");
-          }
-          return "updated";
-        } else if (Array.isArray(pData.membersFallback) && pData.membersFallback.length >= 2) {
-          const imported = rowsMatrixToMembers(pData.membersFallback);
-          if (imported.length > 0) {
-            isApplyingRemoteSync = true;
-            try {
-              members = preserveLocalLockedPhotos(imported, members);
-              saveMembers();
-            } finally {
-              isApplyingRemoteSync = false;
-            }
-            sheetConfig.gasRevision = Number(pData.revision) || sheetConfig.gasRevision;
-            sheetConfig.gasLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-            sheetConfig.gasLastAction = "Pull";
-            saveSheetConfig();
-            renderSheetStatusBar();
-            rerenderAllPortalViews();
-            if (!silent) {
-              showToast(`${imported.length} member ditarik dari tab Members Google Sheets.`, "success");
-            }
-            return "updated";
-          }
         }
-        sheetConfig.gasRevision = Number(pData.revision) || sheetConfig.gasRevision;
-        saveSheetConfig();
-        if (!silent) {
-          showToast("Spreadsheet masih kosong. Klik Kirim untuk mengisi data awal.", "info");
-        }
-        return "remote_empty";
+        if (data.sheet) applyServerSheetMeta(data.sheet);
+        showToast(mode === "push" ? "Data berhasil dikirim ke Google Sheets." : "Data terbaru berhasil ditarik dari Google Sheets.", "success");
       } catch (err) {
-        if (!silent) {
-          gsheetsUiState.errorNotice = `Gagal tarik dari Apps Script: ${err.message}`;
-          showToast("Gagal menarik data dari Apps Script.", "error");
-        }
+        gsheetsUiState.errorNotice = err.message || "Gagal menyinkronkan Spreadsheet.";
+        showToast("Gagal sinkronisasi Spreadsheet.", "error");
       } finally {
-        gasSyncInFlight = false;
-        if (!silent) setGSheetsBusy(false);
+        setGSheetsBusy(false);
       }
     }
 
-    function setupGasPollingTimer() {
-      if (gasPollTimerId) {
-        clearInterval(gasPollTimerId);
-        gasPollTimerId = null;
-      }
-      if (sheetConfig.gasUrl && sheetConfig.gasAutoSync) {
-        const ms = Math.max(5000, Number(sheetConfig.gasPollSec || 10) * 1000);
-        gasPollTimerId = setInterval(() => {
-          if (!document.hidden && navigator.onLine !== false) {
-            pullFromGasWebApp({ silent: true, onlyIfNewer: true });
-          }
-        }, ms);
+    async function disconnectGasWebApp() {
+      setGSheetsBusy(true, "Memutuskan koneksi Spreadsheet...");
+      try {
+        const res = await fetch("/api/db/disconnect", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok || !data || !data.ok) {
+          throw new Error(data?.error || "Tidak bisa memutuskan koneksi.");
+        }
+        if (data.sheet) applyServerSheetMeta(data.sheet);
+        showToast("Koneksi Spreadsheet server diputuskan.", "info");
+      } catch (err) {
+        gsheetsUiState.errorNotice = err.message || "Gagal memutuskan koneksi.";
+      } finally {
+        setGSheetsBusy(false);
       }
     }
 
-    window.addEventListener("storage", (e) => {
-      if (e && e.key && (SYNC_STORAGE_KEYS_SET.has(e.key) || e.key === SHEET_CONFIG_KEY)) {
-        reloadAllLocalStateFromStorage();
-      }
-    });
-
-    window.addEventListener("pagehide", () => flushGasPendingPush());
-    window.addEventListener("beforeunload", () => flushGasPendingPush());
+    window.addEventListener("pagehide", () => flushServerPendingPush());
+    window.addEventListener("beforeunload", () => flushServerPendingPush());
 
     window.addEventListener("online", () => {
-      if (sheetConfig.gasUrl && sheetConfig.gasAutoSync) {
-        pullFromGasWebApp({ silent: true, onlyIfNewer: true });
-      }
+      void hydrateFromServerDb({ refresh: true, silent: true });
     });
 
     window.addEventListener("unhandledrejection", (e) => {
       console.warn("Unhandled async error safely caught:", e.reason);
     });
-
-    initCrossTabSync();
 
     const GSHEETS_API_BASE = "https://sheets.googleapis.com/v4/spreadsheets";
     const GSHEETS_BACKUP_CHUNK_SIZE = 40000;
@@ -7430,7 +7368,12 @@
         sousenkyoList: (typeof sousenkyoList !== "undefined" && Array.isArray(sousenkyoList)) ? sousenkyoList : [],
         jankenList: (typeof jankenList !== "undefined" && Array.isArray(jankenList)) ? jankenList : [],
         shuffleHistory: (typeof shuffleHistory !== "undefined" && Array.isArray(shuffleHistory)) ? shuffleHistory : [],
-        shuffleDraft: (typeof shuffleDraft !== "undefined" && shuffleDraft) ? shuffleDraft : {}
+        shuffleDraft: (typeof shuffleDraft !== "undefined" && shuffleDraft) ? shuffleDraft : {},
+        portalSettings: {
+          referenceDate: typeof normalizeReferenceDateIso === "function"
+            ? normalizeReferenceDateIso(portalSettings?.referenceDate)
+            : ""
+        }
       };
     }
 
@@ -7444,6 +7387,7 @@
         ["Portal", "SURABAYA48 Database Portal"],
         ["Terakhir Diperbarui", nowLocal],
         ["Timestamp ISO", nowIso],
+        ["Tanggal Acuan Hitung Umur", isUsingCustomReferenceDate() ? getEffectiveReferenceDateIso() : "Realtime (Hari ini)"],
         ["", ""],
         ["Kategori", "Jumlah Data"],
         ["Total Member", members.length],
@@ -7730,7 +7674,7 @@
       gsheetsUiState.errorNotice = "";
       setGSheetsBusy(true, "Membuat spreadsheet baru...");
       try {
-        const defaultTitle = `SURABAYA48 — Database (${toISODateLocal(new Date())})`;
+        const defaultTitle = `SURABAYA48 — Database (${getEffectiveReferenceDateIso()})`;
         const payload = {
           properties: { title: defaultTitle },
           sheets: GSHEETS_SYNC_TABS.map(name => ({
@@ -7912,56 +7856,81 @@
 
     function applyPulledFullSnapshot(parsed) {
       if (Array.isArray(parsed.members)) {
-        members = preserveLocalLockedPhotos(parsed.members, members);
-        saveMembers();
+        const normalizedMembers = typeof normalizeMemberRecord === "function"
+          ? parsed.members.map(normalizeMemberRecord)
+          : parsed.members;
+        members = preserveLocalLockedPhotos(normalizedMembers, members);
       }
       if (Array.isArray(parsed.releases)) {
-        releases = parsed.releases;
-        saveReleases();
+        releases = typeof normalizeReleaseRecord === "function"
+          ? parsed.releases.map(normalizeReleaseRecord)
+          : parsed.releases;
       }
       if (Array.isArray(parsed.theaterSetlists)) {
-        theaterSetlists = parsed.theaterSetlists;
-        saveTheaterSetlists();
+        theaterSetlists = typeof normalizeTheaterSetlist === "function"
+          ? parsed.theaterSetlists.map((s, i) => normalizeTheaterSetlist(s, i))
+          : parsed.theaterSetlists;
       }
       if (Array.isArray(parsed.theaterSchedules) && typeof theaterSchedules !== "undefined") {
-        theaterSchedules = parsed.theaterSchedules;
-        if (typeof saveTheaterSchedules === "function") saveTheaterSchedules();
+        theaterSchedules = typeof normalizeScheduleItem === "function"
+          ? parsed.theaterSchedules.map((s, i) => normalizeScheduleItem(s, i))
+          : parsed.theaterSchedules;
       }
       if (parsed.theaterTeamMgmt && typeof parsed.theaterTeamMgmt === "object" && typeof theaterTeamMgmt !== "undefined") {
-        theaterTeamMgmt = parsed.theaterTeamMgmt;
-        if (typeof saveTheaterTeamMgmt === "function") saveTheaterTeamMgmt();
+        const presets = Array.isArray(parsed.theaterTeamMgmt.presets) && typeof normalizeTeamPreset === "function"
+          ? parsed.theaterTeamMgmt.presets.map((p, i) => normalizeTeamPreset(p, i))
+          : (Array.isArray(parsed.theaterTeamMgmt.presets) ? parsed.theaterTeamMgmt.presets : []);
+        const restMemberIds = typeof normalizeMemberIdList === "function"
+          ? normalizeMemberIdList(parsed.theaterTeamMgmt.restMemberIds)
+          : (Array.isArray(parsed.theaterTeamMgmt.restMemberIds) ? parsed.theaterTeamMgmt.restMemberIds : []);
+        theaterTeamMgmt = { presets, restMemberIds };
       }
       if (Array.isArray(parsed.eventsList) && typeof eventsList !== "undefined") {
-        eventsList = parsed.eventsList;
-        if (typeof saveEventsData === "function") saveEventsData();
+        eventsList = typeof normalizeEventItem === "function"
+          ? parsed.eventsList.map((e, i) => normalizeEventItem(e, i))
+          : parsed.eventsList;
       }
       if (Array.isArray(parsed.mngEvents) && typeof mngEvents !== "undefined") {
-        mngEvents = parsed.mngEvents;
-        if (typeof saveMngData === "function") saveMngData();
+        mngEvents = typeof normalizeMngEvent === "function"
+          ? parsed.mngEvents.map((e, i) => normalizeMngEvent(e, i))
+          : parsed.mngEvents;
       }
       if (Array.isArray(parsed.birthdayEventsList) && typeof birthdayEventsList !== "undefined") {
-        birthdayEventsList = parsed.birthdayEventsList;
-        if (typeof saveBirthdayEventsData === "function") saveBirthdayEventsData();
+        birthdayEventsList = typeof normalizeEventItem === "function"
+          ? parsed.birthdayEventsList.map((e, i) => normalizeEventItem({ ...e, category: "birthday" }, i))
+          : parsed.birthdayEventsList;
       }
       if (Array.isArray(parsed.birthdayMngEvents) && typeof birthdayMngEvents !== "undefined") {
-        birthdayMngEvents = parsed.birthdayMngEvents;
-        if (typeof saveBirthdayMngData === "function") saveBirthdayMngData();
+        birthdayMngEvents = typeof normalizeMngEvent === "function"
+          ? parsed.birthdayMngEvents.map((e, i) => normalizeMngEvent(e, i))
+          : parsed.birthdayMngEvents;
       }
       if (Array.isArray(parsed.sousenkyoList) && typeof sousenkyoList !== "undefined") {
-        sousenkyoList = parsed.sousenkyoList;
-        if (typeof saveSousenkyoData === "function") saveSousenkyoData();
+        sousenkyoList = typeof normalizeSousenkyoEdition === "function"
+          ? parsed.sousenkyoList.map((e, i) => normalizeSousenkyoEdition(e, i))
+          : parsed.sousenkyoList;
       }
       if (Array.isArray(parsed.jankenList) && typeof jankenList !== "undefined") {
         jankenList = parsed.jankenList;
-        if (typeof saveJankenData === "function") saveJankenData();
+        if (typeof propagateJankenDraw === "function") {
+          jankenList.forEach(t => { if (t && t.draw) propagateJankenDraw(t.draw); });
+        }
       }
       if (Array.isArray(parsed.shuffleHistory) && typeof shuffleHistory !== "undefined") {
         shuffleHistory = parsed.shuffleHistory;
-        if (typeof saveShuffleHistory === "function") saveShuffleHistory();
       }
       if (parsed.shuffleDraft && typeof parsed.shuffleDraft === "object" && typeof shuffleDraft !== "undefined") {
         shuffleDraft = syncShuffleDraftWithActiveMembers(parsed.shuffleDraft);
-        if (typeof saveShuffleDraft === "function") saveShuffleDraft();
+      }
+      if (parsed.portalSettings && typeof parsed.portalSettings === "object" && typeof portalSettings !== "undefined") {
+        portalSettings = {
+          referenceDate: typeof normalizeReferenceDateIso === "function"
+            ? normalizeReferenceDateIso(parsed.portalSettings.referenceDate)
+            : ""
+        };
+        const effDt = getEffectiveReferenceDate();
+        uiState.scheduleYear = effDt.getFullYear();
+        uiState.scheduleMonth = effDt.getMonth();
       }
     }
 
@@ -8051,8 +8020,8 @@
     function openSpreadsheetModal() {
       currentSpreadsheetModalOpen = true;
       openModal(
-        "Sinkronisasi Google Sheets",
-        "Hubungkan akun Google untuk kirim/tarik seluruh data Surabaya48, atau impor file Excel/CSV lokal.",
+        "Konfigurasi Spreadsheet",
+        "Atur 1x di server agar seluruh browser otomatis membaca & menyimpan ke Google Sheets tanpa localStorage.",
         `<div id="gsheets-modal-dynamic-body"></div>`,
         "max-w-2xl"
       );
@@ -8073,22 +8042,26 @@
         : "";
 
       const tabsHtml = `
-        <div class="subtab-bar w-full flex-wrap" role="tablist" aria-label="Mode sinkronisasi spreadsheet">
-          <button type="button" onclick="setSpreadsheetModalTab('gas')" class="subtab-btn ${tab === "gas" ? "is-active" : ""}" role="tab" aria-selected="${tab === "gas"}">Apps Script (Multi-Browser)</button>
-          <button type="button" onclick="setSpreadsheetModalTab('api')" class="subtab-btn ${tab === "api" ? "is-active" : ""}" role="tab" aria-selected="${tab === "api"}">Login Google</button>
+        <div class="subtab-bar w-full flex-wrap" role="tablist" aria-label="Mode konfigurasi spreadsheet">
+          <button type="button" onclick="setSpreadsheetModalTab('gas')" class="subtab-btn ${tab === "gas" ? "is-active" : ""}" role="tab" aria-selected="${tab === "gas"}">Database Spreadsheet</button>
           <button type="button" onclick="setSpreadsheetModalTab('file')" class="subtab-btn ${tab === "file" ? "is-active" : ""}" role="tab" aria-selected="${tab === "file"}">File Excel/CSV</button>
+          <button type="button" onclick="setSpreadsheetModalTab('api')" class="subtab-btn ${tab === "api" ? "is-active" : ""}" role="tab" aria-selected="${tab === "api"}">Login Google</button>
           <button type="button" onclick="setSpreadsheetModalTab('csv')" class="subtab-btn ${tab === "csv" ? "is-active" : ""}" role="tab" aria-selected="${tab === "csv"}">CSV Publik</button>
         </div>
       `;
 
       let panelHtml = "";
       if (tab === "gas") {
-        const noticeHtml = gsheetsUiState.errorNotice
-          ? `<div class="p-3 rounded-xl bg-[#FEEEF2] border border-[#F2C6D2] text-xs text-[#9E1C42]">${escapeHtml(gsheetsUiState.errorNotice)}</div>`
+        const noticeHtml = (gsheetsUiState.errorNotice || sheetConfig.gasLastError)
+          ? `<div class="p-3 rounded-xl bg-[#FEEEF2] border border-[#F2C6D2] text-xs text-[#9E1C42]">${escapeHtml(gsheetsUiState.errorNotice || sheetConfig.gasLastError)}</div>`
           : "";
         const busyHtml = gsheetsUiState.isBusy
           ? `<div class="p-3 rounded-xl bg-[#EAF7F0] border border-[#BDE0CD] text-xs font-semibold text-[#17643C]">${escapeHtml(gsheetsUiState.busyLabel || "Memproses...")}</div>`
           : "";
+
+        const statusSummary = sheetConfig.configured
+          ? `Terhubung ke <strong class="text-[#17231D]">${escapeHtml(sheetConfig.gasSheetName || "Google Sheets")}</strong>${sheetConfig.gasUrlMasked ? ` (${escapeHtml(sheetConfig.gasUrlMasked)})` : ""} · Revisi <strong>${Number(sheetConfig.gasRevision) || 0}</strong>${sheetConfig.gasLastSyncAt ? ` · ${escapeHtml(sheetConfig.gasLastAction || "Sync")} ${escapeHtml(sheetConfig.gasLastSyncAt)}` : ""}`
+          : `Belum terhubung ke Google Sheets. Tempel URL Web App Apps Script 1x di bawah ini agar seluruh data tersimpan otomatis ke Spreadsheet untuk semua browser.`;
 
         panelHtml = `
           <div class="space-y-4">
@@ -8096,56 +8069,57 @@
             ${busyHtml}
             <div class="p-4 sm:p-5 rounded-2xl bg-[#F2F9F5] border border-[#CBE4D6] space-y-3.5">
               <div>
-                <h3 class="font-display font-bold text-sm text-[#17231D]">Sinkronisasi Real-Time Multi-Browser</h3>
-                <p class="text-xs text-[#51625A] mt-0.5 leading-relaxed">Hubungkan URL Web App Google Apps Script agar seluruh data Surabaya48 otomatis tersimpan &amp; sinkron bersamaan di Chrome, Edge, Safari, maupun HP tanpa login ulang dan anti bentrok.</p>
+                <h3 class="font-display font-bold text-sm text-[#17231D]">Konfigurasi Spreadsheet Terpusat (Semua Browser)</h3>
+                <p class="text-xs text-[#51625A] mt-0.5 leading-relaxed">Data tidak lagi disimpan di <em>localStorage</em> browser. Semua perubahan otomatis disimpan ke server &amp; Google Sheets 2 arah sehingga langsung sama ketika dibuka di Chrome, Edge, Safari, maupun HP.</p>
               </div>
 
-              <div class="space-y-2">
-                <label for="gas-webapp-url-input" class="block text-xs font-semibold text-[#17231D]">URL Web App Apps Script (berakhiran <code>/exec</code>)</label>
-                <input
-                  id="gas-webapp-url-input"
-                  type="url"
-                  value="${escapeHtml(sheetConfig.gasUrl || "")}"
-                  placeholder="https://script.google.com/macros/s/.../exec"
-                  class="field-input"
-                />
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <label class="inline-flex items-center gap-2 text-xs font-medium text-[#17231D] cursor-pointer">
-                  <input id="gas-autosync-toggle" type="checkbox" ${sheetConfig.gasAutoSync !== false ? "checked" : ""} onchange="updateGasAutoSyncSettings()" class="w-4 h-4 accent-[#00A86B]" />
-                  <span>Auto-sync real-time lintas browser</span>
-                </label>
-                <select id="gas-poll-select" onchange="updateGasAutoSyncSettings()" class="field-input !w-auto !py-1.5 !text-xs cursor-pointer" aria-label="Interval cek perubahan">
-                  <option value="5" ${Number(sheetConfig.gasPollSec) === 5 ? "selected" : ""}>Cek tiap 5 dtk</option>
-                  <option value="10" ${Number(sheetConfig.gasPollSec || 10) === 10 ? "selected" : ""}>Cek tiap 10 dtk</option>
-                  <option value="30" ${Number(sheetConfig.gasPollSec) === 30 ? "selected" : ""}>Cek tiap 30 dtk</option>
-                  <option value="60" ${Number(sheetConfig.gasPollSec) === 60 ? "selected" : ""}>Cek tiap 60 dtk</option>
-                </select>
-              </div>
+              ${sheetConfig.configuredViaEnv ? `
+                <div class="p-3 rounded-xl bg-white border border-[#CBE4D6] text-xs text-[#17643C]">
+                  Koneksi diatur melalui environment server (<code>GSHEETS_WEBAPP_URL</code>). Aktif otomatis untuk seluruh browser.
+                </div>
+              ` : `
+                <div class="space-y-2">
+                  <label for="gas-webapp-url-input" class="block text-xs font-semibold text-[#17231D]">URL Web App Google Apps Script V2 (berakhiran <code>/exec</code>)</label>
+                  <input
+                    id="gas-webapp-url-input"
+                    type="url"
+                    value=""
+                    placeholder="${escapeHtml(sheetConfig.gasUrlMasked || "https://script.google.com/macros/s/.../exec")}"
+                    class="field-input"
+                  />
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <span class="text-[11px] text-[#51625A]">Cukup diatur 1x — otomatis berlaku untuk semua browser.</span>
+                  <select id="gas-poll-select" class="field-input !w-auto !py-1.5 !text-xs cursor-pointer" aria-label="Interval cek perubahan Spreadsheet">
+                    <option value="8" ${Number(sheetConfig.gasPollSec) === 8 ? "selected" : ""}>Cek Sheet tiap 8 dtk</option>
+                    <option value="12" ${Number(sheetConfig.gasPollSec || 12) === 12 ? "selected" : ""}>Cek Sheet tiap 12 dtk</option>
+                    <option value="30" ${Number(sheetConfig.gasPollSec) === 30 ? "selected" : ""}>Cek Sheet tiap 30 dtk</option>
+                    <option value="60" ${Number(sheetConfig.gasPollSec) === 60 ? "selected" : ""}>Cek Sheet tiap 60 dtk</option>
+                  </select>
+                </div>
+              `}
 
               <div class="flex flex-wrap items-center gap-2 pt-1">
-                <button type="button" onclick="saveAndConnectGasWebApp()" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Hubungkan &amp; Sync</button>
-                ${sheetConfig.gasUrl ? `
-                  <button type="button" onclick="copyGasShareLink()" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold text-[#2E8B57] cursor-pointer">Salin Link Browser Lain</button>
-                  <button type="button" onclick="pushToGasWebApp({ silent: false, force: false })" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Kirim</button>
-                  <button type="button" onclick="pullFromGasWebApp({ silent: false, onlyIfNewer: false })" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Tarik</button>
-                  <button type="button" onclick="disconnectGasWebApp()" class="text-xs font-semibold text-[#C71F4C] hover:underline px-2 py-1 cursor-pointer ml-auto">Putuskan</button>
+                ${!sheetConfig.configuredViaEnv ? `
+                  <button type="button" onclick="saveAndConnectGasWebApp()" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>${sheetConfig.configured ? "Perbarui URL" : "Hubungkan Spreadsheet"}</button>
+                ` : ""}
+                ${sheetConfig.configured ? `
+                  <button type="button" onclick="syncServerSpreadsheetNow('pull')" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Muat dari Sheet</button>
+                  <button type="button" onclick="syncServerSpreadsheetNow('push')" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" ${gsheetsUiState.isBusy ? "disabled" : ""}>Simpan ke Sheet</button>
+                  ${!sheetConfig.configuredViaEnv ? `
+                    <button type="button" onclick="disconnectGasWebApp()" class="text-xs font-semibold text-[#C71F4C] hover:underline px-2 py-1 cursor-pointer ml-auto">Putuskan</button>
+                  ` : ""}
                 ` : ""}
               </div>
 
-              ${sheetConfig.gasUrl ? `
-                <p class="text-[11px] text-[#51625A] tabular-nums">
-                  Terhubung ke <strong class="text-[#17231D]">${escapeHtml(sheetConfig.gasSheetName || "Google Sheets")}</strong> · Revisi <strong>${Number(sheetConfig.gasRevision) || 0}</strong>${sheetConfig.gasLastSyncAt ? ` · ${escapeHtml(sheetConfig.gasLastAction || "Sync")} ${escapeHtml(sheetConfig.gasLastSyncAt)}` : ""}
-                </p>
-              ` : ""}
+              <p class="text-[11px] text-[#51625A] tabular-nums leading-relaxed">${statusSummary}</p>
             </div>
 
             <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#DCE8E1] space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 class="font-display font-bold text-sm text-[#17231D]">Kode Google Apps Script (<code>Code.gs</code>)</h3>
-                  <p class="text-xs text-[#51625A] mt-0.5">Pasang 1x di Google Sheets Anda sebagai penampung data &amp; pengatur anti-bentrok multi-browser.</p>
+                  <h3 class="font-display font-bold text-sm text-[#17231D]">Kode Google Apps Script V2 (<code>Code.gs</code>)</h3>
+                  <p class="text-xs text-[#51625A] mt-0.5">Mendukung sinkronisasi 2 arah (termasuk edit langsung di tab <code>Members</code> Google Sheets).</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button type="button" onclick="copyAppsScriptCode()" class="btn-primary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Salin Kode</button>
@@ -8156,14 +8130,14 @@
 
               <ol class="text-[11px] text-[#45564E] space-y-1 list-decimal pl-4 leading-relaxed">
                 <li>Buat Google Sheets baru, buka menu <strong>Ekstensi → Apps Script</strong>.</li>
-                <li>Hapus kode lama, tempel isi <strong>Code.gs</strong> di atas, lalu tekan <strong>Simpan</strong>.</li>
-                <li>Klik <strong>Terapkan → Deployment baru</strong> → pilih <strong>Aplikasi Web</strong>.</li>
-                <li>Set <em>Jalankan sebagai</em>: <strong>Saya</strong> &amp; <em>Siapa yang memiliki akses</em>: <strong>Siapa saja</strong>.</li>
-                <li>Salin URL <code>/exec</code> yang muncul, tempel di kolom atas, lalu klik <strong>Hubungkan &amp; Sync</strong>.</li>
+                <li>Hapus kode lama, tempel isi <strong>Code.gs V2</strong> di atas, lalu tekan <strong>Simpan</strong>.</li>
+                <li>(Opsional) Jalankan fungsi <code>setupDatabase</code> 1x agar 15 tab &amp; header rapi otomatis.</li>
+                <li>Klik <strong>Terapkan → Deployment baru</strong> → pilih <strong>Aplikasi Web</strong> (<em>Jalankan sebagai</em>: <strong>Saya</strong>, <em>Akses</em>: <strong>Siapa saja</strong>).</li>
+                <li>Tempel URL <code>/exec</code> di kolom atas lalu klik <strong>Hubungkan Spreadsheet</strong> (atau simpan di Secrets: <code>GSHEETS_WEBAPP_URL</code>).</li>
               </ol>
 
               ${gasCodePreviewOpen ? `
-                <pre class="max-h-60 overflow-auto rounded-xl bg-[#0F241B] text-[#E3F5EC] p-3 text-[10.5px] leading-relaxed font-mono whitespace-pre">${escapeHtml(APPS_SCRIPT_CODE_TEMPLATE)}</pre>
+                <pre class="max-h-60 overflow-auto rounded-xl bg-[#0F241B] text-[#E3F5EC] p-3 text-[10.5px] leading-relaxed font-mono whitespace-pre">${escapeHtml(cachedCodeGsText || "Memuat kode...")}</pre>
               ` : ""}
             </div>
           </div>
@@ -8362,8 +8336,10 @@
         "Kapten Team",
         "Jumlah Center",
         "Jumlah Senbatsu",
-        "Jumlah Partisipan Coupling"
+        "Jumlah Partisipan Coupling",
+        "Tanggal Acuan"
       ];
+      const refExportVal = isUsingCustomReferenceDate() ? getEffectiveReferenceDateIso() : toISODateLocal(new Date());
       const rows = getFilteredMembers().map(m => {
         const stats = getMemberCenterSummary(m);
         return [
@@ -8384,7 +8360,8 @@
           m.isTeamCaptain ? "Ya" : "Tidak",
           stats.totalCenterCount,
           stats.senbatsuCount,
-          stats.couplingParticipantCount
+          stats.couplingParticipantCount,
+          refExportVal
         ];
       });
       const csv = [headers, ...rows]
@@ -8763,9 +8740,9 @@
     // Re-sync instantly when user returns to this tab if auto-sync is enabled
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
-        flushGasPendingPush();
-      } else if (sheetConfig.gasUrl && sheetConfig.gasAutoSync) {
-        pullFromGasWebApp({ silent: true, onlyIfNewer: true });
+        flushServerPendingPush();
+      } else {
+        void hydrateFromServerDb({ refresh: false, silent: true });
       }
       if (!document.hidden && sheetConfig.url && sheetConfig.autoSync) {
         syncFromGoogleSheet(true);
@@ -10038,11 +10015,39 @@
       container.scrollTop = container.scrollHeight;
     }
 
-    function openTheaterSetlistModal(id = null) {
+    function quickGenerateTheaterSetlistModal() {
+      const cat = uiState.theaterCategory || "SUB48";
+      const pool = members.filter(m => isActiveMember(m) && (cat === "SUB48" || m.currentTeam === cat));
+      const sourcePool = pool.length ? pool : members.filter(isActiveMember);
+      const countCat = theaterSetlists.filter(s => s.category === cat).length + 1;
+      const prefix = cat === "SUB48" ? "SUB" : cat.replace(/^Team\s+/i, "").slice(0, 1).toUpperCase();
+      const tracks = createDefaultTheaterTracks().map(tr => {
+        if (tr.kind === "song" && tr.code !== "M00" && sourcePool.length) {
+          const picked = sourcePool[Math.floor(Math.random() * sourcePool.length)];
+          return { ...tr, centerMemberId: picked.id, centerName: picked.nickName || picked.fullName };
+        }
+        return tr;
+      });
+      openTheaterSetlistModal(null, {
+        category: cat,
+        code: `${prefix}${countCat}`,
+        title: `Setlist ${cat} #${countCat}`,
+        premiereDate: getEffectiveReferenceDateIso(),
+        senshuurakuDate: "",
+        tracks
+      });
+      showToast(`Draft setlist ${cat} terisi otomatis (Shonichi ${getReferenceDateShortLabel()}).`, "info");
+    }
+
+    function openTheaterSetlistModal(id = null, prefill = null) {
       const existing = id ? theaterSetlists.find(s => s.id === id) : null;
       const isEdit = Boolean(existing);
-      const defaultCat = existing ? existing.category : uiState.theaterCategory;
-      const tracks = existing ? existing.tracks : createDefaultTheaterTracks();
+      const seed = existing || prefill || null;
+      const defaultCat = seed ? seed.category : uiState.theaterCategory;
+      const tracks = seed && Array.isArray(seed.tracks) && seed.tracks.length ? seed.tracks : createDefaultTheaterTracks();
+      const defaultPremiereIso = isEdit
+        ? formatDateToInputISO(seed?.premiereDate || "")
+        : (formatDateToInputISO(seed?.premiereDate || "") || getEffectiveReferenceDateIso());
 
       openModal(
         isEdit ? `Edit Setlist · ${existing.code || existing.title}` : "Setlist Teater Baru",
@@ -10060,19 +10065,19 @@
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-[#45564E] mb-1">Kode Setlist *</label>
-                <input name="code" type="text" required value="${escapeHtml(existing?.code || "")}" placeholder="Contoh: S1, U2, B1" class="field-input !py-2 !text-xs uppercase font-bold" />
+                <input name="code" type="text" required value="${escapeHtml(seed?.code || "")}" placeholder="Contoh: S1, U2, B1" class="field-input !py-2 !text-xs uppercase font-bold" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-[#45564E] mb-1">Judul Setlist *</label>
-                <input name="title" type="text" required value="${escapeHtml(existing?.title || "")}" placeholder="Aturan Anti Cinta" class="field-input !py-2 !text-xs" />
+                <input name="title" type="text" required value="${escapeHtml(seed?.title || "")}" placeholder="Aturan Anti Cinta" class="field-input !py-2 !text-xs" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-[#45564E] mb-1">Tanggal Shonichi</label>
-                <input name="premiereDate" type="date" value="${escapeHtml(formatDateToInputISO(existing?.premiereDate || ""))}" class="field-input !py-2 !text-xs tabular-nums" />
+                <input name="premiereDate" type="date" value="${escapeHtml(defaultPremiereIso)}" class="field-input !py-2 !text-xs tabular-nums" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-[#45564E] mb-1">Tanggal Senshuuraku</label>
-                <input name="senshuurakuDate" type="date" value="${escapeHtml(formatDateToInputISO(existing?.senshuurakuDate || ""))}" class="field-input !py-2 !text-xs tabular-nums" title="Jika terisi, setlist otomatis menjadi Nonaktif" />
+                <input name="senshuurakuDate" type="date" value="${escapeHtml(formatDateToInputISO(seed?.senshuurakuDate || ""))}" class="field-input !py-2 !text-xs tabular-nums" title="Jika terisi, setlist otomatis menjadi Nonaktif" />
               </div>
             </div>
 
@@ -10605,31 +10610,11 @@
     }
 
     function loadTheaterTeamMgmt() {
-      try {
-        const raw = localStorage.getItem(THEATER_TEAM_MGMT_KEY);
-        if (!raw) {
-          const initial = { presets: createDefaultTeamPresets(), restMemberIds: [] };
-          localStorage.setItem(THEATER_TEAM_MGMT_KEY, JSON.stringify(initial));
-          return initial;
-        }
-        const parsed = JSON.parse(raw);
-        const presets = Array.isArray(parsed?.presets)
-          ? parsed.presets.map((p, i) => normalizeTeamPreset(p, i))
-          : [];
-        const restMemberIds = normalizeMemberIdList(parsed?.restMemberIds);
-        return { presets, restMemberIds };
-      } catch (e) {
-        return { presets: createDefaultTeamPresets(), restMemberIds: [] };
-      }
+      return { presets: createDefaultTeamPresets(), restMemberIds: [] };
     }
 
     function saveTheaterTeamMgmt() {
-      try {
-        localStorage.setItem(THEATER_TEAM_MGMT_KEY, JSON.stringify(theaterTeamMgmt));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("team_mgmt");
-      } catch (e) {
-        showToast("Gagal menyimpan manajemen tim teater.", "error");
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("team_mgmt");
     }
 
     let theaterTeamMgmt = loadTheaterTeamMgmt();
@@ -10830,7 +10815,7 @@
       const performingTeams = normalizePerformingTeams(s?.performingTeams, category);
       return {
         id: s?.id || `sch_${Date.now()}_${idx}`,
-        date: /^\d{4}-\d{2}-\d{2}$/.test(String(s?.date || "")) ? String(s.date) : toISODateLocal(new Date()),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(String(s?.date || "")) ? String(s.date) : getEffectiveReferenceDateIso(),
         time: /^\d{2}:\d{2}$/.test(String(s?.time || "")) ? String(s.time) : "19:00",
         setlistId: sl ? sl.id : String(s?.setlistId || ""),
         category,
@@ -10845,28 +10830,11 @@
     }
 
     function loadTheaterSchedules() {
-      try {
-        const raw = localStorage.getItem(SCHEDULE_STORAGE_KEY);
-        if (!raw) {
-          const initial = createInitialTheaterSchedules();
-          localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(initial));
-          return initial;
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error("Format jadwal tidak valid");
-        return parsed.map((s, i) => normalizeScheduleItem(s, i));
-      } catch (e) {
-        return createInitialTheaterSchedules();
-      }
+      return createInitialTheaterSchedules();
     }
 
     function saveTheaterSchedules() {
-      try {
-        localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(theaterSchedules));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("schedules");
-      } catch (e) {
-        showToast("Gagal menyimpan jadwal teater.", "error");
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("schedules");
     }
 
     let theaterSchedules = loadTheaterSchedules();
@@ -10892,7 +10860,7 @@
     }
 
     function goScheduleToday() {
-      const now = new Date();
+      const now = getEffectiveReferenceDate();
       uiState.scheduleYear = now.getFullYear();
       uiState.scheduleMonth = now.getMonth();
       renderSchedule();
@@ -11075,7 +11043,7 @@
       const startDow = (firstDay.getDay() + 6) % 7; // Mon=0 .. Sun=6
       const daysInMonth = new Date(y, m + 1, 0).getDate();
       const prevDays = new Date(y, m, 0).getDate();
-      const todayIso = toISODateLocal(new Date());
+      const todayIso = getEffectiveReferenceDateIso();
 
       const byDate = new Map();
       filtered.forEach(item => {
@@ -11162,7 +11130,7 @@
     function openScheduleModal(scheduleId = "", presetDate = "") {
       const item = scheduleId ? theaterSchedules.find(s => s.id === scheduleId) : null;
       const defaultSetlist = theaterSetlists.find(s => !s.isInactive) || theaterSetlists[0] || null;
-      const dateVal = item ? item.date : (presetDate || toISODateLocal(new Date(uiState.scheduleYear, uiState.scheduleMonth, 1)));
+      const dateVal = item ? item.date : (presetDate || getEffectiveReferenceDateIso());
       const timeVal = item ? item.time : "19:00";
       const showTypeVal = item ? item.showType : "Reguler";
       const setlistVal = item ? item.setlistId : (defaultSetlist ? defaultSetlist.id : "");
@@ -12267,28 +12235,11 @@
     }
 
     function loadEventsData() {
-      try {
-        const raw = localStorage.getItem(EVENTS_STORAGE_KEY);
-        if (!raw) {
-          const initial = createInitialEvents();
-          localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(initial));
-          return initial;
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error("Format events tidak valid");
-        return parsed.map((e, i) => normalizeEventItem(e, i));
-      } catch (e) {
-        return createInitialEvents();
-      }
+      return createInitialEvents();
     }
 
     function saveEventsData() {
-      try {
-        localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(eventsList));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("events");
-      } catch (e) {
-        showToast("Gagal menyimpan data events.", "error");
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("events");
     }
 
     // Meet & Greet Timetable storage (2SHOT | MnG | Online Talking)
@@ -12315,28 +12266,11 @@
     }
 
     function loadMngData() {
-      try {
-        const raw = localStorage.getItem(MNG_STORAGE_KEY);
-        if (!raw) {
-          const initial = createInitialMngData();
-          localStorage.setItem(MNG_STORAGE_KEY, JSON.stringify(initial));
-          return initial;
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error("Format MnG tidak valid");
-        return parsed.map((e, i) => normalizeMngEvent(e, i));
-      } catch (e) {
-        return createInitialMngData();
-      }
+      return createInitialMngData();
     }
 
     function saveMngData() {
-      try {
-        localStorage.setItem(MNG_STORAGE_KEY, JSON.stringify(mngEvents));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("mng");
-      } catch (e) {
-        showToast("Gagal menyimpan jadwal Meet & Greet.", "error");
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("mng");
     }
 
     let eventsList = loadEventsData();
@@ -12363,28 +12297,11 @@
     }
 
     function loadBirthdayEventsData() {
-      try {
-        const raw = localStorage.getItem(BIRTHDAY_EVENTS_STORAGE_KEY);
-        if (!raw) {
-          const initial = createInitialBirthdayEvents();
-          localStorage.setItem(BIRTHDAY_EVENTS_STORAGE_KEY, JSON.stringify(initial));
-          return initial;
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error("Format birthday concert tidak valid");
-        return parsed.map((e, i) => normalizeEventItem({ ...e, category: "birthday" }, i));
-      } catch (e) {
-        return createInitialBirthdayEvents();
-      }
+      return createInitialBirthdayEvents();
     }
 
     function saveBirthdayEventsData() {
-      try {
-        localStorage.setItem(BIRTHDAY_EVENTS_STORAGE_KEY, JSON.stringify(birthdayEventsList));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("birthday_events");
-      } catch (e) {
-        showToast("Gagal menyimpan data Birthday Concert.", "error");
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("birthday_events");
     }
 
     function createInitialBirthdayMngData() {
@@ -12392,28 +12309,11 @@
     }
 
     function loadBirthdayMngData() {
-      try {
-        const raw = localStorage.getItem(BIRTHDAY_MNG_STORAGE_KEY);
-        if (!raw) {
-          const initial = createInitialBirthdayMngData();
-          localStorage.setItem(BIRTHDAY_MNG_STORAGE_KEY, JSON.stringify(initial));
-          return initial;
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error("Format Birthday MnG tidak valid");
-        return parsed.map((e, i) => normalizeMngEvent(e, i));
-      } catch (e) {
-        return createInitialBirthdayMngData();
-      }
+      return createInitialBirthdayMngData();
     }
 
     function saveBirthdayMngData() {
-      try {
-        localStorage.setItem(BIRTHDAY_MNG_STORAGE_KEY, JSON.stringify(birthdayMngEvents));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("birthday_mng");
-      } catch (e) {
-        showToast("Gagal menyimpan jadwal Birthday Meet & Greet.", "error");
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("birthday_mng");
     }
 
     let birthdayEventsList = loadBirthdayEventsData();
@@ -12548,7 +12448,11 @@
 
         if (headerActions) {
           headerActions.innerHTML = `
-            ${selected ? `<button type="button" onclick="autoFillMngTimetable('${selected.id}')" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Auto Susun Timetable</button>` : ""}
+            ${selected ? `<button type="button" onclick="autoFillMngTimetable('${selected.id}')" class="gen-icon-btn is-jade" title="Generate / Auto Susun Timetable" aria-label="Auto susun timetable">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+              </svg>
+            </button>` : ""}
             ${selected ? `<button type="button" onclick="copyMngTimetable('${selected.id}')" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Salin Jadwal</button>` : ""}
             <button type="button" onclick="openMngEventModal()" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">+ Acara ${escapeHtml(uiState.mngMode)}</button>
           `;
@@ -12626,6 +12530,11 @@
       }
       if (headerActions) {
         headerActions.innerHTML = `
+          <button type="button" onclick="quickGenerateEventModal('${sub}', 'events')" class="gen-icon-btn is-jade" title="Generate Event Baru (Tanggal Acuan)" aria-label="Generate event baru">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+          </button>
           <button type="button" onclick="openEventModal('', '${sub}')" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">${createLabel}</button>
         `;
       }
@@ -12859,7 +12768,11 @@
 
         if (headerActions) {
           headerActions.innerHTML = `
-            ${selected ? `<button type="button" onclick="autoFillMngTimetable('${selected.id}', 'birthday')" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Auto Susun Timetable</button>` : ""}
+            ${selected ? `<button type="button" onclick="autoFillMngTimetable('${selected.id}', 'birthday')" class="gen-icon-btn is-rose" title="Generate / Auto Susun Timetable Birthday" aria-label="Auto susun timetable birthday">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+              </svg>
+            </button>` : ""}
             ${selected ? `<button type="button" onclick="copyMngTimetable('${selected.id}', 'birthday')" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Salin Jadwal</button>` : ""}
             <button type="button" onclick="openMngEventModal('', 'birthday')" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">+ Acara ${escapeHtml(uiState.birthdayMngMode)}</button>
           `;
@@ -12925,6 +12838,11 @@
       if (kicker) kicker.textContent = "Konser ulang tahun & pengumuman ANC";
       if (headerActions) {
         headerActions.innerHTML = `
+          <button type="button" onclick="quickGenerateEventModal('birthday', 'birthday')" class="gen-icon-btn is-rose" title="Generate Birthday Concert Baru (Tanggal Acuan)" aria-label="Generate birthday concert baru">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+          </button>
           <button type="button" onclick="openEventModal('', 'birthday', 'birthday')" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">+ Concert Baru</button>
         `;
       }
@@ -13002,10 +12920,26 @@
       `;
     }
 
-    function openEventModal(eventId = "", forcedCategory = "", source = "events") {
+    function quickGenerateEventModal(forcedCategory = "events", source = "events") {
+      const store = getConcertStore(source);
+      const list = store.getList();
+      const cat = store.isBirthday ? "birthday" : (forcedCategory || "events");
+      const n = list.length + 1;
+      const codePrefix = store.isBirthday ? "BD" : "EV";
+      openEventModal("", cat, source, {
+        code: `${codePrefix}-${String(n).padStart(2, "0")}`,
+        title: store.isBirthday ? `SURABAYA48 Birthday Concert #${n}` : `SURABAYA48 Special Concert #${n}`,
+        date: getEffectiveReferenceDateIso(),
+        venue: "Grand City Surabaya"
+      });
+      showToast(`Draft ${store.isBirthday ? "Birthday Concert" : "Event"} terisi otomatis (Tanggal ${getReferenceDateShortLabel()}).`, "info");
+    }
+
+    function openEventModal(eventId = "", forcedCategory = "", source = "events", prefill = null) {
       const store = getConcertStore(source);
       const list = store.getList();
       const ev = eventId ? list.find(e => e.id === eventId) : null;
+      const seed = ev || prefill || null;
       const cat = store.isBirthday
         ? "birthday"
         : (ev ? ev.category : (["events", "sousenkyo", "janken"].includes(forcedCategory) ? forcedCategory : "events"));
@@ -13030,22 +12964,22 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Kode</label>
-                <input name="code" value="${escapeHtml(ev?.code || '')}" placeholder="${store.isBirthday ? 'BD-02' : 'EV-02'}" class="field-input" />
+                <input name="code" value="${escapeHtml(seed?.code || '')}" placeholder="${store.isBirthday ? 'BD-02' : 'EV-02'}" class="field-input" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal</label>
-                <input name="date" type="date" value="${escapeHtml(ev?.date || toISODateLocal(new Date()))}" class="field-input tabular-nums" />
+                <input name="date" type="date" value="${escapeHtml(seed?.date || getEffectiveReferenceDateIso())}" class="field-input tabular-nums" />
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Nama Acara</label>
-                <input name="title" required value="${escapeHtml(ev?.title || '')}" placeholder="${store.isBirthday ? 'Contoh: SURABAYA48 6th Anniversary Concert' : 'Contoh: Surabaya48 Anniversary Concert'}" class="field-input" />
+                <input name="title" required value="${escapeHtml(seed?.title || '')}" placeholder="${store.isBirthday ? 'Contoh: SURABAYA48 6th Anniversary Concert' : 'Contoh: Surabaya48 Anniversary Concert'}" class="field-input" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Venue / Lokasi</label>
-                <input name="venue" value="${escapeHtml(ev?.venue || '')}" placeholder="Contoh: Grand City Surabaya" class="field-input" />
+                <input name="venue" value="${escapeHtml(seed?.venue || '')}" placeholder="Contoh: Grand City Surabaya" class="field-input" />
               </div>
             </div>
 
@@ -13351,7 +13285,7 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal</label>
-                <input type="date" name="date" required value="${escapeHtml(ev?.date || toISODateLocal(new Date()))}" class="field-input tabular-nums" />
+                <input type="date" name="date" required value="${escapeHtml(ev?.date || getEffectiveReferenceDateIso())}" class="field-input tabular-nums" />
               </div>
             </div>
             <div>
@@ -13767,28 +13701,11 @@
     }
 
     function loadSousenkyoData() {
-      try {
-        const raw = localStorage.getItem(SOUSENKYO_STORAGE_KEY);
-        if (!raw) {
-          const initial = createInitialSousenkyo();
-          localStorage.setItem(SOUSENKYO_STORAGE_KEY, JSON.stringify(initial));
-          return initial;
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error("Format tidak valid");
-        return parsed.map((e, i) => normalizeSousenkyoEdition(e, i));
-      } catch (e) {
-        return createInitialSousenkyo();
-      }
+      return createInitialSousenkyo();
     }
 
     function saveSousenkyoData() {
-      try {
-        localStorage.setItem(SOUSENKYO_STORAGE_KEY, JSON.stringify(sousenkyoList));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("sousenkyo");
-      } catch (e) {
-        showToast("Gagal menyimpan data Sousenkyo.", "error");
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("sousenkyo");
     }
 
     let sousenkyoList = loadSousenkyoData();
@@ -13981,12 +13898,11 @@
           </button>
           <button type="button" onclick="autoFillSousenkyo('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Isi Otomatis</button>
           <button type="button" onclick="sortSousenkyoByVotes('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Urutkan Suara</button>
-          <button type="button" onclick="openSskGenerateSingleModal('${ed.id}')" class="btn-soft !bg-[#EAF7F1] !text-[#0C6442] !border-[#B4DEC8] hover:!bg-[#DCF2E7] px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" onclick="openSskGenerateSingleModal('${ed.id}')" class="gen-icon-btn is-jade" title="Generate ke Single / Album" aria-label="Generate Sousenkyo ke Single">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9"/>
               <circle cx="12" cy="12" r="2.5"/>
             </svg>
-            <span>Generate ke Single</span>
           </button>
           <button type="button" onclick="copySousenkyoText('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Salin</button>
           <button type="button" onclick="openSousenkyoEditionModal()" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">+ Edisi Baru</button>
@@ -14114,7 +14030,7 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal Pengumuman</label>
-                <input name="date" type="date" value="${escapeHtml(ed?.date || toISODateLocal(new Date()))}" class="field-input tabular-nums" />
+                <input name="date" type="date" value="${escapeHtml(ed?.date || getEffectiveReferenceDateIso())}" class="field-input tabular-nums" />
               </div>
             </div>
             <div class="pt-1 space-y-2">
@@ -14366,7 +14282,7 @@
       const singleCount = releases.filter(r => r.type === "Single").length + 1;
       const defaultCode = `S${String(singleCount).padStart(2, "0")}`;
       const defaultTitle = ed.title.replace(/^sousenkyo\s*/i, "").trim() || `Single ke-${singleCount}`;
-      const defaultDate = ed.date || toISODateLocal(new Date());
+      const defaultDate = isUsingCustomReferenceDate() ? getEffectiveReferenceDateIso() : (ed.date || getEffectiveReferenceDateIso());
 
       openModal(
         "Generate ke Single / Album",
@@ -14807,31 +14723,11 @@
     }
 
     function loadJankenData() {
-      try {
-        const raw = localStorage.getItem(JANKEN_STORAGE_KEY);
-        if (!raw) {
-          const initial = createInitialJanken();
-          localStorage.setItem(JANKEN_STORAGE_KEY, JSON.stringify(initial));
-          return initial;
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error("Format janken tidak valid");
-        parsed.forEach(t => {
-          if (t.draw) propagateJankenDraw(t.draw);
-        });
-        return parsed;
-      } catch (e) {
-        return createInitialJanken();
-      }
+      return createInitialJanken();
     }
 
     function saveJankenData() {
-      try {
-        localStorage.setItem(JANKEN_STORAGE_KEY, JSON.stringify(jankenList));
-        if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("janken");
-      } catch (e) {
-        showToast("Gagal menyimpan data turnamen Janken.", "error");
-      }
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("janken");
     }
 
     let jankenList = loadJankenData();
@@ -14874,7 +14770,19 @@
 
       if (headerActions) {
         headerActions.innerHTML = `
-          ${t ? `<button type="button" onclick="pullRoundRobinToDraw('${t.id}')" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Tarik Lolos → Draw</button>` : ""}
+          ${t ? `
+            <button type="button" onclick="quickGenerateJankenAll('${t.id}')" class="gen-icon-btn is-navy" title="Auto Generate / Simulasi Penuh Janken" aria-label="Auto simulasi penuh Janken">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+              </svg>
+            </button>
+            <button type="button" onclick="openJankenGenerateSingleModal('${t.id}')" class="gen-icon-btn is-jade" title="Generate Hasil Janken ke Single / Album" aria-label="Generate hasil Janken ke Single">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>
+              </svg>
+            </button>
+            <button type="button" onclick="pullRoundRobinToDraw('${t.id}')" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Tarik Lolos → Draw</button>
+          ` : ""}
           <button type="button" onclick="openJankenSetupModal()" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">+ Turnamen Baru</button>
         `;
       }
@@ -15116,7 +15024,14 @@
                 ${champMem ? `Juara / Center: <strong>${escapeHtml(champMem.fullName)}</strong> (${escapeHtml(champMem.currentTeam)})` : 'Selesaikan Final di tab Skema Draw untuk menetapkan Juara / Center.'}
               </p>
             </div>
-            <button type="button" onclick="copyJankenResultsText('${t.id}')" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap">Salin Hasil Top ${t.targetTop}</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="openJankenGenerateSingleModal('${t.id}')" class="gen-icon-btn is-jade" title="Generate Hasil Top ${t.targetTop} ke Single / Album" aria-label="Generate hasil Janken ke Single">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>
+                </svg>
+              </button>
+              <button type="button" onclick="copyJankenResultsText('${t.id}')" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap">Salin Hasil Top ${t.targetTop}</button>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -15178,7 +15093,7 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal</label>
-                <input name="date" type="date" value="${escapeHtml(t?.date || toISODateLocal(new Date()))}" class="field-input tabular-nums" />
+                <input name="date" type="date" value="${escapeHtml(t?.date || getEffectiveReferenceDateIso())}" class="field-input tabular-nums" />
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -15404,6 +15319,157 @@
       showToast("Simulasi Skema Draw selesai hingga Juara!", "success");
     }
 
+    function quickGenerateJankenAll(tId) {
+      const t = jankenList.find(x => x.id === tId);
+      if (!t) return;
+      if (!Array.isArray(t.participantIds) || t.participantIds.length < 2) {
+        showToast("Tambahkan minimal 2 peserta turnamen Janken terlebih dahulu.", "warning");
+        return;
+      }
+      t.groups.forEach(g => {
+        g.matches.forEach(m => {
+          if (m.winner) return;
+          const winA = Math.random() < 0.5;
+          m.winner = winA ? m.a : m.b;
+          const hands = randomJankenHandPair(winA);
+          m.handA = hands.handA; m.handB = hands.handB;
+        });
+      });
+      const seeded = getSeededQualifiersFromRoundRobin(t);
+      t.draw = buildJankenDrawBracket(seeded, t.targetTop);
+      t.draw.rounds.forEach(round => {
+        round.matches.forEach(m => {
+          if (m.a && m.b && !m.winner) {
+            const winA = Math.random() < 0.5;
+            m.winner = winA ? m.a : m.b;
+            const hands = randomJankenHandPair(winA);
+            m.handA = hands.handA; m.handB = hands.handB;
+          }
+        });
+        propagateJankenDraw(t.draw);
+      });
+      uiState.jankenTab = "results";
+      saveJankenData();
+      renderJankenView();
+      showToast(`Simulasi penuh Janken selesai! Top ${t.targetTop} siap digenerate ke Single.`, "success");
+    }
+
+    function openJankenGenerateSingleModal(tId) {
+      const t = jankenList.find(x => x.id === tId);
+      if (!t) return;
+      const draw = t.draw;
+      const rounds = draw?.rounds || [];
+      const fMatch = rounds[rounds.length - 1]?.matches?.[0] || null;
+      const sfMatches = rounds[rounds.length - 2]?.matches || [];
+      const champId = fMatch?.winner || "";
+      const runnerId = fMatch?.winner ? (fMatch.winner === fMatch.a ? fMatch.b : fMatch.a) : "";
+      const semiLosers = sfMatches.map(m => m.winner ? (m.winner === m.a ? m.b : m.a) : "").filter(Boolean);
+      const topIds = [];
+      [champId, runnerId, ...semiLosers, ...(draw?.seeds || []), ...(t.participantIds || [])].forEach(id => {
+        if (id && !topIds.includes(id) && topIds.length < t.targetTop && members.some(m => m.id === id)) {
+          topIds.push(id);
+        }
+      });
+      if (!topIds.length) {
+        showToast("Belum ada peserta aktif untuk digenerate ke Single.", "warning");
+        return;
+      }
+      const centerMem = members.find(m => m.id === topIds[0]);
+      const singleCount = releases.filter(r => r.type === "Single").length + 1;
+      const defaultCode = `S${String(singleCount).padStart(2, "0")}`;
+      const defaultTitle = `Single Janken ${t.title}`.replace(/\s+/g, " ").trim();
+      const defaultDate = isUsingCustomReferenceDate() ? getEffectiveReferenceDateIso() : (t.date || getEffectiveReferenceDateIso());
+      openModal(
+        "Generate Hasil Janken ke Single",
+        "Masukkan Top Janken langsung ke Tracklist & matriks Senbatsu.",
+        `
+          <form onsubmit="handleJankenGenerateSingle(event, '${t.id}')" class="space-y-4">
+            <div class="p-3 rounded-xl bg-[#F4F9F6] border border-[#DDE8E2] text-[11.5px] text-[#33483E]">
+              <strong>Senbatsu (${topIds.length} member)</strong> · Center #1: <strong>${escapeHtml(centerMem ? (centerMem.nickName || centerMem.fullName) : "-")}</strong>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Kode</label>
+                <input name="code" value="${escapeHtml(defaultCode)}" placeholder="S05" class="field-input tabular-nums" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Judul Single &amp; Main Song</label>
+                <input name="title" required value="${escapeHtml(defaultTitle)}" class="field-input" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal Rilis</label>
+                <input name="releaseDate" type="date" value="${escapeHtml(defaultDate)}" class="field-input tabular-nums" />
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs text-[#3C4E45] cursor-pointer">
+              <input type="checkbox" name="openTracklist" checked class="accent-[#00A86B]" />
+              Langsung buka menu Tracklist setelah generate
+            </label>
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E1EAE5]">
+              <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
+              <button type="submit" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Generate Sekarang</button>
+            </div>
+          </form>
+        `,
+        "max-w-lg"
+      );
+    }
+
+    function handleJankenGenerateSingle(e, tId) {
+      e.preventDefault();
+      const t = jankenList.find(x => x.id === tId);
+      if (!t) return;
+      const fd = new FormData(e.target);
+      const draw = t.draw;
+      const rounds = draw?.rounds || [];
+      const fMatch = rounds[rounds.length - 1]?.matches?.[0] || null;
+      const sfMatches = rounds[rounds.length - 2]?.matches || [];
+      const champId = fMatch?.winner || "";
+      const runnerId = fMatch?.winner ? (fMatch.winner === fMatch.a ? fMatch.b : fMatch.a) : "";
+      const semiLosers = sfMatches.map(m => m.winner ? (m.winner === m.a ? m.b : m.a) : "").filter(Boolean);
+      const topIds = [];
+      [champId, runnerId, ...semiLosers, ...(draw?.seeds || []), ...(t.participantIds || [])].forEach(id => {
+        if (id && !topIds.includes(id) && topIds.length < t.targetTop && members.some(m => m.id === id)) {
+          topIds.push(id);
+        }
+      });
+      if (!topIds.length) {
+        showToast("Tidak ada member untuk digenerate.", "warning");
+        return;
+      }
+      const centerMem = members.find(m => m.id === topIds[0]);
+      const title = String(fd.get("title") || `Single ${t.title}`).trim();
+      const code = String(fd.get("code") || "").trim();
+      const rawDate = String(fd.get("releaseDate") || getEffectiveReferenceDateIso()).trim();
+      const relRec = normalizeReleaseRecord({
+        id: uid("rel"),
+        type: "Single",
+        code,
+        title,
+        releaseDate: rawDate ? (formatDateToDDMMYYYY(rawDate) || rawDate) : "",
+        mainSong: {
+          title,
+          centerMemberId: topIds[0],
+          centerName: centerMem ? (centerMem.nickName || centerMem.fullName) : "",
+          memberIds: [...topIds],
+          blockingEnabled: true,
+          blockingOrder: [...topIds],
+          participantsCount: topIds.length
+        },
+        couplingSongs: []
+      });
+      releases.push(relRec);
+      saveReleases();
+      syncCenterHistoryToMembers();
+      saveMembers();
+      closeModal();
+      renderTracklist();
+      renderMembers();
+      renderSenbatsu();
+      showToast(`Single "${title}" berhasil dibuat dari hasil ${t.title} (${topIds.length} member).`, "success");
+      if (fd.get("openTracklist")) switchMenu("tracklist");
+    }
+
     function resetJankenDraw(tId) {
       const t = jankenList.find(x => x.id === tId);
       if (!t || !t.draw) return;
@@ -15446,20 +15512,9 @@
       renderBirthday();
       updateFooterMenuNote();
       setupAutoSyncTimer();
-      const urlGas = readGasUrlFromPageQuery();
-      if (urlGas && urlGas !== sheetConfig.gasUrl) {
-        sheetConfig.gasUrl = urlGas;
-        sheetConfig.gasAutoSync = true;
-        sheetConfig.gasRevision = 0;
-        saveSheetConfig();
-      } else if (sheetConfig.gasUrl) {
-        syncGasUrlToBrowserAddressBar();
-      }
       renderSheetStatusBar();
-      setupGasPollingTimer();
-      if (sheetConfig.gasUrl) {
-        pullFromGasWebApp({ silent: false, onlyIfNewer: !urlGas && Number(sheetConfig.gasRevision) > 0 });
-      }
+      initRealtimeServerStream();
+      void hydrateFromServerDb({ refresh: false, silent: true });
       if (sheetConfig.url && sheetConfig.autoSync) {
         syncFromGoogleSheet(true);
       }
