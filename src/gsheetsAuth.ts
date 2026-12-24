@@ -126,5 +126,10 @@ const gauthBridge = {
   getState: getAuthState,
 };
 
+const optionalDirectGasUrl = String((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_GSHEETS_WEBAPP_URL || '').trim();
+if (optionalDirectGasUrl) {
+  (window as unknown as { SUB48_DIRECT_GAS_URL?: string }).SUB48_DIRECT_GAS_URL = optionalDirectGasUrl;
+}
+
 (window as unknown as { sub48GAuth: typeof gauthBridge }).sub48GAuth = gauthBridge;
 notifyAuthListeners();
