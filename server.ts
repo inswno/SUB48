@@ -467,10 +467,13 @@ async function pullFromSheetInternal(options: { onlyIfNewer?: boolean; reason?: 
       sheetRuntime.lastSyncError = '';
 
       if (hasRemoteData && incomingSnap) {
+        const remoteMemberCount = incomingSnap.members.length;
+        const localMemberCount = store.snapshot.members.length;
         const shouldApply = !sheetRuntime.pendingPush && (
           remoteRev > store.sheetRevision ||
           !options.onlyIfNewer ||
-          !snapshotHasAnyData(store.snapshot)
+          !snapshotHasAnyData(store.snapshot) ||
+          (remoteMemberCount > 0 && localMemberCount === 0)
         );
         if (shouldApply) {
           store = {
@@ -604,7 +607,7 @@ function scheduleDebouncedPush(reason: string): void {
   if (pushDebounceTimer) clearTimeout(pushDebounceTimer);
   pushDebounceTimer = setTimeout(() => {
     pushDebounceTimer = null;
-    void pushToSheetInternal({ force: true, summary: reason, retryCount: 0 });
+    void pushToSheetInternal({ force: sheetRuntime.hasHydratedFromSheet, summary: reason, retryCount: 0 });
   }, 500);
 }
 
@@ -706,6 +709,22 @@ async function bootstrapServer(): Promise<void> {
       ? body.reason.trim().slice(0, 64)
       : 'update';
     const nextSnapshot = normalizeSnapshot(body.snapshot);
+    const allowEmpty = Boolean(body.allowEmpty);
+    const gasConfigured = Boolean(getActiveGasUrl());
+    if (
+      gasConfigured &&
+      !allowEmpty &&
+      !snapshotHasAnyData(nextSnapshot) &&
+      (snapshotHasAnyData(store.snapshot) || !sheetRuntime.hasHydratedFromSheet)
+    ) {
+      res.status(409).json({
+        ok: false,
+        conflict: true,
+        error: 'Mencegah timpa data kosong ke Google Sheets. Muat ulang data terlebih dahulu.',
+        sheet: buildPublicSheetStatus(),
+      });
+      return;
+    }
     const nowIso = new Date().toISOString();
 
     store = {
@@ -905,6 +924,31 @@ async function bootstrapServer(): Promise<void> {
     startSheetPolling();
   }
 
+  // Explicit favicon routes so dev & prod always serve crisp icons with zero 404
+  const publicDir = path.resolve(__dirname, 'public');
+  const distDir = path.resolve(__dirname, 'dist');
+  const faviconFiles: Record<string, string> = {
+    '/favicon.ico': 'image/x-icon',
+    '/favicon-16x16.png': 'image/png',
+    '/favicon-32x32.png': 'image/png',
+    '/favicon-192x192.png': 'image/png',
+    '/apple-touch-icon.png': 'image/png',
+  };
+  for (const [routePath, mime] of Object.entries(faviconFiles)) {
+    app.get(routePath, (_req: Request, res: Response) => {
+      const fileName = routePath.slice(1);
+      const candidates = [path.join(publicDir, fileName), path.join(distDir, fileName)];
+      const found = candidates.find((p) => fs.existsSync(p));
+      if (!found) {
+        res.status(404).end();
+        return;
+      }
+      res.set('Content-Type', mime);
+      res.set('Cache-Control', 'public, max-age=86400');
+      res.sendFile(found);
+    });
+  }
+
   // Mount Vite middleware in dev, or static dist/ in prod
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
@@ -914,7 +958,6 @@ async function bootstrapServer(): Promise<void> {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
     app.use((_req: Request, res: Response) => {
       res.sendFile(path.join(distDir, 'index.html'));

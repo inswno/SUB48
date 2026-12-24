@@ -598,7 +598,11 @@ function hasAnySnapshotData(snapshot) {
 function reconcileDirectSheetEdits(ss, meta, snapshot) {
   var currentHash = computeSheetHash(ss);
   var rows = computeMembersSheetMatrix(ss);
-  if (rows.length >= 2 && meta.sheetHash && currentHash !== meta.sheetHash) {
+  var existingMembers = (snapshot && Array.isArray(snapshot.members)) ? snapshot.members : [];
+  var sheetMemberRowCount = Math.max(0, rows.length - 1);
+  var hashMismatch = Boolean(meta.sheetHash && currentHash !== meta.sheetHash);
+  var countMismatchWithoutHash = Boolean(!meta.sheetHash && rows.length >= 2 && sheetMemberRowCount !== existingMembers.length);
+  if (rows.length >= 2 && (hashMismatch || countMismatchWithoutHash)) {
     var mergedRes = mergeMembersFromSheetIntoSnapshot(ss, snapshot || {});
     if (mergedRes.changed) {
       var newRev = meta.revision + 1;
@@ -608,7 +612,7 @@ function reconcileDirectSheetEdits(ss, meta, snapshot) {
         revision: newRev,
         updatedAt: nowIso,
         clientId: "spreadsheet_edit",
-        lastSummary: "Deteksi edit tab Members (" + mergedRes.count + " data)",
+        lastSummary: "Deteksi edit tab Members (" + resCountLabel(mergedRes.count) + ")",
         sheetHash: currentHash
       };
       writeMeta(ss, meta);
@@ -625,7 +629,7 @@ function reconcileDirectSheetEdits(ss, meta, snapshot) {
         revision: fRev,
         updatedAt: fIso,
         clientId: "spreadsheet_import",
-        lastSummary: "Import awal tab Members (" + fallbackRes.count + " data)",
+        lastSummary: "Import awal tab Members (" + resCountLabel(fallbackRes.count) + ")",
         sheetHash: currentHash
       };
       writeMeta(ss, meta);
@@ -633,6 +637,10 @@ function reconcileDirectSheetEdits(ss, meta, snapshot) {
     }
   }
   return { meta: meta, snapshot: snapshot };
+}
+
+function resCountLabel(count) {
+  return String(Number(count) || 0) + " data";
 }
 
 function doGet(e) {
@@ -655,7 +663,11 @@ function doGet(e) {
 
     var currentHash = computeSheetHash(ss);
     if (action === "version") {
-      var sheetEdited = Boolean(meta.sheetHash && currentHash !== meta.sheetHash);
+      var rowsV = computeMembersSheetMatrix(ss);
+      var sheetEdited = Boolean(
+        (meta.sheetHash && currentHash !== meta.sheetHash) ||
+        (!meta.sheetHash && rowsV.length >= 2)
+      );
       return jsonResponse({
         ok: true,
         revision: sheetEdited ? meta.revision + 1 : meta.revision,
@@ -707,7 +719,11 @@ function doPost(e) {
 
     if (action === "version") {
       var currentHashV = computeSheetHash(ss);
-      var editedV = Boolean(meta.sheetHash && currentHashV !== meta.sheetHash);
+      var rowsPostV = computeMembersSheetMatrix(ss);
+      var editedV = Boolean(
+        (meta.sheetHash && currentHashV !== meta.sheetHash) ||
+        (!meta.sheetHash && rowsPostV.length >= 2)
+      );
       return jsonResponse({
         ok: true,
         revision: editedV ? meta.revision + 1 : meta.revision,
