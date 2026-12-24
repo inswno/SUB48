@@ -648,6 +648,17 @@
       box-shadow: 0 0 0 3.5px rgba(0, 168, 107, 0.16);
     }
 
+    /* Hide native up/down spinner arrows on participant count inputs */
+    input.no-spin::-webkit-outer-spin-button,
+    input.no-spin::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input.no-spin[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
     /* Reference Date ("Tanggal Acuan") Compact Glass Instrument Control */
     .ref-date-shell {
       display: inline-flex;
@@ -4001,7 +4012,7 @@
       } else if (menu === "birthday") {
         note = uiState.birthdaySubMenu === "mng"
           ? "Klik sel untuk pilih member/status. Sistem mencegah bentrok jadwal lintas Events & Birthday."
-          : "Klik angka partisipan untuk atur bloking, dan gunakan + ANC di editor untuk pengumuman panggung.";
+          : "Klik angka partisipan untuk atur bloking, dan gunakan + VTR/ANC di editor untuk VTR atau pengumuman panggung.";
       }
       el.textContent = note;
     }
@@ -4377,7 +4388,7 @@
               const isGrad = Boolean(m.gradDate) || m.currentTeam === "Graduated";
               const st = getTeamStyle(m.currentTeam);
               const center = getMemberCenterSummary(m);
-              const highlightCenter = center.hasAnyCenter && !isGrad && m.currentTeam !== "Trainee";
+              const highlightCenter = center.mainList.length > 0 && !isGrad && m.currentTeam !== "Trainee";
               const isCaptain = (m.isSub48Captain || m.isTeamCaptain) && !isGrad;
               const mainText = center.mainList.length
                 ? (center.mainList.length === 1 ? center.mainList[0].songTitle : `${center.mainList.length}× (${center.mainList[0].songTitle}, ...)`)
@@ -4434,9 +4445,9 @@
                       <p class="text-[8.5px] font-bold uppercase tracking-wide text-[#216E43] leading-none">Senbatsu</p>
                       <p class="font-display font-extrabold text-[13px] text-[#00A86B] leading-tight mt-0.5">${center.senbatsuCount}</p>
                     </div>
-                    <div class="border-x border-[#DCE8E1]" title="Total Center · Main: ${center.mainList.length} · Coupling: ${center.couplingList.length}${center.hasSetlist ? ' · Setlist: 1' : ''}">
+                    <div class="border-x border-[#DCE8E1]" title="Center Main Song: ${center.mainList.length}×">
                       <p class="text-[8.5px] font-bold uppercase tracking-wide text-[#8C6200] leading-none">Center</p>
-                      <p class="font-display font-extrabold text-[13px] text-[#8C6200] leading-tight mt-0.5">${center.totalCenterCount}</p>
+                      <p class="font-display font-extrabold text-[13px] text-[#8C6200] leading-tight mt-0.5">${center.mainList.length}</p>
                     </div>
                     <div title="Jumlah menjadi Center Coupling Song (${center.couplingParticipantCount}× total partisipan)">
                       <p class="text-[8.5px] font-bold uppercase tracking-wide text-[#C71F4C] leading-none">Coupling</p>
@@ -4526,7 +4537,7 @@
                       <td class="py-3 px-3 text-[11px] text-[#17231D] max-w-[235px]">
                         <div class="flex flex-wrap items-center gap-1 mb-1">
                           <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[#EAF8F0] text-[#216E43]">Senbatsu ${center.senbatsuCount}×</span>
-                          <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[#FFF6DA] text-[#8C6200]">Center ${center.totalCenterCount}×</span>
+                          <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[#FFF6DA] text-[#8C6200]" title="Center Main Song">Center ${center.mainList.length}×</span>
                           <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[#FDEEF3] text-[#C71F4C]" title="Jumlah Center Coupling (${center.couplingParticipantCount}× total partisipan)">Coupling ${center.couplingList.length}×</span>
                         </div>
                         <div class="space-y-0.5 text-[10.5px]">
@@ -6234,13 +6245,64 @@
       return `${nick} · ${member.currentTeam} · ${count} Center`;
     }
 
-    function buildCenterDatalistHtml(listId, mode = "main") {
-      const activeSorted = sortMembersByHierarchy(members.filter(isActiveMember));
+    function sortMembersAlphabetically(list) {
+      return [...(Array.isArray(list) ? list : [])].sort((a, b) => {
+        const na = String(a?.nickName || a?.fullName || "").trim();
+        const nb = String(b?.nickName || b?.fullName || "").trim();
+        const cmp = na.localeCompare(nb, "id", { sensitivity: "base" });
+        if (cmp !== 0) return cmp;
+        return String(a?.fullName || "").localeCompare(String(b?.fullName || ""), "id", { sensitivity: "base" });
+      });
+    }
+
+    function getCurrentModalMainSenbatsuIdSet() {
+      const set = new Set();
+      const mainPicker = document.querySelector(".participant-picker[data-picker-scope='main']");
+      if (mainPicker) {
+        mainPicker.querySelectorAll("input[type='checkbox'][data-member-id]:checked").forEach(cb => {
+          const mid = String(cb.getAttribute("data-member-id") || "").trim();
+          if (mid) set.add(mid);
+        });
+      }
+      const mainCenterInput = document.querySelector("input[name='mainCenterInput']");
+      if (mainCenterInput && mainCenterInput.value) {
+        const resolved = resolveCenterFromInputValue(mainCenterInput.value, "main");
+        if (resolved?.centerMemberId) set.add(resolved.centerMemberId);
+      }
+      return set;
+    }
+
+    function buildCenterDatalistHtml(listId, mode = "main", excludeIdSet = null) {
+      let activeList = members.filter(isActiveMember);
+      if (excludeIdSet && excludeIdSet.size > 0) {
+        activeList = activeList.filter(m => !excludeIdSet.has(m.id));
+      }
+      const activeSorted = sortMembersAlphabetically(activeList);
       return `
         <datalist id="${escapeHtml(listId)}">
           ${activeSorted.map(m => `<option value="${escapeHtml(formatCenterOptionLabel(m, mode))}" label="${escapeHtml(m.fullName)}"></option>`).join("")}
         </datalist>
       `;
+    }
+
+    function refreshCouplingSenbatsuIndicators() {
+      const senbatsuSet = getCurrentModalMainSenbatsuIdSet();
+      const dl = document.getElementById("dl-center-coupling");
+      if (dl) {
+        const nonSenbatsu = sortMembersAlphabetically(members.filter(m => isActiveMember(m) && !senbatsuSet.has(m.id)));
+        dl.innerHTML = nonSenbatsu
+          .map(m => `<option value="${escapeHtml(formatCenterOptionLabel(m, "coupling"))}" label="${escapeHtml(m.fullName)}"></option>`)
+          .join("");
+      }
+      document.querySelectorAll(".participant-picker[data-picker-scope='coupling']").forEach(picker => {
+        picker.querySelectorAll("[data-role='picker-grid'] label[data-member-id]").forEach(lbl => {
+          const mid = String(lbl.getAttribute("data-member-id") || "");
+          const isSb = senbatsuSet.has(mid);
+          lbl.setAttribute("data-in-senbatsu", isSb ? "1" : "0");
+          const flag = lbl.querySelector("[data-role='senbatsu-flag']");
+          if (flag) flag.classList.toggle("hidden", !isSb);
+        });
+      });
     }
 
     function getCenterDisplayValue(centerId = "", centerName = "", mode = "main") {
@@ -6290,11 +6352,15 @@
       return { member: null, centerMemberId: "", centerName: cleaned };
     }
 
-    function buildParticipantPickerHtml(selectedIds = [], roleLabel = "Partisipan", pickerScope = "coupling", isOpen = false) {
+    function buildParticipantPickerHtml(selectedIds = [], roleLabel = "Partisipan", pickerScope = "coupling", isOpen = false, senbatsuIdSet = null) {
       // STRICT RULE: Never include Graduate / Resign members in Senbatsu or Coupling selection
-      const activeSorted = sortMembersByHierarchy(members.filter(isActiveMember));
+      const activeSorted = sortMembersAlphabetically(members.filter(isActiveMember));
       const activeIdSet = new Set(activeSorted.map(m => m.id));
       const selectedSet = new Set(normalizeMemberIdList(selectedIds).filter(id => activeIdSet.has(id)));
+      const isCoupling = pickerScope === "coupling";
+      const sbSet = isCoupling
+        ? (senbatsuIdSet instanceof Set ? senbatsuIdSet : getCurrentModalMainSenbatsuIdSet())
+        : null;
       const count = selectedSet.size;
       const teamCounts = {
         all: activeSorted.length,
@@ -6311,7 +6377,7 @@
             <span class="inline-flex items-center gap-1.5">
               <span>Pilih ${escapeHtml(roleLabel)}</span>
               <span data-role="picker-count" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#00A86B]/15 text-[#0E5939] tabular-nums">${count} dipilih</span>
-              <span class="text-[9.5px] font-medium text-[#63746B] hidden sm:inline">· hanya member aktif</span>
+              <span class="text-[9.5px] font-medium text-[#63746B] hidden sm:inline">· urut A–Z · aktif saja</span>
             </span>
             <svg class="details-chevron w-3.5 h-3.5 text-[#51625A] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
           </summary>
@@ -6339,11 +6405,13 @@
               ${activeSorted.length ? activeSorted.map(m => {
                 const st = getTeamStyle(m.currentTeam);
                 const checked = selectedSet.has(m.id);
+                const isInSenbatsu = Boolean(sbSet && sbSet.has(m.id));
                 return `
-                  <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10.5px] cursor-pointer select-none transition-colors ${checked ? 'border-[#00A86B]/55 bg-[#F0FAF4]' : 'border-[#E2EAE6] bg-white hover:bg-[#F7FBF9]'}" data-team="${escapeHtml(m.currentTeam)}">
+                  <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10.5px] cursor-pointer select-none transition-colors ${checked ? 'border-[#00A86B]/55 bg-[#F0FAF4]' : 'border-[#E2EAE6] bg-white hover:bg-[#F7FBF9]'}" data-team="${escapeHtml(m.currentTeam)}" data-member-id="${escapeHtml(m.id)}" data-in-senbatsu="${isInSenbatsu ? '1' : '0'}">
                     <input type="checkbox" class="accent-[#00A86B] shrink-0" data-member-id="${escapeHtml(m.id)}" ${checked ? "checked" : ""} onchange="handleParticipantCheckboxChange(this)" />
                     <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${st.hex}"></span>
-                    <span class="truncate font-medium text-[#17231D]" title="${escapeHtml(m.fullName)} (${escapeHtml(m.currentTeam)})">${escapeHtml(m.nickName || m.fullName)}</span>
+                    <span class="truncate font-medium text-[#17231D] flex-1" title="${escapeHtml(m.fullName)} (${escapeHtml(m.currentTeam)})${isInSenbatsu ? ' · Sudah masuk Senbatsu' : ''}">${escapeHtml(m.nickName || m.fullName)}</span>
+                    ${isCoupling ? `<span data-role="senbatsu-flag" class="${isInSenbatsu ? '' : 'hidden'} px-1 py-0.5 rounded text-[8.5px] font-bold uppercase leading-none bg-[#FFF6DA] text-[#8C6200] border border-[#EED6A4] shrink-0" title="Sudah masuk Senbatsu Main Song">SB</span>` : ""}
                   </label>
                 `;
               }).join("") : `<p class="col-span-full text-[11px] text-[#7A8A82] italic py-2">Tidak ada member aktif yang tersedia.</p>`}
@@ -6403,6 +6471,7 @@
         const countInput = document.querySelector("input[name='mainParticipantsCount']");
         if (countInput && checkedCount > 0) countInput.value = String(checkedCount);
         syncModalBlockingWithSenbatsu();
+        refreshCouplingSenbatsuIndicators();
       } else {
         const row = pickerEl.closest(".coupling-editor-row");
         const countInput = row ? row.querySelector("[data-field='participantsCount']") : null;
@@ -6453,6 +6522,7 @@
         updatePickerCountAndInput(pickerEl);
       } else if (scope === "main") {
         renderMainBlockingEditor();
+        refreshCouplingSenbatsuIndicators();
       }
     }
 
@@ -6605,7 +6675,7 @@
       }).join("");
     }
 
-    function createCouplingRowHtml(cs = {}) {
+    function createCouplingRowHtml(cs = {}, senbatsuIdSet = null) {
       const activeIdSet = new Set(members.filter(isActiveMember).map(m => m.id));
       const initialIds = normalizeMemberIdList(cs.memberIds).filter(id => activeIdSet.has(id));
       const countVal = initialIds.length > 0 ? initialIds.length : (cs.participantsCount || 12);
@@ -6617,10 +6687,10 @@
               <input type="text" data-field="title" value="${escapeHtml(cs.title || "")}" placeholder="Judul Coupling Song *" required class="field-input !py-1.5 !text-xs" />
             </div>
             <div class="sm:col-span-4">
-              <input type="text" data-field="centerInput" list="dl-center-coupling" value="${escapeHtml(centerDisplay)}" placeholder="Ketik / pilih Center..." onchange="handleCenterInputChange(this, 'coupling')" oninput="handleCenterInputChange(this, 'coupling')" class="field-input !py-1.5 !text-xs" title="Format: Nama Panggilan · Team · Jumlah Center Coupling" />
+              <input type="text" data-field="centerInput" list="dl-center-coupling" value="${escapeHtml(centerDisplay)}" placeholder="Pilih non-SB / ketik manual..." onchange="handleCenterInputChange(this, 'coupling')" oninput="handleCenterInputChange(this, 'coupling')" class="field-input !py-1.5 !text-xs" title="Daftar menampilkan non-Senbatsu. Tetap bisa ketik manual nama member Senbatsu." />
             </div>
             <div class="sm:col-span-2">
-              <input type="number" data-field="participantsCount" min="1" value="${escapeHtml(countVal)}" placeholder="Jml" title="Jumlah Partisipan" class="field-input !py-1.5 !text-xs tabular-nums" />
+              <input type="number" data-field="participantsCount" min="1" value="${escapeHtml(countVal)}" placeholder="Jml" title="Jumlah Partisipan" class="field-input no-spin !py-1.5 !text-xs text-center tabular-nums" />
             </div>
             <div class="sm:col-span-1 flex justify-end">
               <button type="button" onclick="this.closest('.coupling-editor-row').remove()" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#C71F4C] hover:bg-[#FFF0F4] cursor-pointer" title="Hapus Coupling Song" aria-label="Hapus Coupling Song">
@@ -6628,7 +6698,7 @@
               </button>
             </div>
           </div>
-          ${buildParticipantPickerHtml(initialIds, "Partisipan Coupling Song", "coupling", false)}
+          ${buildParticipantPickerHtml(initialIds, "Partisipan Coupling Song", "coupling", false, senbatsuIdSet)}
         </div>
       `;
     }
@@ -6637,8 +6707,9 @@
       const list = document.getElementById("coupling-editor-list");
       if (!list) return;
       const wrapper = document.createElement("div");
-      wrapper.innerHTML = createCouplingRowHtml({ participantsCount: 12, memberIds: [] });
+      wrapper.innerHTML = createCouplingRowHtml({ participantsCount: 12, memberIds: [] }, getCurrentModalMainSenbatsuIdSet());
       list.appendChild(wrapper.firstElementChild);
+      refreshCouplingSenbatsuIndicators();
     }
 
     function quickGenerateReleaseModal() {
@@ -6688,13 +6759,16 @@
         ? formatDateToInputISO(rel?.releaseDate)
         : (formatDateToInputISO(rel?.releaseDate) || getEffectiveReferenceDateIso());
 
+      const mainSenbatsuSet = new Set(mainIds);
+      if (rel?.mainSong?.centerMemberId) mainSenbatsuSet.add(rel.mainSong.centerMemberId);
+
       openModal(
         isEdit ? "Edit Single / Album" : "Tambah Single / Album Baru",
         "Main Song, Bloking, Coupling Song, Center, Senbatsu, & Partisipan otomatis tersinkronisasi ke INFORMASI.",
         `
           <form onsubmit="handleSaveRelease(event, '${isEdit ? escapeHtml(rel.id) : ""}')" class="space-y-4">
             ${buildCenterDatalistHtml("dl-center-main", "main")}
-            ${buildCenterDatalistHtml("dl-center-coupling", "coupling")}
+            ${buildCenterDatalistHtml("dl-center-coupling", "coupling", mainSenbatsuSet)}
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
@@ -6736,7 +6810,7 @@
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-[#6E4D00] mb-1">Senbatsu *</label>
-                  <input name="mainParticipantsCount" type="number" min="1" required value="${escapeHtml(mainCountVal)}" class="field-input !py-2 !text-xs tabular-nums" />
+                  <input name="mainParticipantsCount" type="number" min="1" required value="${escapeHtml(mainCountVal)}" class="field-input no-spin !py-2 !text-xs text-center tabular-nums" />
                 </div>
               </div>
               ${buildParticipantPickerHtml(mainIds, "Senbatsu Main Song", "main", true)}
@@ -6767,12 +6841,12 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 class="font-display font-bold text-xs sm:text-sm text-[#17231D]">Coupling Song</h3>
-                  <p class="text-[11px] text-[#51625A]">Pilih judul, Center (ketik/pilih), &amp; partisipan aktif di masing-masing lagu.</p>
+                  <p class="text-[11px] text-[#51625A]">Daftar Center menampilkan non-Senbatsu (ketik manual untuk member Senbatsu). Partisipan yang sudah masuk Senbatsu bertanda <strong class="text-[#8C6200]">SB</strong>.</p>
                 </div>
                 <button type="button" onclick="addCouplingSongRow()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">+ Tambah Coupling Song</button>
               </div>
               <div id="coupling-editor-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-                ${couplingSeed.map(cs => createCouplingRowHtml(cs)).join("")}
+                ${couplingSeed.map(cs => createCouplingRowHtml(cs, mainSenbatsuSet)).join("")}
               </div>
             </div>
 
@@ -9785,7 +9859,7 @@
     }
 
     function buildTheaterCenterDatalistHtml(listId = "dl-theater-center") {
-      const activeSorted = sortMembersByHierarchy(members.filter(isActiveMember));
+      const activeSorted = sortMembersAlphabetically(members.filter(isActiveMember));
       return `<datalist id="${listId}">${activeSorted.map(m => {
         const val = `${m.nickName} · ${m.currentTeam}`;
         return `<option value="${escapeHtml(val)}">${escapeHtml(m.fullName)}</option>`;
@@ -10529,11 +10603,28 @@
     // =========================================================================
     // MODAL: TAMBAH / EDIT SETLIST TEATER (M00 Overture – M16 + MC / ENC)
     // =========================================================================
+    function moveTheaterEditorRow(btn, dir) {
+      const row = btn.closest(".theater-editor-row");
+      if (!row || !row.parentElement) return;
+      if (dir < 0 && row.previousElementSibling) {
+        row.parentElement.insertBefore(row, row.previousElementSibling);
+      } else if (dir > 0 && row.nextElementSibling) {
+        row.parentElement.insertBefore(row.nextElementSibling, row);
+      }
+    }
+
     function createTheaterEditorRowHtml(tr) {
+      const moveBtns = `
+        <div class="flex flex-col items-center justify-center shrink-0 leading-none">
+          <button type="button" onclick="moveTheaterEditorRow(this, -1)" class="w-5 h-3.5 rounded text-[9px] text-[#4B6156] hover:bg-[#E3EFE8] cursor-pointer flex items-center justify-center" title="Geser ke atas" aria-label="Geser ke atas">▲</button>
+          <button type="button" onclick="moveTheaterEditorRow(this, 1)" class="w-5 h-3.5 rounded text-[9px] text-[#4B6156] hover:bg-[#E3EFE8] cursor-pointer flex items-center justify-center" title="Geser ke bawah" aria-label="Geser ke bawah">▼</button>
+        </div>
+      `;
       if (tr.kind === "divider") {
         const isEnc = tr.code === "ENC";
         return `
-          <div class="theater-editor-row flex items-center gap-2 px-2.5 py-1.5 rounded-xl border ${isEnc ? 'bg-[#FDF1F5] border-[#F4CEDC]' : 'bg-[#EDF5FC] border-[#CFE1F1]'}" data-row-kind="divider" data-row-id="${escapeHtml(tr.id)}">
+          <div class="theater-editor-row flex items-center gap-2 px-2 py-1.5 rounded-xl border ${isEnc ? 'bg-[#FDF1F5] border-[#F4CEDC]' : 'bg-[#EDF5FC] border-[#CFE1F1]'}" data-row-kind="divider" data-row-id="${escapeHtml(tr.id)}">
+            ${moveBtns}
             <select data-field="code" class="text-[10.5px] font-extrabold uppercase bg-white border border-[#D4E2DA] rounded-lg px-2 py-1 cursor-pointer">
               <option value="MC" ${!isEnc ? "selected" : ""}>MC</option>
               <option value="ENC" ${isEnc ? "selected" : ""}>ENC</option>
@@ -10546,7 +10637,8 @@
       const cVal = getCenterDisplayValue(tr.centerMemberId, tr.centerName);
       const countVal = tr.participantsCount !== undefined ? tr.participantsCount : (tr.code === "M00" ? 0 : 16);
       return `
-        <div class="theater-editor-row grid grid-cols-[58px_minmax(0,1.4fr)_auto_minmax(0,1fr)_64px_26px] items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#DCE8E1]" data-row-kind="song" data-row-id="${escapeHtml(tr.id)}" data-blocking-json="${escapeHtml(JSON.stringify(tr.blockingOrder || []))}">
+        <div class="theater-editor-row grid grid-cols-[22px_56px_minmax(0,1.4fr)_auto_minmax(0,1fr)_58px_24px] items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#DCE8E1]" data-row-kind="song" data-row-id="${escapeHtml(tr.id)}" data-blocking-json="${escapeHtml(JSON.stringify(tr.blockingOrder || []))}">
+          ${moveBtns}
           <input data-field="code" type="text" value="${escapeHtml(tr.code)}" placeholder="M01" class="field-input !py-1 !px-1.5 !text-[11px] font-bold text-center uppercase tabular-nums" />
           <input data-field="title" type="text" value="${escapeHtml(tr.title)}" placeholder="Judul lagu..." class="field-input !py-1 !px-2 !text-[11px]" />
           <label class="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg bg-[#EEF4F9] text-[#215287] text-[10px] font-bold cursor-pointer select-none whitespace-nowrap" title="Tandai sebagai Lagu Unit">
@@ -10554,7 +10646,7 @@
             <span>Unit</span>
           </label>
           <input data-field="centerInput" type="text" list="dl-theater-center" value="${escapeHtml(cVal)}" placeholder="Center..." class="field-input !py-1 !px-2 !text-[11px]" />
-          <input data-field="participantsCount" type="number" min="0" value="${escapeHtml(countVal)}" class="field-input !py-1 !px-1.5 !text-[11px] text-center tabular-nums" title="Jumlah Partisipan" />
+          <input data-field="participantsCount" type="number" min="0" value="${escapeHtml(countVal)}" class="field-input no-spin !py-1 !px-1.5 !text-[11px] text-center tabular-nums" title="Jumlah Partisipan" />
           <button type="button" onclick="this.closest('.theater-editor-row').remove()" class="w-6 h-6 rounded-lg text-[#C71F4C] hover:bg-[#FFF0F4] font-bold cursor-pointer flex items-center justify-center" title="Hapus baris">×</button>
         </div>
       `;
@@ -10663,12 +10755,13 @@
                 </div>
               </div>
 
-              <div class="hidden sm:grid grid-cols-[58px_minmax(0,1.4fr)_auto_minmax(0,1fr)_64px_26px] gap-1.5 px-2 text-[9.5px] font-bold uppercase tracking-wider text-[#51625A]">
+              <div class="hidden sm:grid grid-cols-[22px_56px_minmax(0,1.4fr)_auto_minmax(0,1fr)_58px_24px] gap-1.5 px-2 text-[9.5px] font-bold uppercase tracking-wider text-[#51625A]">
+                <span class="text-center" title="Geser urutan">↕</span>
                 <span class="text-center">Track</span>
                 <span>Judul Lagu</span>
                 <span class="px-2">Tipe</span>
                 <span>Center</span>
-                <span class="text-center">Partisipan</span>
+                <span class="text-center">Jml</span>
                 <span></span>
               </div>
 
@@ -10835,7 +10928,7 @@
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-[#45564E] mb-1">Target Partisipan</label>
-                <input id="tb-target-count" type="number" min="0" value="${escapeHtml(tr.participantsCount || initialOrder.length || 0)}" class="field-input !py-2 !text-xs text-center tabular-nums" />
+                <input id="tb-target-count" type="number" min="0" value="${escapeHtml(tr.participantsCount || initialOrder.length || 0)}" class="field-input no-spin !py-2 !text-xs text-center tabular-nums" />
               </div>
             </div>
 
@@ -11700,7 +11793,7 @@
       const setlistVal = item ? item.setlistId : (defaultSetlist ? defaultSetlist.id : "");
       const smVal = item ? item.seitansaiMemberId : "";
       const notesVal = item ? item.notes : "";
-      const activeMembers = members.filter(m => isActiveMember(m)).sort((a, b) => a.fullName.localeCompare(b.fullName, "id"));
+      const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
       const lineupIds = new Set(item ? (item.lineupMemberIds || []) : []);
 
       schModalSelectedTeams = item
@@ -12184,7 +12277,7 @@
         : null;
       const editTeams = new Set(editing ? editing.teams : ["Team S", "Team U"]);
       const editPinned = new Set(editing ? (editing.pinnedMemberIds || []) : []);
-      const activeMembers = members.filter(m => isActiveMember(m)).sort((a, b) => a.fullName.localeCompare(b.fullName, "id"));
+      const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
 
       container.innerHTML = tabsHtml + `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-0.5">
@@ -12726,7 +12819,7 @@
           mkDiv("MC"),
           mkSong("M06", "", 16), mkSong("M07", "", 16),
           mkDiv("ENC"),
-          { id: `eanc_${Math.random().toString(36).slice(2, 6)}`, kind: "anc", code: "ANC", title: "Pengumuman Spesial Anniversary" },
+          { id: `eanc_${Math.random().toString(36).slice(2, 6)}`, kind: "anc", code: "VTR/ANC", title: "Pengumuman Spesial Anniversary" },
           mkSong("M08", "", 16), mkSong("M09", "", 16)
         ];
       }
@@ -12756,11 +12849,12 @@
     }
 
     function normalizeEventTrack(tr, idx = 0) {
-      if (tr?.kind === "anc" || (tr?.kind === "divider" && String(tr.code || "").trim().toUpperCase() === "ANC")) {
+      const upperCode = String(tr?.code || "").trim().toUpperCase();
+      if (tr?.kind === "anc" || tr?.kind === "vtr" || (tr?.kind === "divider" && (upperCode === "ANC" || upperCode === "VTR" || upperCode === "VTR/ANC"))) {
         return {
           id: tr.id || uid("eanc"),
           kind: "anc",
-          code: "ANC",
+          code: "VTR/ANC",
           title: String(tr?.title || "").trim()
         };
       }
@@ -13145,6 +13239,8 @@
       const q = String(searchText || "").trim().toLowerCase();
       const tf = teamFilter || "all";
       const srcArg = source === "birthday" ? "birthday" : "events";
+      const filledSlots = Object.values(selected.slots || {}).filter(s => s && s.memberId);
+      const allFilledSoldOut = filledSlots.length > 0 && filledSlots.every(s => s.status === "Sold Out");
       return `
         <div class="glass-shell rounded-[22px] p-4 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E7EFEA]">
@@ -13160,6 +13256,7 @@
             <div class="flex flex-wrap items-center gap-2 shrink-0 text-xs">
               <button type="button" onclick="addMngSession('${selected.id}', '${srcArg}')" class="btn-soft px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap">+ Sesi</button>
               <button type="button" onclick="addMngLane('${selected.id}', '${srcArg}')" class="btn-soft px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap">+ Jalur</button>
+              <button type="button" onclick="setAllMngSlotsSoldOut('${selected.id}', '${srcArg}')" ${filledSlots.length ? "" : "disabled"} class="px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap transition-colors ${filledSlots.length ? (allFilledSoldOut ? 'bg-[#EAF6EF] text-[#1D6A40] border border-[#CFE4D8] hover:bg-[#D7EFE1]' : 'bg-[#FFF0F4] text-[#B91B46] border border-[#F5CEDB] hover:bg-[#FDE0E9]') : 'bg-[#F2F5F3] text-[#9BA9A2] cursor-not-allowed'}" title="${allFilledSoldOut ? 'Ubah semua slot terisi kembali ke Tersedia' : 'Ubah semua slot terisi menjadi Sold Out'}">${allFilledSoldOut ? 'Reset Tersedia' : 'Semua Sold Out'}</button>
               <button type="button" onclick="openMngEventModal('${selected.id}', '${srcArg}')" class="px-2.5 py-1.5 rounded-lg font-semibold text-[#216E43] hover:bg-[#EAF6EF] cursor-pointer">Edit</button>
               <button type="button" onclick="deleteMngEvent('${selected.id}', '${srcArg}')" class="px-2.5 py-1.5 rounded-lg font-semibold text-[#B91B46] hover:bg-[#FDEEF3] cursor-pointer">Hapus</button>
             </div>
@@ -13168,7 +13265,7 @@
           <div class="mng-table-wrap">
             <table class="mng-table text-xs tabular-nums">
               <colgroup>
-                <col style="width:82px" />
+                <col style="width:96px" />
                 ${selected.sessions.map(() => `<col style="width:138px" />`).join("")}
               </colgroup>
               <thead>
@@ -13187,7 +13284,14 @@
               <tbody>
                 ${selected.lanes.map((lane, li) => `
                   <tr>
-                    <td class="mng-sticky-lane py-2 px-2 text-[11px]">${escapeHtml(lane)}</td>
+                    <td class="mng-sticky-lane py-2 px-2 text-[11px]">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="truncate font-semibold">${escapeHtml(lane)}</span>
+                        ${selected.lanes.length > 1
+                          ? `<button type="button" onclick="removeMngLane('${selected.id}', ${li}, '${srcArg}')" class="w-4 h-4 rounded flex items-center justify-center text-[#B91B46] hover:bg-[#FDEEF3] text-[12px] font-bold leading-none shrink-0 cursor-pointer" title="Hapus ${escapeHtml(lane)}" aria-label="Hapus ${escapeHtml(lane)}">×</button>`
+                          : ""}
+                      </div>
+                    </td>
                     ${selected.sessions.map(ses => {
                       const key = `${li}|${ses.id}`;
                       const slot = (selected.slots || {})[key];
@@ -13245,7 +13349,7 @@
                   </div>
                 ` : ""}
 
-                <div class="grid grid-cols-[44px_minmax(0,1fr)_82px_48px] items-center px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide border-b border-[#E4ECE7] tabular-nums" style="background:${stCat.soft}; color:${stCat.dark};">
+                <div class="grid grid-cols-[58px_minmax(0,1fr)_82px_48px] items-center px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide border-b border-[#E4ECE7] tabular-nums" style="background:${stCat.soft}; color:${stCat.dark};">
                   <span class="text-center">Track</span>
                   <span class="px-1.5">Song</span>
                   <span class="px-1 truncate">Center</span>
@@ -13256,15 +13360,15 @@
                   ${(ev.tracks || []).map(tr => {
                     if (tr.kind === "anc") {
                       return `
-                        <div class="ev-anc-row px-3 py-2 grid grid-cols-[44px_minmax(0,1fr)] items-center">
-                          <span class="ev-anc-code text-center text-[9.5px] font-extrabold uppercase">ANC</span>
-                          <span class="ev-anc-text px-1.5 text-[11px] font-semibold truncate" title="${escapeHtml(tr.title || 'Announcement')}">${escapeHtml(tr.title || "Announcement")}</span>
+                        <div class="ev-anc-row px-3 py-2 grid grid-cols-[58px_minmax(0,1fr)] items-center">
+                          <span class="ev-anc-code text-center text-[9px] font-extrabold uppercase whitespace-nowrap">VTR/ANC</span>
+                          <span class="ev-anc-text px-1.5 text-[11px] font-semibold truncate" title="${escapeHtml(tr.title || 'VTR / Announcement')}">${escapeHtml(tr.title || "VTR / Announcement")}</span>
                         </div>
                       `;
                     }
                     if (tr.kind === "divider") {
                       return `
-                        <div class="px-3 py-1 bg-[#F5F9F7] grid grid-cols-[44px_1fr] items-center text-[9.5px] font-extrabold tracking-widest uppercase text-[#667D71]">
+                        <div class="px-3 py-1 bg-[#F5F9F7] grid grid-cols-[58px_1fr] items-center text-[9.5px] font-extrabold tracking-widest uppercase text-[#667D71]">
                           <span class="text-center">${escapeHtml(tr.code)}</span>
                           <span class="px-1.5 opacity-75 font-semibold">${tr.code === "ENC" ? "Encore Stage" : "Talk Session"}</span>
                         </div>
@@ -13279,7 +13383,7 @@
                     const cStyle = cObj ? getTeamStyle(cObj.currentTeam) : null;
                     const isOverture = tr.code === "M00";
                     return `
-                      <div class="grid grid-cols-[44px_minmax(0,1fr)_82px_48px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors">
+                      <div class="grid grid-cols-[58px_minmax(0,1fr)_82px_48px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors">
                         <span class="text-center text-[10.5px] font-bold text-[#5A6F64]">${escapeHtml(tr.code)}</span>
                         <span class="px-1.5 font-medium text-[#17231D] truncate">${escapeHtml(tr.title || (isOverture ? "Overture" : "—"))}</span>
                         <span class="px-1 text-[10.5px] font-semibold truncate" style="${cStyle ? 'color:' + cStyle.hex : 'color:#7A8C83'}">${escapeHtml(isOverture ? "" : (cLabel || "—"))}</span>
@@ -13294,7 +13398,7 @@
                 </div>
 
                 <div class="px-4 py-2.5 ${srcArg === 'birthday' ? 'bg-[#FDF8FA]' : 'bg-[#F8FBF9]'} border-t border-[#E6EEEA] flex items-center justify-between text-[11px]">
-                  <span class="text-[#62786D] tabular-nums">${songsOnly.length} lagu${ancCount ? ` · ${ancCount} ANC` : ''}</span>
+                  <span class="text-[#62786D] tabular-nums">${songsOnly.length} lagu${ancCount ? ` · ${ancCount} VTR/ANC` : ''}</span>
                   <div class="flex items-center gap-3 font-semibold">
                     <button type="button" onclick="openEventModal('${ev.id}', '${ev.category}', '${srcArg}')" class="${srcArg === 'birthday' ? 'text-[#8C1642]' : 'text-[#216E43]'} hover:underline cursor-pointer">Edit</button>
                     <button type="button" onclick="deleteEventItem('${ev.id}', '${srcArg}')" class="text-[#B91B46] hover:underline cursor-pointer">Hapus</button>
@@ -13399,7 +13503,7 @@
       // Birthday Concert (Setlist Tracklist Style)
       const stCat = getEventCategoryStyle("birthday");
       if (uiState.activeMenu === "birthday") updateFooterMenuNote();
-      if (kicker) kicker.textContent = "Konser ulang tahun & pengumuman ANC";
+      if (kicker) kicker.textContent = "Konser ulang tahun & pengumuman VTR/ANC";
       if (headerActions) {
         headerActions.innerHTML = `
           <button type="button" onclick="quickGenerateEventModal('birthday', 'birthday')" class="gen-icon-btn is-rose" title="Generate Birthday Concert Baru (Tanggal Acuan)" aria-label="Generate birthday concert baru">
@@ -13425,14 +13529,14 @@
           <span aria-hidden="true">·</span>
           <span><strong class="text-[#17231D]">${totalSongs}</strong> lagu</span>
           <span aria-hidden="true">·</span>
-          <span><strong class="text-[#9A5F00]">${totalAnc}</strong> ANC</span>
+          <span><strong class="text-[#9A5F00]">${totalAnc}</strong> VTR/ANC</span>
         `;
       }
 
       if (subbar) {
         subbar.innerHTML = `
           <div class="relative flex-1 min-w-0">
-            <input type="search" value="${escapeHtml(uiState.birthdaySearch)}" oninput="handleBirthdaySearch(this.value)" placeholder="Cari concert, lagu, ANC, atau venue..." class="field-input !py-1.5 !text-xs w-full lg:w-72" aria-label="Cari birthday concert" />
+            <input type="search" value="${escapeHtml(uiState.birthdaySearch)}" oninput="handleBirthdaySearch(this.value)" placeholder="Cari concert, lagu, VTR/ANC, atau venue..." class="field-input !py-1.5 !text-xs w-full lg:w-72" aria-label="Cari birthday concert" />
           </div>
         `;
       }
@@ -13441,7 +13545,7 @@
         viewport.innerHTML = `
           <div class="glass-shell rounded-[22px] p-10 text-center space-y-3">
             <p class="font-display font-bold text-base text-[#17231D]">Belum ada Birthday Concert</p>
-            <p class="text-xs text-[#6B505B]">Tambahkan konser ulang tahun baru lengkap dengan susunan lagu, MC/ENC, pengumuman (ANC), center, dan partisipan.</p>
+            <p class="text-xs text-[#6B505B]">Tambahkan konser ulang tahun baru lengkap dengan susunan lagu, MC/ENC, VTR/ANC, center, dan partisipan.</p>
             <button type="button" onclick="openEventModal('', 'birthday', 'birthday')" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">+ Concert Baru</button>
           </div>
         `;
@@ -13452,34 +13556,60 @@
     }
 
     // --- Event CRUD & Track Editor Modal ---
+    function moveEventEditorRow(btn, dir) {
+      const row = btn.closest(".ev-ed-row");
+      if (!row || !row.parentElement) return;
+      if (dir < 0 && row.previousElementSibling) {
+        row.parentElement.insertBefore(row, row.previousElementSibling);
+      } else if (dir > 0 && row.nextElementSibling) {
+        row.parentElement.insertBefore(row.nextElementSibling, row);
+      }
+    }
+
     function createEventEditorRowHtml(tr) {
+      const moveBtns = `
+        <div class="flex flex-col items-center justify-center shrink-0 leading-none">
+          <button type="button" onclick="moveEventEditorRow(this, -1)" class="w-5 h-3.5 rounded text-[9px] text-[#4B6156] hover:bg-[#E3EFE8] cursor-pointer flex items-center justify-center" title="Geser ke atas" aria-label="Geser ke atas">▲</button>
+          <button type="button" onclick="moveEventEditorRow(this, 1)" class="w-5 h-3.5 rounded text-[9px] text-[#4B6156] hover:bg-[#E3EFE8] cursor-pointer flex items-center justify-center" title="Geser ke bawah" aria-label="Geser ke bawah">▼</button>
+        </div>
+      `;
       if (tr.kind === "anc") {
         return `
-          <div class="ev-ed-row flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#FFF8E8] border border-[#EED6A4]" data-kind="anc" data-id="${escapeHtml(tr.id)}">
-            <span class="w-14 text-center text-[10.5px] font-extrabold uppercase tracking-wider text-[#9A5F00] bg-white border border-[#EED6A4] rounded-lg px-1.5 py-1 shrink-0">ANC</span>
-            <input data-field="title" value="${escapeHtml(tr.title || '')}" class="flex-1 text-[11.5px] font-medium text-[#5A3900] bg-white border border-[#EED6A4] rounded-lg px-2 py-1 min-w-0" placeholder="Isi pengumuman (mis. Single Baru / Promosi Member)..." />
-            <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer" title="Hapus">×</button>
+          <div class="ev-ed-row flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-[#FFF8E8] border border-[#EED6A4]" data-kind="anc" data-id="${escapeHtml(tr.id)}">
+            ${moveBtns}
+            <span class="w-16 text-center text-[9.5px] font-extrabold uppercase tracking-wider text-[#9A5F00] bg-white border border-[#EED6A4] rounded-lg px-1.5 py-1 shrink-0 whitespace-nowrap">VTR/ANC</span>
+            <input data-field="title" value="${escapeHtml(tr.title || '')}" class="flex-1 text-[11.5px] font-medium text-[#5A3900] bg-white border border-[#EED6A4] rounded-lg px-2 py-1 min-w-0" placeholder="Isi VTR / pengumuman (mis. Single Baru / Promosi Member)..." />
+            <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
           </div>
         `;
       }
       if (tr.kind === "divider") {
         return `
-          <div class="ev-ed-row flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#F2F7F4] border border-[#DCE8E1]" data-kind="divider" data-id="${escapeHtml(tr.id)}">
-            <select data-field="code" class="text-[11px] font-bold bg-white border border-[#D4E2DA] rounded-lg px-2 py-1 cursor-pointer">
+          <div class="ev-ed-row flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-[#F2F7F4] border border-[#DCE8E1]" data-kind="divider" data-id="${escapeHtml(tr.id)}">
+            ${moveBtns}
+            <select data-field="code" class="w-16 text-[11px] font-bold bg-white border border-[#D4E2DA] rounded-lg px-1.5 py-1 cursor-pointer shrink-0">
               <option value="MC" ${tr.code !== "ENC" ? "selected" : ""}>MC</option>
               <option value="ENC" ${tr.code === "ENC" ? "selected" : ""}>ENC</option>
             </select>
             <span class="text-[11px] text-[#5D7267] flex-1">Pemisah panggung</span>
-            <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer" title="Hapus">×</button>
+            <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
           </div>
         `;
       }
+      const validIds = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(id => members.some(mm => mm.id === id)) : [];
+      const fallbackCenterObj = (!tr.centerMemberId && !tr.centerName && validIds.length) ? members.find(mm => mm.id === validIds[0]) : null;
+      const cDisplay = getCenterDisplayValue(
+        tr.centerMemberId || fallbackCenterObj?.id || "",
+        tr.centerName || fallbackCenterObj?.fullName || ""
+      );
       return `
-        <div class="ev-ed-row flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#E2ECE6]" data-kind="song" data-id="${escapeHtml(tr.id)}">
-          <input data-field="code" value="${escapeHtml(tr.code)}" class="w-14 text-[11px] font-bold text-center border border-[#D4E2DA] rounded-lg px-1.5 py-1 uppercase tabular-nums" placeholder="M01" />
-          <input data-field="title" value="${escapeHtml(tr.title)}" class="flex-1 text-[11.5px] border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-0" placeholder="Judul lagu..." />
-          <input data-field="count" type="number" min="0" value="${escapeHtml(tr.participantsCount ?? 16)}" class="w-14 text-[11px] text-center border border-[#D4E2DA] rounded-lg px-1 py-1 tabular-nums" title="Jumlah partisipan" />
-          <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer" title="Hapus">×</button>
+        <div class="ev-ed-row flex flex-wrap sm:flex-nowrap items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#E2ECE6]" data-kind="song" data-id="${escapeHtml(tr.id)}">
+          ${moveBtns}
+          <input data-field="code" value="${escapeHtml(tr.code)}" class="w-16 text-[11px] font-bold text-center border border-[#D4E2DA] rounded-lg px-1.5 py-1 uppercase tabular-nums shrink-0" placeholder="M01" />
+          <input data-field="title" value="${escapeHtml(tr.title)}" class="flex-1 text-[11.5px] border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-[120px]" placeholder="Judul lagu..." />
+          <input data-field="centerInput" type="text" list="dl-event-center" value="${escapeHtml(cDisplay)}" class="w-28 sm:w-36 text-[11px] border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-0 shrink-0" placeholder="Center..." title="Ketik / pilih Center lagu" />
+          <input data-field="count" type="number" min="0" value="${escapeHtml(tr.participantsCount ?? 16)}" class="no-spin w-12 text-[11px] text-center border border-[#D4E2DA] rounded-lg px-1 py-1 tabular-nums shrink-0" title="Jumlah partisipan" />
+          <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
         </div>
       `;
     }
@@ -13512,9 +13642,10 @@
 
       openModal(
         ev ? `Edit ${store.isBirthday ? 'Birthday Concert' : stCat.label}` : `${store.isBirthday ? 'Birthday Concert' : stCat.label} Baru`,
-        "Susun daftar lagu (M00–Mxx), MC/ENC, serta pengumuman (ANC) beserta info acara.",
+        "Susun daftar lagu (M00–Mxx), Center, MC/ENC, serta VTR/ANC beserta info acara.",
         `
           <form onsubmit="handleSaveEvent(event, '${escapeHtml(ev ? ev.id : '')}', '${store.source}')" class="space-y-4">
+            ${buildTheaterCenterDatalistHtml("dl-event-center")}
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Kategori</label>
@@ -13555,8 +13686,16 @@
                   <button type="button" onclick="applyEventPreset('concert')" class="btn-soft px-2.5 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer">Template Konser</button>
                   <button type="button" onclick="addEventEditorRow('song')" class="btn-soft px-2.5 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer">+ Lagu</button>
                   <button type="button" onclick="addEventEditorRow('divider')" class="btn-soft px-2.5 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer">+ MC/ENC</button>
-                  <button type="button" onclick="addEventEditorRow('anc')" class="btn-soft px-2.5 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer">+ ANC</button>
+                  <button type="button" onclick="addEventEditorRow('anc')" class="btn-soft px-2.5 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer">+ VTR/ANC</button>
                 </div>
+              </div>
+              <div class="hidden sm:flex items-center gap-1.5 px-2 text-[9.5px] font-bold uppercase tracking-wider text-[#5A6F64]">
+                <span class="w-5 text-center" title="Geser urutan">↕</span>
+                <span class="w-16 text-center">Track</span>
+                <span class="flex-1">Judul Lagu / Keterangan</span>
+                <span class="w-36 px-1">Center</span>
+                <span class="w-12 text-center">Jml</span>
+                <span class="w-5"></span>
               </div>
               <div id="ev-editor-rows" class="space-y-1.5 max-h-64 overflow-y-auto p-1">
                 ${tracks.map(t => createEventEditorRowHtml(t)).join("")}
@@ -13569,7 +13708,7 @@
             </div>
           </form>
         `,
-        "max-w-2xl"
+        "max-w-3xl"
       );
     }
 
@@ -13584,10 +13723,10 @@
       if (!box) return;
       const songCount = box.querySelectorAll('.ev-ed-row[data-kind="song"]').length;
       const tr = kind === "anc"
-        ? { id: uid("eanc"), kind: "anc", code: "ANC", title: "" }
+        ? { id: uid("eanc"), kind: "anc", code: "VTR/ANC", title: "" }
         : (kind === "divider"
           ? { id: uid("ediv"), kind: "divider", code: "MC", title: "MC" }
-          : { id: uid("etr"), kind: "song", code: `M${String(songCount).padStart(2, "0")}`, title: "", participantsCount: 16 });
+          : { id: uid("etr"), kind: "song", code: `M${String(songCount).padStart(2, "0")}`, title: "", centerMemberId: "", centerName: "", participantsCount: 16 });
       box.insertAdjacentHTML("beforeend", createEventEditorRowHtml(tr));
       box.scrollTop = box.scrollHeight;
     }
@@ -13607,7 +13746,7 @@
         const kind = row.dataset.kind;
         if (kind === "anc") {
           const title = row.querySelector('[data-field="title"]')?.value || "";
-          return normalizeEventTrack({ id, kind: "anc", code: "ANC", title }, idx);
+          return normalizeEventTrack({ id, kind: "anc", code: "VTR/ANC", title }, idx);
         }
         if (kind === "divider") {
           const code = row.querySelector('[data-field="code"]')?.value || "MC";
@@ -13617,15 +13756,21 @@
         const code = row.querySelector('[data-field="code"]')?.value || `M${String(idx).padStart(2, "0")}`;
         const title = row.querySelector('[data-field="title"]')?.value || "";
         const cnt = Number(row.querySelector('[data-field="count"]')?.value);
+        const centerRaw = (row.querySelector('[data-field="centerInput"]')?.value || "").trim();
+        const resolved = resolveCenterFromInputValue(centerRaw);
+        let blockingOrder = prev?.blockingOrder ? [...prev.blockingOrder] : [];
+        if (resolved.centerMemberId && blockingOrder.length > 0) {
+          blockingOrder = [resolved.centerMemberId, ...blockingOrder.filter(mid => mid !== resolved.centerMemberId)];
+        }
         return normalizeEventTrack({
           id,
           kind: "song",
           code,
           title,
           participantsCount: Number.isFinite(cnt) ? cnt : 0,
-          centerMemberId: prev?.centerMemberId || "",
-          centerName: prev?.centerName || "",
-          blockingOrder: prev?.blockingOrder || []
+          centerMemberId: resolved.centerMemberId,
+          centerName: resolved.centerName,
+          blockingOrder
         }, idx);
       });
 
@@ -13680,7 +13825,7 @@
       uiState.eventBlockTarget = { eventId, trackId, source: store.source };
       uiState.eventBlockOrder = normalizeMemberIdList(tr.blockingOrder).filter(id => members.some(m => m.id === id && isActiveMember(m)));
 
-      const activeMembers = members.filter(m => isActiveMember(m)).sort((a, b) => a.fullName.localeCompare(b.fullName, "id"));
+      const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
 
       openModal(
         `Bloking ${tr.code} · ${tr.title || ev.title}`,
@@ -13808,8 +13953,74 @@
     }
 
     // --- Meet & Greet Timetable Conflict Detection & Automation (Cross-Menu: Events + Birthday) ---
+    function parseMngTimeRange(timeStr) {
+      const s = String(timeStr || "").replace(/[–—−]|s\/d|sd/gi, "-").trim();
+      const matches = [...s.matchAll(/(\d{1,2})\s*[:.]\s*(\d{2})/g)];
+      if (matches.length < 2) return null;
+      const start = Number(matches[0][1]) * 60 + Number(matches[0][2]);
+      const end = Number(matches[1][1]) * 60 + Number(matches[1][2]);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+      return { start, end };
+    }
+
+    function doMngTimesOverlap(timeA, timeB) {
+      const rA = parseMngTimeRange(timeA);
+      const rB = parseMngTimeRange(timeB);
+      if (rA && rB) {
+        // Non-overlapping sessions on the same day (e.g. 10:00-11:00 and 11:00-12:00) are allowed
+        return rA.start < rB.end && rB.start < rA.end;
+      }
+      const norm = v => String(v || "").replace(/\s+/g, "").replace(/[–—−.]/g, "-").toLowerCase();
+      return Boolean(norm(timeA)) && norm(timeA) === norm(timeB);
+    }
+
+    function findMngMemberConflicts(memberId, dateStr, sessionTime, excludeEventId, excludeSlotKey) {
+      const conflicts = [];
+      if (!memberId || !dateStr || !sessionTime) return conflicts;
+      const pools = [
+        { menuLabel: "Events", source: "events", list: mngEvents },
+        { menuLabel: "Birthday", source: "birthday", list: birthdayMngEvents }
+      ];
+      for (const pool of pools) {
+        for (const ev of pool.list) {
+          if (ev.date !== dateStr) continue;
+          const sesMap = new Map((ev.sessions || []).map(s => [s.id, s]));
+          for (const [k, slot] of Object.entries(ev.slots || {})) {
+            if (!slot || slot.memberId !== memberId) continue;
+            if (ev.id === excludeEventId && k === excludeSlotKey) continue;
+            const sepIdx = k.indexOf("|");
+            const laneIdx = sepIdx >= 0 ? Number(k.slice(0, sepIdx)) : -1;
+            const slotSesId = sepIdx >= 0 ? k.slice(sepIdx + 1) : "";
+            const ses = sesMap.get(slotSesId);
+            if (!ses) continue;
+            if (!doMngTimesOverlap(ses.time, sessionTime)) continue;
+            conflicts.push({
+              menuLabel: pool.menuLabel,
+              poolSource: pool.source,
+              eventId: ev.id,
+              eventTitle: ev.title,
+              mode: ev.mode,
+              slotKey: k,
+              laneIdx,
+              laneLabel: ev.lanes?.[laneIdx] || `Jalur ${laneIdx + 1}`,
+              sessionId: ses.id,
+              sessionLabel: ses.label,
+              sessionTime: ses.time
+            });
+          }
+        }
+      }
+      return conflicts;
+    }
+
     function findMngMemberConflict(memberId, dateStr, sessionTime, excludeEventId, excludeSlotKey) {
-      if (!memberId || !dateStr || !sessionTime) return null;
+      const list = findMngMemberConflicts(memberId, dateStr, sessionTime, excludeEventId, excludeSlotKey);
+      return list.length ? list[0] : null;
+    }
+
+    function findMngMemberOtherSameDaySessions(memberId, dateStr, sessionTime, excludeEventId, excludeSlotKey) {
+      const others = [];
+      if (!memberId || !dateStr) return others;
       const pools = [
         { menuLabel: "Events", list: mngEvents },
         { menuLabel: "Birthday", list: birthdayMngEvents }
@@ -13817,17 +14028,26 @@
       for (const pool of pools) {
         for (const ev of pool.list) {
           if (ev.date !== dateStr) continue;
-          for (const ses of ev.sessions || []) {
-            if (ses.time !== sessionTime) continue;
-            for (const [k, slot] of Object.entries(ev.slots || {})) {
-              if (!slot || slot.memberId !== memberId) continue;
-              if (ev.id === excludeEventId && k === excludeSlotKey) continue;
-              return { menuLabel: pool.menuLabel, eventTitle: ev.title, mode: ev.mode, sessionLabel: ses.label };
-            }
+          const sesMap = new Map((ev.sessions || []).map(s => [s.id, s]));
+          for (const [k, slot] of Object.entries(ev.slots || {})) {
+            if (!slot || slot.memberId !== memberId) continue;
+            if (ev.id === excludeEventId && k === excludeSlotKey) continue;
+            const sepIdx = k.indexOf("|");
+            const laneIdx = sepIdx >= 0 ? Number(k.slice(0, sepIdx)) : -1;
+            const slotSesId = sepIdx >= 0 ? k.slice(sepIdx + 1) : "";
+            const ses = sesMap.get(slotSesId);
+            if (!ses || doMngTimesOverlap(ses.time, sessionTime)) continue;
+            others.push({
+              menuLabel: pool.menuLabel,
+              mode: ev.mode,
+              laneLabel: ev.lanes?.[laneIdx] || `Jalur ${laneIdx + 1}`,
+              sessionLabel: ses.label,
+              sessionTime: ses.time
+            });
           }
         }
       }
-      return null;
+      return others;
     }
 
     function openMngEventModal(mngId = "", source = "events") {
@@ -13957,6 +14177,56 @@
       showToast(`${prefix} ${ev.lanes.length} ditambahkan.`, "success");
     }
 
+    function removeMngLane(evId, laneIdx, source = "events") {
+      const store = getMngStore(source);
+      const ev = store.getList().find(x => x.id === evId);
+      if (!ev) return;
+      if (!Array.isArray(ev.lanes) || ev.lanes.length <= 1) {
+        showToast("Minimal harus ada 1 jalur.", "warning");
+        return;
+      }
+      const removedName = ev.lanes[laneIdx] || `Jalur ${laneIdx + 1}`;
+      ev.lanes.splice(laneIdx, 1);
+      const nextSlots = {};
+      Object.entries(ev.slots || {}).forEach(([k, val]) => {
+        const sepIdx = k.indexOf("|");
+        if (sepIdx < 0) return;
+        const kLane = Number(k.slice(0, sepIdx));
+        const kSes = k.slice(sepIdx + 1);
+        if (!Number.isFinite(kLane) || kLane === laneIdx) return;
+        const newLane = kLane > laneIdx ? kLane - 1 : kLane;
+        nextSlots[`${newLane}|${kSes}`] = val;
+      });
+      ev.slots = nextSlots;
+      store.save();
+      store.render();
+      showToast(`${removedName} dihapus.`, "info");
+    }
+
+    function setAllMngSlotsSoldOut(evId, source = "events") {
+      const store = getMngStore(source);
+      const ev = store.getList().find(x => x.id === evId);
+      if (!ev) return;
+      const filledEntries = Object.values(ev.slots || {}).filter(s => s && s.memberId);
+      if (!filledEntries.length) {
+        showToast("Belum ada slot member yang terisi.", "warning");
+        return;
+      }
+      const allSold = filledEntries.every(s => s.status === "Sold Out");
+      const nextStatus = allSold ? "Tersedia" : "Sold Out";
+      filledEntries.forEach(s => {
+        s.status = nextStatus;
+      });
+      store.save();
+      store.render();
+      showToast(
+        nextStatus === "Sold Out"
+          ? `${filledEntries.length} slot diubah menjadi Sold Out.`
+          : `${filledEntries.length} slot dikembalikan ke Tersedia.`,
+        "success"
+      );
+    }
+
     function openMngSessionEditModal(evId, sesIdx, source = "events") {
       const store = getMngStore(source);
       const ev = store.getList().find(x => x.id === evId);
@@ -14017,6 +14287,30 @@
       store.render();
     }
 
+    function updateMngSlotConflictHint() {
+      const sel = document.getElementById("mng-slot-member-select");
+      const hint = document.getElementById("mng-slot-conflict-hint");
+      const moveWrap = document.getElementById("mng-slot-move-wrap");
+      if (!sel || !hint || !moveWrap) return;
+      const opt = sel.options[sel.selectedIndex];
+      const conflictText = opt ? (opt.getAttribute("data-conflict") || "") : "";
+      const otherText = opt ? (opt.getAttribute("data-other") || "") : "";
+      if (conflictText) {
+        hint.className = "rounded-xl border border-[#F0DCA1] bg-[#FFF8E8] px-3 py-2 text-[11px] text-[#7A4B00] space-y-1";
+        hint.innerHTML = `<p><strong>Bentrok waktu:</strong> ${escapeHtml(conflictText)}</p><p class="text-[10.5px] opacity-90">Centang opsi pindah di bawah untuk memindahkan member ke jalur/sesi ini (slot lama dikosongkan otomatis).</p>`;
+        hint.classList.remove("hidden");
+        moveWrap.classList.remove("hidden");
+      } else if (otherText) {
+        hint.className = "rounded-xl border border-[#CBE6D6] bg-[#F2FBF6] px-3 py-2 text-[11px] text-[#1D6A40]";
+        hint.innerHTML = `<strong>Aman diisi:</strong> Member juga terjadwal di sesi lain pada hari yang sama (${escapeHtml(otherText)}) dengan waktu berbeda.`;
+        hint.classList.remove("hidden");
+        moveWrap.classList.add("hidden");
+      } else {
+        hint.classList.add("hidden");
+        moveWrap.classList.add("hidden");
+      }
+    }
+
     function openMngSlotModal(evId, laneIdx, sesId, source = "events") {
       const store = getMngStore(source);
       const ev = store.getList().find(x => x.id === evId);
@@ -14025,25 +14319,34 @@
       if (!ses) return;
       const key = `${laneIdx}|${sesId}`;
       const cur = (ev.slots || {})[key] || { memberId: "", status: "Tersedia", note: "" };
-      const activeMembers = members.filter(m => isActiveMember(m)).sort((a, b) => a.fullName.localeCompare(b.fullName, "id"));
+      const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
 
       openModal(
         `${ev.lanes[laneIdx] || 'Jalur'} · ${ses.label} (${ses.time})`,
-        "Member yang sudah terjadwal di jam & tanggal yang sama (Events maupun Birthday) otomatis ditandai agar tidak bentrok.",
+        "Member boleh mengisi 2+ sesi di hari yang sama selama jamnya tidak bentrok. Member yang bentrok tetap dapat dipindahkan ke jalur/sesi ini.",
         `
           <form onsubmit="handleSaveMngSlot(event, '${evId}', ${laneIdx}, '${escapeHtml(sesId)}', '${store.source}')" class="space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Pilih Member Aktif</label>
-              <select name="memberId" class="field-input cursor-pointer">
+              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Pilih Member Aktif (Urut Abjad A–Z)</label>
+              <select id="mng-slot-member-select" name="memberId" onchange="updateMngSlotConflictHint()" class="field-input cursor-pointer">
                 <option value="">— Kosongkan Slot —</option>
                 ${activeMembers.map(m => {
-                  const conflict = findMngMemberConflict(m.id, ev.date, ses.time, ev.id, key);
-                  const disabledAttr = conflict ? "disabled" : "";
-                  const labelExtra = conflict ? ` [Bentrok: ${conflict.menuLabel} ${conflict.mode} ${conflict.sessionLabel}]` : "";
-                  return `<option value="${escapeHtml(m.id)}" ${cur.memberId === m.id ? 'selected' : ''} ${disabledAttr}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)})${escapeHtml(labelExtra)}</option>`;
+                  const conflicts = findMngMemberConflicts(m.id, ev.date, ses.time, ev.id, key);
+                  const others = findMngMemberOtherSameDaySessions(m.id, ev.date, ses.time, ev.id, key);
+                  const conflictSummary = conflicts.map(c => `${c.menuLabel} ${c.mode} ${c.laneLabel} ${c.sessionLabel} (${c.sessionTime})`).join("; ");
+                  const otherSummary = others.map(o => `${o.sessionLabel} ${o.sessionTime}`).join(", ");
+                  const labelExtra = conflicts.length
+                    ? ` [Bentrok: ${conflicts[0].laneLabel} ${conflicts[0].sessionLabel}]`
+                    : (others.length ? ` [Sesi lain: ${others.map(o => o.sessionLabel).join(", ")}]` : "");
+                  return `<option value="${escapeHtml(m.id)}" data-conflict="${escapeHtml(conflictSummary)}" data-other="${escapeHtml(otherSummary)}" ${cur.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)})${escapeHtml(labelExtra)}</option>`;
                 }).join("")}
               </select>
             </div>
+            <div id="mng-slot-conflict-hint" class="hidden"></div>
+            <label id="mng-slot-move-wrap" class="hidden flex items-start gap-2 rounded-xl border border-[#DCE8E1] bg-[#F6FAF8] px-3 py-2 text-[11px] text-[#17231D] cursor-pointer select-none">
+              <input type="checkbox" name="moveFromConflict" checked class="w-4 h-4 mt-0.5 accent-[#00A86B] shrink-0" />
+              <span><strong>Pindahkan ke jalur/sesi ini</strong> — kosongkan otomatis slot sebelumnya yang bentrok waktu.</span>
+            </label>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Status Slot</label>
@@ -14066,6 +14369,7 @@
         `,
         "max-w-lg"
       );
+      updateMngSlotConflictHint();
     }
 
     function handleSaveMngSlot(e, evId, laneIdx, sesId, source = "events") {
@@ -14077,21 +14381,43 @@
       if (!ses) return;
       const fd = new FormData(e.target);
       const memberId = String(fd.get("memberId") || "");
+      const moveFromConflict = fd.get("moveFromConflict") === "on";
       const key = `${laneIdx}|${sesId}`;
       if (!ev.slots) ev.slots = {};
       if (!memberId) {
         delete ev.slots[key];
       } else {
-        const conflict = findMngMemberConflict(memberId, ev.date, ses.time, ev.id, key);
-        if (conflict) {
-          showToast(`Bentrok jadwal dengan ${conflict.menuLabel} ${conflict.mode} (${conflict.sessionLabel}).`, "error");
-          return;
+        const conflicts = findMngMemberConflicts(memberId, ev.date, ses.time, ev.id, key);
+        let movedCount = 0;
+        let touchedOtherStore = false;
+        if (conflicts.length) {
+          if (!moveFromConflict) {
+            const c = conflicts[0];
+            showToast(`Bentrok waktu dengan ${c.menuLabel} ${c.mode} ${c.laneLabel} (${c.sessionLabel}). Centang opsi pindah untuk memindahkan.`, "error");
+            return;
+          }
+          conflicts.forEach(c => {
+            const cStore = getMngStore(c.poolSource);
+            const cEv = cStore.getList().find(x => x.id === c.eventId);
+            if (cEv && cEv.slots && cEv.slots[c.slotKey]) {
+              delete cEv.slots[c.slotKey];
+              movedCount++;
+              if (c.poolSource !== store.source) touchedOtherStore = true;
+            }
+          });
         }
         ev.slots[key] = {
           memberId,
           status: String(fd.get("status") || "Tersedia"),
           note: String(fd.get("note") || "").trim()
         };
+        if (touchedOtherStore) {
+          getMngStore(store.source === "birthday" ? "events" : "birthday").save();
+        }
+        if (movedCount > 0) {
+          const mObj = members.find(m => m.id === memberId);
+          showToast(`${mObj ? (mObj.nickName || mObj.fullName) : "Member"} dipindahkan ke ${ev.lanes[laneIdx] || 'Jalur'} ${ses.label}.`, "success");
+        }
       }
       store.save();
       closeModal();
@@ -14678,7 +15004,7 @@
       if (!entry) return;
       const tier = getSskTierForRank(rank, ed);
       const isTierCenter = rank === tier.centerRank;
-      const activeMembers = members.filter(m => isActiveMember(m)).sort((a, b) => a.fullName.localeCompare(b.fullName, "id"));
+      const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
 
       openModal(
         `Peringkat #${rank} · ${tier.label}${isTierCenter ? " (Center)" : ""}`,
@@ -15642,7 +15968,7 @@
 
     function openJankenSetupModal(editId = "") {
       const t = editId ? jankenList.find(x => x.id === editId) : null;
-      const activeMembers = members.filter(m => isActiveMember(m)).sort((a, b) => a.fullName.localeCompare(b.fullName, "id"));
+      const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
       const selectedSet = new Set(t ? t.participantIds : activeMembers.slice(0, Math.min(20, activeMembers.length)).map(m => m.id));
 
       openModal(
