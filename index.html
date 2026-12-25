@@ -2212,10 +2212,18 @@
               aria-label="Cari tracklist"
             />
           </div>
-          <div class="inline-flex items-center p-0.5 rounded-xl bg-[#EDF4F0] border border-[#DCE8E1] shrink-0">
-            <button type="button" id="tl-filter-all" onclick="setTracklistTypeFilter('all')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer">Semua</button>
-            <button type="button" id="tl-filter-single" onclick="setTracklistTypeFilter('Single')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer">Single</button>
-            <button type="button" id="tl-filter-album" onclick="setTracklistTypeFilter('Album')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer">Album</button>
+          <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+            <div class="inline-flex items-center p-0.5 rounded-xl bg-[#EDF4F0] border border-[#DCE8E1] shrink-0">
+              <button type="button" id="tl-filter-all" onclick="setTracklistTypeFilter('all')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer">Semua</button>
+              <button type="button" id="tl-filter-single" onclick="setTracklistTypeFilter('Single')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer">Single</button>
+              <button type="button" id="tl-filter-album" onclick="setTracklistTypeFilter('Album')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer">Album</button>
+            </div>
+            <button type="button" onclick="toggleAllTracklistCards(true)" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Buka semua rilis">Buka</button>
+            <button type="button" onclick="toggleAllTracklistCards(false)" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Tutup semua rilis">Tutup</button>
+            <button type="button" onclick="openCenterRotationModal('tracklist')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap inline-flex items-center gap-1" title="Analisa rotasi & pemerataan Center">
+              <svg class="w-3.5 h-3.5 text-[#216E43]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+              <span>Rotasi</span>
+            </button>
           </div>
         </section>
 
@@ -2309,18 +2317,26 @@
         <!-- Theater Sub-Menu Category Bar & Search -->
         <section class="glass-shell rounded-[18px] p-2.5 sm:p-3 flex flex-col lg:flex-row lg:items-center gap-2 justify-between">
           <div id="theater-category-tabs" class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Kategori Teater"></div>
-          <div class="relative w-full lg:w-72 shrink-0">
-            <svg class="w-3.5 h-3.5 text-[#697B72] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
-            </svg>
-            <input
-              id="theater-search"
-              type="search"
-              oninput="handleTheaterSearch(this.value)"
-              placeholder="Cari setlist, lagu, atau center..."
-              class="field-input !pl-9 !py-1.5 !text-xs"
-              aria-label="Cari setlist teater"
-            />
+          <div class="flex items-center gap-1.5 w-full lg:w-auto shrink-0">
+            <div class="relative flex-1 lg:w-64 min-w-0">
+              <svg class="w-3.5 h-3.5 text-[#697B72] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+              </svg>
+              <input
+                id="theater-search"
+                type="search"
+                oninput="handleTheaterSearch(this.value)"
+                placeholder="Cari setlist, lagu, atau center..."
+                class="field-input !pl-9 !py-1.5 !text-xs"
+                aria-label="Cari setlist teater"
+              />
+            </div>
+            <button type="button" onclick="toggleAllTheaterCards(true)" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Buka semua setlist">Buka</button>
+            <button type="button" onclick="toggleAllTheaterCards(false)" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Tutup semua setlist">Tutup</button>
+            <button type="button" onclick="openCenterRotationModal('theater')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap inline-flex items-center gap-1" title="Analisa rotasi & pemerataan Center Setlist">
+              <svg class="w-3.5 h-3.5 text-[#216E43]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+              <span>Rotasi</span>
+            </button>
           </div>
         </section>
 
@@ -2709,6 +2725,46 @@
       return out;
     }
 
+    function normalizeMultiCenterFields(rawObj = {}) {
+      const ids = [];
+      const names = [];
+      const seenKey = new Set();
+      const pushPair = (idVal, nameVal) => {
+        const cleanId = String(idVal || "").trim();
+        const cleanName = String(nameVal || "").trim();
+        if (!cleanId && !cleanName) return;
+        const key = cleanId ? `id:${cleanId}` : `nm:${cleanName.toLowerCase()}`;
+        if (seenKey.has(key)) return;
+        seenKey.add(key);
+        ids.push(cleanId);
+        names.push(cleanName);
+      };
+
+      const rawIds = Array.isArray(rawObj?.centerMemberIds) ? rawObj.centerMemberIds : [];
+      const rawNames = Array.isArray(rawObj?.centerNames) ? rawObj.centerNames : [];
+      if (rawIds.length || rawNames.length) {
+        const len = Math.max(rawIds.length, rawNames.length);
+        for (let i = 0; i < len; i++) {
+          pushPair(rawIds[i], rawNames[i]);
+        }
+      } else {
+        const singleId = String(rawObj?.centerMemberId || "").trim();
+        const singleName = String(rawObj?.centerName || "").trim();
+        if (singleId) {
+          pushPair(singleId, singleName);
+        } else if (singleName) {
+          singleName.split(",").map(s => s.trim()).filter(Boolean).forEach(part => pushPair("", part));
+        }
+      }
+
+      return {
+        centerMemberId: ids[0] || "",
+        centerName: names.filter(Boolean).join(", "),
+        centerMemberIds: ids,
+        centerNames: names
+      };
+    }
+
     function normalizeReleaseRecord(r) {
       const type = String(r?.type || "Single").toLowerCase() === "album" ? "Album" : "Single";
       const mainRaw = r?.mainSong || {};
@@ -2719,6 +2775,7 @@
       const blockingOrder = rawBlocking.length > 0
         ? rawBlocking
         : (blockingEnabled ? [...mainMemberIds] : []);
+      const mainCenters = normalizeMultiCenterFields(mainRaw);
       return {
         id: r?.id || uid("rel"),
         type,
@@ -2727,8 +2784,10 @@
         releaseDate: r?.releaseDate ? (formatDateToDDMMYYYY(r.releaseDate) || String(r.releaseDate).trim()) : "",
         mainSong: {
           title: String(mainRaw.title || r?.title || "").trim(),
-          centerMemberId: String(mainRaw.centerMemberId || "").trim(),
-          centerName: String(mainRaw.centerName || "").trim(),
+          centerMemberId: mainCenters.centerMemberId,
+          centerName: mainCenters.centerName,
+          centerMemberIds: mainCenters.centerMemberIds,
+          centerNames: mainCenters.centerNames,
           memberIds: mainMemberIds,
           blockingEnabled,
           blockingOrder,
@@ -2737,11 +2796,14 @@
         couplingSongs: couplingRaw
           .map(cs => {
             const cIds = normalizeMemberIdList(cs?.memberIds);
+            const csCenters = normalizeMultiCenterFields(cs);
             return {
               id: cs?.id || uid("cs"),
               title: String(cs?.title || "").trim(),
-              centerMemberId: String(cs?.centerMemberId || "").trim(),
-              centerName: String(cs?.centerName || "").trim(),
+              centerMemberId: csCenters.centerMemberId,
+              centerName: csCenters.centerName,
+              centerMemberIds: csCenters.centerMemberIds,
+              centerNames: csCenters.centerNames,
               memberIds: cIds,
               participantsCount: cIds.length > 0 ? cIds.length : Math.max(1, parseInt(cs?.participantsCount, 10) || 1)
             };
@@ -3103,7 +3165,10 @@
       pendingImportRows: null,
       popoverTimer: null,
       activePopoverMemberId: null,
-      activePeekMemberId: null
+      activePeekMemberId: null,
+      expandedEventIds: [],
+      expandedTheaterIds: [],
+      expandedReleaseIds: []
     };
     let autoSyncIntervalId = null;
 
@@ -3143,7 +3208,8 @@
 
       releases.forEach(rel => {
         if (rel.mainSong && rel.mainSong.title) {
-          const target = findMemberByRef(rel.mainSong.centerMemberId, rel.mainSong.centerName);
+          const mainCenterEntries = getSongCentersResolved(rel.mainSong);
+          const mainCenterIdSet = new Set(mainCenterEntries.map(c => c.member?.id).filter(Boolean));
           const baseEntry = {
             releaseId: rel.id,
             releaseType: rel.type,
@@ -3153,21 +3219,26 @@
             songTitle: rel.mainSong.title,
             participantsCount: rel.mainSong.participantsCount
           };
-          if (target) {
-            if (!mainMap.has(target.id)) mainMap.set(target.id, []);
-            mainMap.get(target.id).push(baseEntry);
-            pushUniqueSong(senbatsuMap, target.id, Object.assign({}, baseEntry, { isCenter: true }));
-          }
+          mainCenterEntries.forEach(ce => {
+            if (!ce.member) return;
+            if (!mainMap.has(ce.member.id)) mainMap.set(ce.member.id, []);
+            const arr = mainMap.get(ce.member.id);
+            if (!arr.some(item => item.releaseId === baseEntry.releaseId && item.songTitle === baseEntry.songTitle)) {
+              arr.push(baseEntry);
+            }
+            pushUniqueSong(senbatsuMap, ce.member.id, Object.assign({}, baseEntry, { isCenter: true }));
+          });
           normalizeMemberIdList(rel.mainSong.memberIds).forEach(mid => {
             const mem = members.find(m => m.id === mid);
             if (!mem) return;
-            const isC = Boolean(target && target.id === mem.id);
+            const isC = mainCenterIdSet.has(mem.id);
             pushUniqueSong(senbatsuMap, mem.id, Object.assign({}, baseEntry, { isCenter: isC }));
           });
         }
         (rel.couplingSongs || []).forEach(cs => {
           if (!cs.title) return;
-          const target = findMemberByRef(cs.centerMemberId, cs.centerName);
+          const csCenterEntries = getSongCentersResolved(cs);
+          const csCenterIdSet = new Set(csCenterEntries.map(c => c.member?.id).filter(Boolean));
           const baseEntry = {
             releaseId: rel.id,
             releaseType: rel.type,
@@ -3177,15 +3248,19 @@
             songTitle: cs.title,
             participantsCount: cs.participantsCount
           };
-          if (target) {
-            if (!couplingMap.has(target.id)) couplingMap.set(target.id, []);
-            couplingMap.get(target.id).push(baseEntry);
-            pushUniqueSong(couplingPartMap, target.id, Object.assign({}, baseEntry, { isCenter: true }));
-          }
+          csCenterEntries.forEach(ce => {
+            if (!ce.member) return;
+            if (!couplingMap.has(ce.member.id)) couplingMap.set(ce.member.id, []);
+            const arr = couplingMap.get(ce.member.id);
+            if (!arr.some(item => item.releaseId === baseEntry.releaseId && item.songTitle === baseEntry.songTitle)) {
+              arr.push(baseEntry);
+            }
+            pushUniqueSong(couplingPartMap, ce.member.id, Object.assign({}, baseEntry, { isCenter: true }));
+          });
           normalizeMemberIdList(cs.memberIds).forEach(mid => {
             const mem = members.find(m => m.id === mid);
             if (!mem) return;
-            const isC = Boolean(target && target.id === mem.id);
+            const isC = csCenterIdSet.has(mem.id);
             pushUniqueSong(couplingPartMap, mem.id, Object.assign({}, baseEntry, { isCenter: isC }));
           });
         });
@@ -6005,8 +6080,50 @@
       });
     }
 
-    function renderParticipantChips(memberIds, centerMemberId = "") {
+    function getSongCentersResolved(songObj) {
+      if (!songObj) return [];
+      const norm = normalizeMultiCenterFields(songObj);
+      const out = [];
+      const seen = new Set();
+      const len = Math.max(norm.centerMemberIds.length, norm.centerNames.length);
+      for (let i = 0; i < len; i++) {
+        const cid = norm.centerMemberIds[i] || "";
+        const cname = norm.centerNames[i] || "";
+        const found = findMemberByRef(cid, cname);
+        const key = found ? `id:${found.id}` : (cid ? `id:${cid}` : `nm:${cname.toLowerCase()}`);
+        if (!key || key === "nm:" || seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+          member: found || null,
+          memberId: found ? found.id : cid,
+          name: found ? (found.nickName || found.fullName) : cname,
+          fullName: found ? found.fullName : cname
+        });
+      }
+      return out;
+    }
+
+    function renderCenterInlineLinksHtml(entries, emptyLabel = "-") {
+      if (!entries || !entries.length) {
+        return `<strong class="text-[#17231D]">${escapeHtml(emptyLabel)}</strong>`;
+      }
+      return entries.map((ce, idx) => {
+        const sep = idx > 0 ? `<span class="text-[#7A8A82]">, </span>` : "";
+        if (ce.member) {
+          const st = getTeamStyle(ce.member.currentTeam);
+          return `${sep}<button type="button" onclick="openMemberDetailModal('${ce.member.id}')" class="inline-flex items-center gap-0.5 font-bold hover:underline cursor-pointer" style="color:${st.hex}" title="${escapeHtml(ce.member.fullName)} (${escapeHtml(ce.member.currentTeam)})">${getTeamIconSvg(ce.member.currentTeam, 'w-2.5 h-2.5')}<span>${escapeHtml(ce.name)}</span></button>`;
+        }
+        return `${sep}<strong class="text-[#17231D]">${escapeHtml(ce.name)}</strong>`;
+      }).join("");
+    }
+
+    function renderParticipantChips(memberIds, centerMemberIds = "") {
       const ids = normalizeMemberIdList(memberIds);
+      const centerSet = new Set(
+        Array.isArray(centerMemberIds)
+          ? centerMemberIds.filter(Boolean)
+          : (centerMemberIds ? [String(centerMemberIds)] : [])
+      );
       if (!ids.length) {
         return `<p class="text-[10px] text-[#7A8A82] italic">Belum ada anggota dipilih. Tekan Edit untuk memilih.</p>`;
       }
@@ -6021,7 +6138,7 @@
         <div class="flex flex-wrap gap-1 pt-1.5">
           ${sorted.map(m => {
             const st = getTeamStyle(m.currentTeam);
-            const isC = centerMemberId && m.id === centerMemberId;
+            const isC = centerSet.has(m.id);
             return `
               <button
                 type="button"
@@ -6070,8 +6187,9 @@
           const hay = [
             r.title, r.code, r.type, r.releaseDate,
             r.mainSong?.title, r.mainSong?.centerName,
+            ...(r.mainSong?.centerNames || []),
             ...mainNames,
-            ...(r.couplingSongs || []).flatMap(cs => [cs.title, cs.centerName]),
+            ...(r.couplingSongs || []).flatMap(cs => [cs.title, cs.centerName, ...(cs.centerNames || [])]),
             ...couplingNames
           ].filter(Boolean).join(" ").toLowerCase();
           return hay.includes(q);
@@ -6100,16 +6218,14 @@
       }
 
       viewport.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-start animate-in">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start animate-in">
           ${filtered.map((rel, relIdx) => {
             const isAlbum = rel.type === "Album";
-            const mainMember = findMemberByRef(rel.mainSong.centerMemberId, rel.mainSong.centerName);
-            const mainCenterLabel = mainMember ? mainMember.nickName : (rel.mainSong.centerName || "-");
-            const mainCenterTeam = mainMember ? getTeamStyle(mainMember.currentTeam) : null;
+            const mainCenterEntries = getSongCentersResolved(rel.mainSong);
+            const mainCenterIdSet = new Set(mainCenterEntries.map(c => c.memberId).filter(Boolean));
             const mainIds = normalizeMemberIdList(rel.mainSong.memberIds);
             const mainCount = mainIds.length > 0 ? mainIds.length : (rel.mainSong.participantsCount || 0);
             const coupling = Array.isArray(rel.couplingSongs) ? rel.couplingSongs : [];
-            const centerRefId = mainMember ? mainMember.id : rel.mainSong.centerMemberId;
             const rawBlockIds = rel.mainSong.blockingEnabled
               ? normalizeMemberIdList(rel.mainSong.blockingOrder).filter(mid => members.some(mm => mm.id === mid))
               : [];
@@ -6118,113 +6234,146 @@
               ? [...rawBlockIds, ...mainIds.filter(mid => !rawBlockIds.includes(mid))]
               : [];
             const eraLabel = String(relIdx + 1).padStart(2, "0");
+            const isExpanded = Array.isArray(uiState.expandedReleaseIds) && uiState.expandedReleaseIds.includes(rel.id);
 
             return `
               <article class="release-card rounded-[18px] p-2.5 flex flex-col gap-2 min-w-0">
-                <!-- Compact Vinyl/CD Sleeve Header -->
-                <div class="vinyl-sleeve ${isAlbum ? 'is-album' : ''} rounded-[12px] p-2.5 pr-10 text-white shadow-sm">
+                <!-- Compact Vinyl/CD Sleeve Header (click toggles full tracklist) -->
+                <div
+                  role="button"
+                  tabindex="0"
+                  onclick="toggleTracklistCard('${rel.id}')"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTracklistCard('${rel.id}');}"
+                  aria-expanded="${isExpanded}"
+                  class="vinyl-sleeve ${isAlbum ? 'is-album' : ''} rounded-[12px] p-2.5 text-white shadow-sm cursor-pointer select-none"
+                >
                   <div class="vinyl-disc-ring" aria-hidden="true"></div>
-                  <div class="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-white/90">
-                    <span class="px-1.5 py-[1px] rounded-full bg-white/20 backdrop-blur-sm">${escapeHtml(rel.type)}</span>
-                    <span class="tabular-nums opacity-85">${rel.code ? escapeHtml(rel.code) : `#${eraLabel}`}</span>
+                  <div class="flex items-start justify-between gap-2 relative z-10">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-white/90">
+                        <span class="px-1.5 py-[1px] rounded-full bg-white/20 backdrop-blur-sm">${escapeHtml(rel.type)}</span>
+                        <span class="tabular-nums opacity-85">${rel.code ? escapeHtml(rel.code) : `#${eraLabel}`}</span>
+                        <span class="opacity-80">· ${1 + coupling.length} lagu</span>
+                      </div>
+                      <h2 class="font-display font-extrabold text-[13.5px] leading-snug tracking-tight mt-1 truncate" title="${escapeHtml(rel.title)}">
+                        ${escapeHtml(rel.title)}
+                      </h2>
+                      <p class="text-[9.5px] font-medium text-white/85 mt-0.5 tabular-nums truncate">
+                        ${rel.releaseDate ? escapeHtml(formatDateIndonesian(rel.releaseDate)) : '<span class="italic opacity-75">Tanggal belum diisi</span>'}
+                        ${mainCenterEntries.length ? ` · C: ${escapeHtml(mainCenterEntries.map(c => c.name).join(', '))}` : ''}
+                      </p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0 pt-0.5">
+                      <button type="button" onclick="event.stopPropagation();openReleaseModal('${rel.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Edit ${escapeHtml(rel.title)}" aria-label="Edit ${escapeHtml(rel.title)}">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                      </button>
+                      <button type="button" onclick="event.stopPropagation();deleteRelease('${rel.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-[#B91B46] text-white flex items-center justify-center cursor-pointer transition-colors" title="Hapus ${escapeHtml(rel.title)}" aria-label="Hapus ${escapeHtml(rel.title)}">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                      </button>
+                      <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center transition-transform ${isExpanded ? 'rotate-180' : ''}" title="${isExpanded ? 'Sembunyikan' : 'Tampilkan'} tracklist">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+                      </span>
+                    </div>
                   </div>
-                  <h2 class="font-display font-extrabold text-[13.5px] leading-snug tracking-tight mt-1 line-clamp-1" title="${escapeHtml(rel.title)}">
-                    ${escapeHtml(rel.title)}
-                  </h2>
-                  <p class="text-[9.5px] font-medium text-white/85 mt-0.5 tabular-nums">${rel.releaseDate ? escapeHtml(formatDateIndonesian(rel.releaseDate)) : '<span class="italic opacity-75">Tanggal belum diisi</span>'}</p>
                 </div>
 
-                <!-- Main Song Highlight + Unified Senbatsu & Bloking -->
-                <div class="rounded-xl bg-[#FFFBF0] border border-[#F0DCA1] p-2 space-y-1">
-                  <div class="flex items-center justify-between gap-1 text-[9px]">
-                    <span class="font-bold uppercase tracking-wider text-[#8C6200] inline-flex items-center gap-1">
-                      ${getCenterHairpinSvg("w-2.5 h-2.5")}
-                      01 · Main
-                    </span>
-                    <span class="font-bold text-[#6E4D00] tabular-nums">${escapeHtml(mainCount)} Senbatsu</span>
+                ${isExpanded ? `
+                  <!-- Main Song Highlight + Unified Senbatsu & Bloking -->
+                  <div class="rounded-xl bg-[#FFFBF0] border border-[#F0DCA1] p-2 space-y-1">
+                    <div class="flex items-center justify-between gap-1 text-[9px]">
+                      <span class="font-bold uppercase tracking-wider text-[#8C6200] inline-flex items-center gap-1">
+                        ${getCenterHairpinSvg("w-2.5 h-2.5")}
+                        01 · Main${mainCenterEntries.length >= 2 ? ` · ${mainCenterEntries.length} Center` : ""}
+                      </span>
+                      <span class="font-bold text-[#6E4D00] tabular-nums">${escapeHtml(mainCount)} Senbatsu</span>
+                    </div>
+                    <p class="font-display font-bold text-[11.5px] text-[#17231D] leading-snug text-center truncate" title="${escapeHtml(rel.mainSong.title)}">${escapeHtml(rel.mainSong.title)}</p>
+                    <div class="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-[10px] text-[#51625A] min-w-0 text-center">
+                      <span class="shrink-0">Center:</span>
+                      ${renderCenterInlineLinksHtml(mainCenterEntries, "-")}
+                    </div>
+                    <details class="track-members-details pt-1 border-t border-[#F0E2B8]">
+                      <summary class="flex items-center justify-between gap-1 text-[9.5px] font-semibold text-[#8C6200] cursor-pointer select-none">
+                        <span>${hasBlocking ? `Senbatsu &amp; Bloking (${unifiedIds.length})` : `Senbatsu (${mainIds.length})`}</span>
+                        <svg class="details-chevron w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+                      </summary>
+                      ${hasBlocking ? `
+                        <div class="flex flex-wrap gap-1 pt-1.5">
+                          ${unifiedIds.map((mid, idx) => {
+                            const bm = members.find(mm => mm.id === mid);
+                            if (!bm) return "";
+                            const bst = getTeamStyle(bm.currentTeam);
+                            const isC = mainCenterIdSet.has(bm.id);
+                            const inBlock = idx < rawBlockIds.length;
+                            return `
+                              <button
+                                type="button"
+                                onclick="openMemberDetailModal('${bm.id}')"
+                                class="inline-flex items-center gap-1 px-1.5 py-[2px] rounded-md text-[9.5px] font-semibold cursor-pointer hover:opacity-85 transition-opacity tabular-nums ${isC ? 'ring-1 ring-[#D9A31E] bg-[#FFF6DA] text-[#6E4D00]' : 'bg-white border border-[#E2ECE6] text-[#17231D]'}"
+                                title="${inBlock ? `Posisi ${idx + 1}: ` : ''}${escapeHtml(bm.fullName)} (${escapeHtml(bm.currentTeam)})${isC ? ' · Center' : ''}"
+                              >
+                                ${inBlock ? `<span class="font-extrabold text-[#51625A]">${idx + 1}.</span>` : ''}
+                                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${bst.hex}"></span>
+                                <span>${escapeHtml(bm.nickName || bm.fullName)}${isC ? ' ★' : ''}</span>
+                              </button>
+                            `;
+                          }).join("")}
+                        </div>
+                      ` : renderParticipantChips(mainIds, [...mainCenterIdSet])}
+                    </details>
                   </div>
-                  <p class="font-display font-bold text-[11.5px] text-[#17231D] leading-snug truncate" title="${escapeHtml(rel.mainSong.title)}">${escapeHtml(rel.mainSong.title)}</p>
-                  <div class="flex items-center gap-1 text-[10px] text-[#51625A] min-w-0">
-                    <span class="shrink-0">Center:</span>
-                    ${mainMember
-                      ? `<button type="button" onclick="openMemberDetailModal('${mainMember.id}')" class="inline-flex items-center gap-0.5 font-bold hover:underline cursor-pointer truncate" style="color:${mainCenterTeam.hex}" title="${escapeHtml(mainMember.fullName)}">${getTeamIconSvg(mainMember.currentTeam, 'w-2.5 h-2.5')}<span class="truncate">${escapeHtml(mainCenterLabel)}</span></button>`
-                      : `<strong class="text-[#17231D] truncate">${escapeHtml(mainCenterLabel)}</strong>`}
-                  </div>
-                  <details class="track-members-details pt-1 border-t border-[#F0E2B8]">
-                    <summary class="flex items-center justify-between gap-1 text-[9.5px] font-semibold text-[#8C6200] cursor-pointer select-none">
-                      <span>${hasBlocking ? `Senbatsu &amp; Bloking (${unifiedIds.length})` : `Senbatsu (${mainIds.length})`}</span>
-                      <svg class="details-chevron w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
-                    </summary>
-                    ${hasBlocking ? `
-                      <div class="flex flex-wrap gap-1 pt-1.5">
-                        ${unifiedIds.map((mid, idx) => {
-                          const bm = members.find(mm => mm.id === mid);
-                          if (!bm) return "";
-                          const bst = getTeamStyle(bm.currentTeam);
-                          const isC = centerRefId && bm.id === centerRefId;
-                          const inBlock = idx < rawBlockIds.length;
+
+                  <!-- Compact Coupling Songs List -->
+                  <div class="space-y-1 flex-1">
+                    <p class="text-[9px] font-bold uppercase tracking-wider text-[#51625A] px-0.5">
+                      Coupling (${coupling.length})
+                    </p>
+                    ${coupling.length ? `
+                      <ul class="divide-y divide-[#E7EFEA] rounded-xl border border-[#DCE8E1] bg-white overflow-hidden">
+                        ${coupling.map((cs, i) => {
+                          const csCenterEntries = getSongCentersResolved(cs);
+                          const csCenterIds = csCenterEntries.map(c => c.memberId).filter(Boolean);
+                          const cIds = normalizeMemberIdList(cs.memberIds);
+                          const cCount = cIds.length > 0 ? cIds.length : (cs.participantsCount || 0);
+                          const csCenterInline = csCenterEntries.length
+                            ? csCenterEntries.map(ce => {
+                                if (ce.member) {
+                                  const st = getTeamStyle(ce.member.currentTeam);
+                                  return `<strong style="color:${st.hex}">${escapeHtml(ce.name)}</strong>`;
+                                }
+                                return `<strong class="text-[#17231D]">${escapeHtml(ce.name)}</strong>`;
+                              }).join(", ")
+                            : `<strong class="text-[#17231D]">-</strong>`;
                           return `
-                            <button
-                              type="button"
-                              onclick="openMemberDetailModal('${bm.id}')"
-                              class="inline-flex items-center gap-1 px-1.5 py-[2px] rounded-md text-[9.5px] font-semibold cursor-pointer hover:opacity-85 transition-opacity tabular-nums ${isC ? 'ring-1 ring-[#D9A31E] bg-[#FFF6DA] text-[#6E4D00]' : 'bg-white border border-[#E2ECE6] text-[#17231D]'}"
-                              title="${inBlock ? `Posisi ${idx + 1}: ` : ''}${escapeHtml(bm.fullName)} (${escapeHtml(bm.currentTeam)})${isC ? ' · Center' : ''}"
-                            >
-                              ${inBlock ? `<span class="font-extrabold text-[#51625A]">${idx + 1}.</span>` : ''}
-                              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${bst.hex}"></span>
-                              <span>${escapeHtml(bm.nickName || bm.fullName)}${isC ? ' ★' : ''}</span>
-                            </button>
+                            <li class="px-2 py-1.5 space-y-0.5 text-[10px]">
+                              <div class="flex items-center justify-between gap-1">
+                                <p class="font-semibold text-[#17231D] leading-tight truncate min-w-0" title="${escapeHtml(cs.title)}">
+                                  <span class="text-[#7A8A82] font-bold tabular-nums mr-1">0${i + 2}</span>${escapeHtml(cs.title)}
+                                </p>
+                                <span class="text-[9px] font-bold text-[#45564E] bg-[#F2F8F5] px-1.5 py-[1px] rounded-full shrink-0 tabular-nums">${escapeHtml(cCount)}</span>
+                              </div>
+                              <details class="track-members-details">
+                                <summary class="flex items-center justify-between gap-1 text-[9.5px] text-[#51625A] cursor-pointer select-none">
+                                  <span class="truncate text-center flex-1" title="${escapeHtml(csCenterEntries.map(c => c.fullName).join(', '))}">C: ${csCenterInline} · ${cIds.length} m</span>
+                                  <svg class="details-chevron w-2.5 h-2.5 shrink-0 text-[#2E8B57]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+                                </summary>
+                                ${renderParticipantChips(cIds, csCenterIds)}
+                              </details>
+                            </li>
                           `;
                         }).join("")}
-                      </div>
-                    ` : renderParticipantChips(mainIds, centerRefId)}
-                  </details>
-                </div>
-
-                <!-- Compact Coupling Songs List -->
-                <div class="space-y-1 flex-1">
-                  <p class="text-[9px] font-bold uppercase tracking-wider text-[#51625A] px-0.5">
-                    Coupling (${coupling.length})
-                  </p>
-                  ${coupling.length ? `
-                    <ul class="divide-y divide-[#E7EFEA] rounded-xl border border-[#DCE8E1] bg-white overflow-hidden">
-                      ${coupling.map((cs, i) => {
-                        const cMember = findMemberByRef(cs.centerMemberId, cs.centerName);
-                        const cStyle = cMember ? getTeamStyle(cMember.currentTeam) : null;
-                        const cIds = normalizeMemberIdList(cs.memberIds);
-                        const cCount = cIds.length > 0 ? cIds.length : (cs.participantsCount || 0);
-                        return `
-                          <li class="px-2 py-1.5 space-y-0.5 text-[10px]">
-                            <div class="flex items-center justify-between gap-1">
-                              <p class="font-semibold text-[#17231D] leading-tight truncate min-w-0" title="${escapeHtml(cs.title)}">
-                                <span class="text-[#7A8A82] font-bold tabular-nums mr-1">0${i + 2}</span>${escapeHtml(cs.title)}
-                              </p>
-                              <span class="text-[9px] font-bold text-[#45564E] bg-[#F2F8F5] px-1.5 py-[1px] rounded-full shrink-0 tabular-nums">${escapeHtml(cCount)}</span>
-                            </div>
-                            <details class="track-members-details">
-                              <summary class="flex items-center justify-between gap-1 text-[9.5px] text-[#51625A] cursor-pointer select-none">
-                                <span class="truncate">C: ${cMember
-                                  ? `<strong style="color:${cStyle.hex}">${escapeHtml(cMember.nickName || cMember.fullName)}</strong>`
-                                  : `<strong class="text-[#17231D]">${escapeHtml(cs.centerName || "-")}</strong>`} · ${cIds.length} m</span>
-                                <svg class="details-chevron w-2.5 h-2.5 shrink-0 text-[#2E8B57]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
-                              </summary>
-                              ${renderParticipantChips(cIds, cMember ? cMember.id : cs.centerMemberId)}
-                            </details>
-                          </li>
-                        `;
-                      }).join("")}
-                    </ul>
-                  ` : `<p class="text-[10px] text-[#7A8A82] italic px-1">Belum ada coupling.</p>`}
-                </div>
-
-                <!-- Release Footer Actions -->
-                <div class="pt-1.5 border-t border-[#E6EEEA] flex items-center justify-between text-[10.5px]">
-                  <span class="text-[#63746B] tabular-nums">${1 + coupling.length} lagu</span>
-                  <div class="flex items-center gap-2.5">
-                    <button type="button" onclick="openReleaseModal('${rel.id}')" class="font-semibold text-[#2E8B57] hover:underline cursor-pointer">Edit</button>
-                    <button type="button" onclick="deleteRelease('${rel.id}')" class="font-semibold text-[#C71F4C] hover:underline cursor-pointer">Hapus</button>
+                      </ul>
+                    ` : `<p class="text-[10px] text-[#7A8A82] italic px-1">Belum ada coupling.</p>`}
                   </div>
-                </div>
+
+                  <div class="pt-1.5 border-t border-[#E6EEEA] flex items-center justify-between text-[10px]">
+                    <span class="text-[#63746B] tabular-nums">${1 + coupling.length} lagu</span>
+                    <button type="button" onclick="copyReleaseTracklistText('${rel.id}')" class="inline-flex items-center gap-1 font-semibold text-[#216E43] hover:underline cursor-pointer" title="Salin teks tracklist rilis">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <span>Salin Tracklist</span>
+                    </button>
+                  </div>
+                ` : ``}
               </article>
             `;
           }).join("")}
@@ -6264,10 +6413,17 @@
           if (mid) set.add(mid);
         });
       }
-      const mainCenterInput = document.querySelector("input[name='mainCenterInput']");
-      if (mainCenterInput && mainCenterInput.value) {
-        const resolved = resolveCenterFromInputValue(mainCenterInput.value, "main");
-        if (resolved?.centerMemberId) set.add(resolved.centerMemberId);
+      const mainCenterBox = document.querySelector(".multi-center-widget[data-center-scope='main']");
+      if (mainCenterBox) {
+        readMultiCenterWidget(mainCenterBox, "main").centerMemberIds.forEach(cid => {
+          if (cid) set.add(cid);
+        });
+      } else {
+        const mainCenterInput = document.querySelector("input[name='mainCenterInput']");
+        if (mainCenterInput && mainCenterInput.value) {
+          const resolved = resolveCenterFromInputValue(mainCenterInput.value, "main");
+          if (resolved?.centerMemberId) set.add(resolved.centerMemberId);
+        }
       }
       return set;
     }
@@ -6503,27 +6659,175 @@
       updatePickerCountAndInput(pickerEl);
     }
 
-    function handleCenterInputChange(inputEl, scope) {
-      const mode = scope === "main" ? "main" : "coupling";
-      const resolved = resolveCenterFromInputValue(inputEl?.value, mode);
-      if (!resolved.member || !isActiveMember(resolved.member)) return;
+    function buildMultiCenterChipHtml(entry, scope = "main") {
+      const m = entry.member || findMemberByRef(entry.memberId, entry.name);
+      const st = m ? getTeamStyle(m.currentTeam) : null;
+      const cid = m ? m.id : (entry.memberId || "");
+      const cname = m ? m.fullName : (entry.name || "");
+      const display = m ? (m.nickName || m.fullName) : (entry.name || "");
+      const compact = scope === "event";
+      return `
+        <span class="mc-chip inline-flex items-center gap-1 ${compact ? 'px-1.5 py-[1px] text-[9.5px]' : 'px-2 py-0.5 text-[10.5px]'} rounded-full font-bold bg-[#FFF6DA] border border-[#E5C158] text-[#6E4D00] max-w-full" data-center-id="${escapeHtml(cid)}" data-center-name="${escapeHtml(cname)}" title="${escapeHtml(cname)}${m ? ` (${escapeHtml(m.currentTeam)})` : ''}">
+          ${st ? `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${st.hex}"></span>` : ""}
+          <span class="truncate max-w-[90px]">${escapeHtml(display)}</span>
+          <span aria-hidden="true" class="text-[#B88412] text-[9px] leading-none">★</span>
+          <button type="button" onclick="removeMultiCenterChip(this, '${escapeHtml(scope)}')" class="ml-0.5 text-[#9C6C00] hover:text-[#B91B46] font-bold leading-none cursor-pointer" title="Hapus Center" aria-label="Hapus ${escapeHtml(display)}">×</button>
+        </span>
+      `;
+    }
 
-      let pickerEl = null;
-      if (scope === "main") {
-        pickerEl = document.querySelector(".participant-picker[data-picker-scope='main']");
-      } else {
-        pickerEl = inputEl.closest(".coupling-editor-row")?.querySelector(".participant-picker");
+    function buildMultiCenterWidgetHtml({ scope = "main", listId = "dl-center-main", entries = [], placeholder = "+ Tambah Center...", compact = false } = {}) {
+      const chipsHtml = (entries || []).map(e => buildMultiCenterChipHtml(e, scope)).join("");
+      return `
+        <div class="multi-center-widget rounded-xl border ${compact ? 'border-[#D4E2DA] bg-white px-1.5 py-1 gap-1' : 'border-[#D4E2DA] bg-white/95 px-2 py-1.5 gap-1.5'} flex flex-wrap items-center min-h-[34px] focus-within:border-[#00A86B] focus-within:ring-2 focus-within:ring-[#00A86B]/15" data-center-scope="${escapeHtml(scope)}">
+          <div data-role="mc-chips" class="flex flex-wrap items-center gap-1">${chipsHtml}</div>
+          <input
+            type="text"
+            data-field="centerInput"
+            list="${escapeHtml(listId)}"
+            placeholder="${escapeHtml(placeholder)}"
+            onkeydown="handleMultiCenterKeydown(event, this, '${escapeHtml(scope)}')"
+            onchange="handleMultiCenterCommit(this, '${escapeHtml(scope)}')"
+            oninput="handleMultiCenterInputAuto(this, '${escapeHtml(scope)}')"
+            class="flex-1 min-w-[78px] bg-transparent outline-none ${compact ? 'text-[10.5px] py-0.5' : 'text-xs py-0.5'} text-[#17231D]"
+            title="Bisa pilih lebih dari 1 Center (W-Center). Pilih dari daftar atau ketik nama lalu Enter."
+          />
+        </div>
+      `;
+    }
+
+    function addMultiCenterEntryToWidget(widget, resolved, scope = "main") {
+      if (!widget || (!resolved?.centerMemberId && !resolved?.centerName)) return false;
+      const chipsWrap = widget.querySelector("[data-role='mc-chips']");
+      if (!chipsWrap) return false;
+      const existing = [...chipsWrap.querySelectorAll(".mc-chip")];
+      const dup = existing.some(ch => {
+        const eid = ch.getAttribute("data-center-id") || "";
+        const ename = (ch.getAttribute("data-center-name") || "").toLowerCase();
+        if (resolved.centerMemberId && eid && eid === resolved.centerMemberId) return true;
+        if (!resolved.centerMemberId && !eid && ename === (resolved.centerName || "").toLowerCase()) return true;
+        return false;
+      });
+      if (dup) return false;
+
+      chipsWrap.insertAdjacentHTML("beforeend", buildMultiCenterChipHtml({
+        member: resolved.member || null,
+        memberId: resolved.centerMemberId,
+        name: resolved.centerName
+      }, scope));
+
+      if (resolved.member && isActiveMember(resolved.member) && (scope === "main" || scope === "coupling")) {
+        const pickerEl = scope === "main"
+          ? document.querySelector(".participant-picker[data-picker-scope='main']")
+          : widget.closest(".coupling-editor-row")?.querySelector(".participant-picker");
+        if (pickerEl) {
+          const selectorId = (typeof CSS !== "undefined" && CSS.escape) ? CSS.escape(resolved.member.id) : resolved.member.id;
+          const cb = pickerEl.querySelector(`input[type='checkbox'][data-member-id='${selectorId}']`);
+          if (cb && !cb.checked) {
+            cb.checked = true;
+            updatePickerCountAndInput(pickerEl);
+          }
+        }
       }
-      if (!pickerEl) return;
-      const selectorId = (typeof CSS !== "undefined" && CSS.escape) ? CSS.escape(resolved.member.id) : resolved.member.id;
-      const cb = pickerEl.querySelector(`input[type='checkbox'][data-member-id='${selectorId}']`);
-      if (cb && !cb.checked) {
-        cb.checked = true;
-        updatePickerCountAndInput(pickerEl);
-      } else if (scope === "main") {
+      if (scope === "main") {
         renderMainBlockingEditor();
         refreshCouplingSenbatsuIndicators();
       }
+      return true;
+    }
+
+    function handleMultiCenterKeydown(ev, inputEl, scope = "main") {
+      if (ev.key === "Enter" || ev.key === ",") {
+        const val = String(inputEl.value || "").replace(/,+$/, "").trim();
+        if (val) {
+          ev.preventDefault();
+          const mode = scope === "coupling" ? "coupling" : "main";
+          const resolved = resolveCenterFromInputValue(val, mode);
+          addMultiCenterEntryToWidget(inputEl.closest(".multi-center-widget"), resolved, scope);
+          inputEl.value = "";
+        }
+      } else if (ev.key === "Backspace" && !inputEl.value) {
+        const chipsWrap = inputEl.closest(".multi-center-widget")?.querySelector("[data-role='mc-chips']");
+        const last = chipsWrap?.lastElementChild;
+        if (last) {
+          ev.preventDefault();
+          last.remove();
+          if (scope === "main") {
+            renderMainBlockingEditor();
+            refreshCouplingSenbatsuIndicators();
+          }
+        }
+      }
+    }
+
+    function handleMultiCenterInputAuto(inputEl, scope = "main") {
+      const val = String(inputEl?.value || "").trim();
+      if (!val || !val.includes("·")) return;
+      const mode = scope === "coupling" ? "coupling" : "main";
+      const resolved = resolveCenterFromInputValue(val, mode);
+      if (resolved.member) {
+        addMultiCenterEntryToWidget(inputEl.closest(".multi-center-widget"), resolved, scope);
+        inputEl.value = "";
+      }
+    }
+
+    function handleMultiCenterCommit(inputEl, scope = "main") {
+      const val = String(inputEl?.value || "").trim();
+      if (!val) return;
+      const mode = scope === "coupling" ? "coupling" : "main";
+      const resolved = resolveCenterFromInputValue(val, mode);
+      if (resolved.centerMemberId || resolved.centerName) {
+        addMultiCenterEntryToWidget(inputEl.closest(".multi-center-widget"), resolved, scope);
+        inputEl.value = "";
+      }
+    }
+
+    function removeMultiCenterChip(btn, scope = "main") {
+      const chip = btn.closest(".mc-chip");
+      if (chip) chip.remove();
+      if (scope === "main") {
+        renderMainBlockingEditor();
+        refreshCouplingSenbatsuIndicators();
+      }
+    }
+
+    function readMultiCenterWidget(widget, mode = "main") {
+      const ids = [];
+      const names = [];
+      const seen = new Set();
+      const push = (idVal, nameVal) => {
+        const cid = String(idVal || "").trim();
+        const cname = String(nameVal || "").trim();
+        if (!cid && !cname) return;
+        const k = cid ? `id:${cid}` : `nm:${cname.toLowerCase()}`;
+        if (seen.has(k)) return;
+        seen.add(k);
+        ids.push(cid);
+        names.push(cname);
+      };
+      if (widget) {
+        widget.querySelectorAll(".mc-chip").forEach(ch => {
+          push(ch.getAttribute("data-center-id"), ch.getAttribute("data-center-name"));
+        });
+        const pendingInput = widget.querySelector("[data-field='centerInput']");
+        const pendingVal = String(pendingInput?.value || "").trim();
+        if (pendingVal) {
+          pendingVal.split(",").map(s => s.trim()).filter(Boolean).forEach(part => {
+            const r = resolveCenterFromInputValue(part, mode);
+            push(r.centerMemberId, r.centerName);
+          });
+        }
+      }
+      return {
+        centerMemberId: ids[0] || "",
+        centerName: names.filter(Boolean).join(", "),
+        centerMemberIds: ids,
+        centerNames: names
+      };
+    }
+
+    function handleCenterInputChange(inputEl, scope) {
+      handleMultiCenterCommit(inputEl, scope);
     }
 
     // =========================================================================
@@ -6571,26 +6875,27 @@
     }
 
     function placeMainCenterInBlocking(mode) {
-      const centerInput = document.querySelector("input[name='mainCenterInput']");
-      const resolved = resolveCenterFromInputValue(centerInput?.value || "", "main");
-      if (!resolved.member) {
-        showToast("Pilih Center Main Song terlebih dahulu.", "warning");
+      const mainCenterBox = document.querySelector(".multi-center-widget[data-center-scope='main']");
+      const mc = readMultiCenterWidget(mainCenterBox, "main");
+      const centerIds = mc.centerMemberIds.filter(Boolean);
+      if (!centerIds.length) {
+        showToast("Pilih minimal 1 Center Main Song terlebih dahulu.", "warning");
         return;
       }
       const order = [...getCurrentMainBlockingOrder()];
-      const idx = order.indexOf(resolved.member.id);
-      if (idx === -1) {
-        showToast(`${resolved.member.nickName} belum ada di daftar Senbatsu.`, "warning");
+      const presentCenters = centerIds.filter(cid => order.includes(cid));
+      if (!presentCenters.length) {
+        showToast("Member Center belum ada di daftar Senbatsu.", "warning");
         return;
       }
-      order.splice(idx, 1);
+      const rest = order.filter(id => !presentCenters.includes(id));
       if (mode === "first") {
-        order.unshift(resolved.member.id);
+        uiState.modalBlockingOrder = [...presentCenters, ...rest];
       } else {
-        const midIdx = Math.floor(order.length / 2);
-        order.splice(midIdx, 0, resolved.member.id);
+        const midIdx = Math.floor(rest.length / 2);
+        rest.splice(midIdx, 0, ...presentCenters);
+        uiState.modalBlockingOrder = rest;
       }
-      uiState.modalBlockingOrder = order;
       renderMainBlockingEditor();
     }
 
@@ -6639,9 +6944,8 @@
       const wrap = document.getElementById("main-blocking-slots");
       if (!wrap) return;
       const order = getCurrentMainBlockingOrder();
-      const centerInput = document.querySelector("input[name='mainCenterInput']");
-      const centerResolved = resolveCenterFromInputValue(centerInput?.value || "", "main");
-      const centerId = centerResolved.centerMemberId;
+      const mainCenterBox = document.querySelector(".multi-center-widget[data-center-scope='main']");
+      const centerIdSet = new Set(readMultiCenterWidget(mainCenterBox, "main").centerMemberIds.filter(Boolean));
 
       if (!order.length) {
         wrap.innerHTML = `<p class="text-[11px] text-[#7A8A82] italic py-2 text-center">Pilih member Senbatsu di atas untuk menyusun posisi bloking 1 – N.</p>`;
@@ -6652,7 +6956,7 @@
         const m = members.find(x => x.id === mid);
         if (!m) return "";
         const st = getTeamStyle(m.currentTeam);
-        const isC = centerId && m.id === centerId;
+        const isC = centerIdSet.has(m.id);
         return `
           <div
             class="blocking-slot inline-flex items-center gap-1.5 rounded-xl px-2 py-1.5 border text-[11px] select-none ${isC ? 'bg-[#FFF6DA] border-[#D9A31E] text-[#6E4D00] shadow-sm' : 'bg-white border-[#DCE8E1] text-[#17231D]'}"
@@ -6679,20 +6983,20 @@
       const activeIdSet = new Set(members.filter(isActiveMember).map(m => m.id));
       const initialIds = normalizeMemberIdList(cs.memberIds).filter(id => activeIdSet.has(id));
       const countVal = initialIds.length > 0 ? initialIds.length : (cs.participantsCount || 12);
-      const centerDisplay = getCenterDisplayValue(cs.centerMemberId, cs.centerName, "coupling");
+      const centerEntries = getSongCentersResolved(cs);
       return `
         <div class="coupling-editor-row bg-white border border-[#DCE8E1] rounded-xl p-2.5 space-y-2">
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-            <div class="sm:col-span-5">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+            <div class="sm:col-span-4">
               <input type="text" data-field="title" value="${escapeHtml(cs.title || "")}" placeholder="Judul Coupling Song *" required class="field-input !py-1.5 !text-xs" />
             </div>
-            <div class="sm:col-span-4">
-              <input type="text" data-field="centerInput" list="dl-center-coupling" value="${escapeHtml(centerDisplay)}" placeholder="Pilih non-SB / ketik manual..." onchange="handleCenterInputChange(this, 'coupling')" oninput="handleCenterInputChange(this, 'coupling')" class="field-input !py-1.5 !text-xs" title="Daftar menampilkan non-Senbatsu. Tetap bisa ketik manual nama member Senbatsu." />
+            <div class="sm:col-span-5">
+              ${buildMultiCenterWidgetHtml({ scope: "coupling", listId: "dl-center-coupling", entries: centerEntries, placeholder: "+ Center (non-SB / manual)..." })}
             </div>
             <div class="sm:col-span-2">
               <input type="number" data-field="participantsCount" min="1" value="${escapeHtml(countVal)}" placeholder="Jml" title="Jumlah Partisipan" class="field-input no-spin !py-1.5 !text-xs text-center tabular-nums" />
             </div>
-            <div class="sm:col-span-1 flex justify-end">
+            <div class="sm:col-span-1 flex justify-end pt-0.5">
               <button type="button" onclick="this.closest('.coupling-editor-row').remove()" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#C71F4C] hover:bg-[#FFF0F4] cursor-pointer" title="Hapus Coupling Song" aria-label="Hapus Coupling Song">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
               </button>
@@ -6748,7 +7052,7 @@
       const activeIdSet = new Set(members.filter(isActiveMember).map(m => m.id));
       const mainIds = normalizeMemberIdList(rel?.mainSong?.memberIds).filter(mid => activeIdSet.has(mid));
       const mainCountVal = mainIds.length > 0 ? mainIds.length : (rel?.mainSong?.participantsCount || 16);
-      const mainCenterDisplay = getCenterDisplayValue(rel?.mainSong?.centerMemberId, rel?.mainSong?.centerName, "main");
+      const mainCenterEntries = rel?.mainSong ? getSongCentersResolved(rel.mainSong) : [];
       const blockingEnabled = Boolean(rel?.mainSong?.blockingEnabled);
       const initialBlocking = normalizeMemberIdList(rel?.mainSong?.blockingOrder).filter(mid => mainIds.includes(mid));
       mainIds.forEach(mid => {
@@ -6760,7 +7064,9 @@
         : (formatDateToInputISO(rel?.releaseDate) || getEffectiveReferenceDateIso());
 
       const mainSenbatsuSet = new Set(mainIds);
-      if (rel?.mainSong?.centerMemberId) mainSenbatsuSet.add(rel.mainSong.centerMemberId);
+      mainCenterEntries.forEach(ce => {
+        if (ce.memberId) mainSenbatsuSet.add(ce.memberId);
+      });
 
       openModal(
         isEdit ? "Edit Single / Album" : "Tambah Single / Album Baru",
@@ -6805,8 +7111,8 @@
                   <input name="mainTitle" required value="${escapeHtml(rel?.mainSong?.title || "")}" placeholder="Judul lagu utama" class="field-input !py-2 !text-xs" />
                 </div>
                 <div class="sm:col-span-5">
-                  <label class="block text-[11px] font-semibold text-[#6E4D00] mb-1">Center Main Song * <span class="font-normal opacity-80">(ketik / pilih)</span></label>
-                  <input name="mainCenterInput" list="dl-center-main" required value="${escapeHtml(mainCenterDisplay)}" placeholder="Ketik / pilih Center..." onchange="handleCenterInputChange(this, 'main')" oninput="handleCenterInputChange(this, 'main')" class="field-input !py-2 !text-xs" title="Format: Nama Panggilan · Team · Jumlah Center Main Song" />
+                  <label class="block text-[11px] font-semibold text-[#6E4D00] mb-1">Center Main Song <span class="font-normal opacity-80">(bisa &gt;1 / W-Center)</span></label>
+                  ${buildMultiCenterWidgetHtml({ scope: "main", listId: "dl-center-main", entries: mainCenterEntries, placeholder: "+ Tambah Center..." })}
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-[#6E4D00] mb-1">Senbatsu *</label>
@@ -6878,7 +7184,12 @@
       e.preventDefault();
       const fd = new FormData(e.target);
       const isEdit = Boolean(id);
-      const mainCenterResolved = resolveCenterFromInputValue(fd.get("mainCenterInput"), "main");
+      const mainCenterWidget = e.target.querySelector(".multi-center-widget[data-center-scope='main']");
+      const mainCenterData = readMultiCenterWidget(mainCenterWidget, "main");
+      if (!mainCenterData.centerMemberIds.length && !mainCenterData.centerNames.length) {
+        showToast("Pilih minimal 1 Center Main Song.", "warning");
+        return;
+      }
       const mainPicker = e.target.querySelector(".participant-picker[data-picker-scope='main']");
       const mainMemberIds = readCheckedMemberIds(mainPicker).filter(mid => isActiveMember(members.find(m => m.id === mid)));
       const mainCountInput = Math.max(1, parseInt(fd.get("mainParticipantsCount"), 10) || 16);
@@ -6896,15 +7207,17 @@
       document.querySelectorAll("#coupling-editor-list .coupling-editor-row").forEach(row => {
         const title = String(row.querySelector("[data-field='title']")?.value || "").trim();
         if (!title) return;
-        const cRaw = String(row.querySelector("[data-field='centerInput']")?.value || "").trim();
-        const cResolved = resolveCenterFromInputValue(cRaw, "coupling");
+        const cWidget = row.querySelector(".multi-center-widget[data-center-scope='coupling']");
+        const cData = readMultiCenterWidget(cWidget, "coupling");
         const cIds = readCheckedMemberIds(row.querySelector(".participant-picker")).filter(mid => isActiveMember(members.find(m => m.id === mid)));
         const rawCount = Math.max(1, parseInt(row.querySelector("[data-field='participantsCount']")?.value, 10) || 1);
         couplingSongs.push({
           id: uid("cs"),
           title,
-          centerMemberId: cResolved.centerMemberId,
-          centerName: cResolved.centerName,
+          centerMemberId: cData.centerMemberId,
+          centerName: cData.centerName,
+          centerMemberIds: cData.centerMemberIds,
+          centerNames: cData.centerNames,
           memberIds: cIds,
           participantsCount: cIds.length > 0 ? cIds.length : rawCount
         });
@@ -6918,8 +7231,10 @@
         releaseDate: fd.get("releaseDate"),
         mainSong: {
           title: fd.get("mainTitle"),
-          centerMemberId: mainCenterResolved.centerMemberId,
-          centerName: mainCenterResolved.centerName,
+          centerMemberId: mainCenterData.centerMemberId,
+          centerName: mainCenterData.centerName,
+          centerMemberIds: mainCenterData.centerMemberIds,
+          centerNames: mainCenterData.centerNames,
           memberIds: mainMemberIds,
           blockingEnabled: mainBlockingEnabled,
           blockingOrder: mainBlockingOrder,
@@ -7136,26 +7451,47 @@
       );
     }
 
-    async function fetchGasDirectJson(url, options = {}, timeoutMs = 20000) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { ...options, signal: controller.signal, redirect: "follow" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        let parsed = null;
+    function isGasAbortError(err) {
+      if (!err || typeof err !== "object") return false;
+      const msg = String(err.message || "").toLowerCase();
+      return err.name === "AbortError" || err.code === "ABORT_ERR" || msg.includes("aborted") || msg.includes("timeout");
+    }
+
+    async function fetchGasDirectJson(url, options = {}, timeoutMs = 35000, retries = 0) {
+      const method = String(options.method || "GET").toUpperCase();
+      const maxAttempts = method === "GET" ? Math.max(1, retries + 1) : 1;
+      let lastErr = null;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          parsed = JSON.parse(text);
-        } catch {
-          throw new Error('Respons Google Sheets bukan JSON valid. Pastikan Deploy → Web app diset "Siapa saja (Anyone)".');
+          const res = await fetch(url, { ...options, signal: controller.signal, redirect: "follow" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          let parsed = null;
+          try {
+            parsed = JSON.parse(text);
+          } catch {
+            throw new Error('Respons Google Sheets bukan JSON valid. Pastikan Deploy → Web app diset "Siapa saja (Anyone)".');
+          }
+          if (!parsed || typeof parsed !== "object") {
+            throw new Error("Format respons Google Sheets tidak valid.");
+          }
+          return parsed;
+        } catch (err) {
+          lastErr = isGasAbortError(err)
+            ? new Error(`Koneksi Google Sheets timeout (>${Math.round(timeoutMs / 1000)} dtk).`)
+            : err;
+          if (attempt < maxAttempts && isGasAbortError(err)) {
+            await new Promise(r => setTimeout(r, 900));
+            continue;
+          }
+          throw lastErr;
+        } finally {
+          clearTimeout(timer);
         }
-        if (!parsed || typeof parsed !== "object") {
-          throw new Error("Format respons Google Sheets tidak valid.");
-        }
-        return parsed;
-      } finally {
-        clearTimeout(timer);
       }
+      throw lastErr || new Error("Gagal menghubungi Google Sheets.");
     }
 
     function startDirectGasPolling() {
@@ -7176,14 +7512,14 @@
       const sep = directGasUrl.includes("?") ? "&" : "?";
       try {
         if (onlyIfNewer && hasCompletedInitialHydrate) {
-          const verData = await fetchGasDirectJson(`${directGasUrl}${sep}action=version&t=${Date.now()}`, { method: "GET", cache: "no-store" }, 12000);
+          const verData = await fetchGasDirectJson(`${directGasUrl}${sep}action=version&t=${Date.now()}`, { method: "GET", cache: "no-store" }, 20000, 1);
           if (!verData.ok) throw new Error(verData.error || "Gagal cek revisi Google Sheets.");
           const remoteRev = Number(verData.revision) || 0;
           if (!verData.sheetEdited && remoteRev <= serverRevision) {
             return "unchanged";
           }
         }
-        const data = await fetchGasDirectJson(`${directGasUrl}${sep}action=pull&t=${Date.now()}`, { method: "GET", cache: "no-store" });
+        const data = await fetchGasDirectJson(`${directGasUrl}${sep}action=pull&t=${Date.now()}`, { method: "GET", cache: "no-store" }, 35000, 1);
         if (!data.ok) throw new Error(data.error || "Gagal menarik data dari Google Sheets.");
         const remoteRev = Number(data.revision) || 0;
         const sheetName = String(data.spreadsheetName || sheetConfig.gasSheetName || "Google Sheets").trim();
@@ -7219,6 +7555,9 @@
         }
         return data.hasData ? "updated" : "empty";
       } catch (err) {
+        if (silent && onlyIfNewer && hasCompletedInitialHydrate && isGasAbortError(err)) {
+          return "skipped";
+        }
         const msg = err?.message || "Gagal menarik data dari Google Sheets.";
         applyServerSheetMeta({
           configured: true,
@@ -7262,7 +7601,7 @@
             summary: reason,
             snapshot: getAllSyncDatasetsSnapshot()
           })
-        }, 25000);
+        }, 40000);
         if (data.conflict && data.snapshot && typeof data.snapshot === "object") {
           serverRevision = Number(data.revision) || serverRevision;
           isApplyingRemoteSync = true;
@@ -9449,9 +9788,9 @@
     function getMemberReleaseBlockingInfo(memberId, rel) {
       const mainSong = rel && rel.mainSong ? rel.mainSong : null;
       if (!mainSong) return { inSenbatsu: false, pos: null, isCenter: false };
-      const mainMember = findMemberByRef(mainSong.centerMemberId, mainSong.centerName);
-      const centerId = mainMember ? mainMember.id : (mainSong.centerMemberId || "");
-      const isCenter = Boolean(centerId && memberId === centerId);
+      const mainCenterEntries = getSongCentersResolved(mainSong);
+      const centerIdSet = new Set(mainCenterEntries.map(c => c.memberId).filter(Boolean));
+      const isCenter = centerIdSet.has(memberId);
       const blockIds = mainSong.blockingEnabled ? normalizeMemberIdList(mainSong.blockingOrder) : [];
       const bIdx = blockIds.indexOf(memberId);
       const mainIds = normalizeMemberIdList(mainSong.memberIds);
@@ -10490,121 +10829,152 @@
       const winners = computeTheaterSetlistWinners();
 
       viewport.innerHTML = `
-        <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3.5 items-start animate-in">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start animate-in">
           ${filtered.map(sl => {
             const st = getTheaterCategoryStyle(sl.category);
             const songsOnly = sl.tracks.filter(t => t.kind === "song");
-            const unitCount = songsOnly.filter(t => t.isUnit).length;
             const showCount = getTheaterSetlistShowCount(sl.id);
             const winnerInfo = winners.bySetlist.get(sl.id);
             const winnerMem = winnerInfo
               ? members.find(m => Array.isArray(winners.byMember.get(m.id)) && winners.byMember.get(m.id).some(w => w.setlistId === sl.id))
               : null;
+            const isExpanded = Array.isArray(uiState.expandedTheaterIds) && uiState.expandedTheaterIds.includes(sl.id);
 
             return `
               <article class="theater-card ${sl.isInactive ? 'is-inactive' : ''} rounded-[20px] overflow-hidden flex flex-col min-w-0">
-                <!-- Playbill Ticket Curtain Header (inspired by 48-group setlist card) -->
-                <div class="theater-curtain-header px-3.5 py-2.5 text-white flex items-center justify-between gap-2" style="background-color:${st.hex};">
-                  <span class="px-2 py-0.5 rounded-lg bg-white/20 backdrop-blur-sm font-display font-extrabold text-xs tracking-wide shrink-0 ring-1 ring-white/25">
-                    ${escapeHtml(sl.code || sl.category)}
-                  </span>
-                  <h2 class="font-display font-extrabold text-sm leading-tight text-center truncate flex-1 drop-shadow-sm" title="${escapeHtml(sl.title)}">
-                    ${escapeHtml(sl.title)}
-                  </h2>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="px-1.5 py-[1px] rounded-full text-[8.5px] font-extrabold uppercase tracking-wider ${sl.isInactive ? 'theater-status-inactive' : 'theater-status-active'}">
-                      ${sl.isInactive ? 'Nonaktif' : 'Aktif'}
-                    </span>
-                    <span class="text-[10.5px] font-bold text-white/95 tabular-nums">${escapeHtml(formatCompactDateSlash(sl.premiereDate))}</span>
+                <!-- Playbill Ticket Curtain Header (click toggles full setlist) -->
+                <div
+                  role="button"
+                  tabindex="0"
+                  onclick="toggleTheaterCard('${sl.id}')"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTheaterCard('${sl.id}');}"
+                  aria-expanded="${isExpanded}"
+                  class="theater-curtain-header px-3 py-2.5 text-white cursor-pointer select-none"
+                  style="background-color:${st.hex};"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="px-1.5 py-[1px] rounded-md bg-white/20 backdrop-blur-sm font-display font-extrabold text-[10px] tracking-wide shrink-0 ring-1 ring-white/25">
+                          ${escapeHtml(sl.code || sl.category)}
+                        </span>
+                        <span class="px-1.5 py-[1px] rounded-full text-[8.5px] font-extrabold uppercase tracking-wider ${sl.isInactive ? 'theater-status-inactive' : 'theater-status-active'}">
+                          ${sl.isInactive ? 'Nonaktif' : 'Aktif'}
+                        </span>
+                        <span class="text-[9.5px] font-semibold text-white/90 tabular-nums">${escapeHtml(formatCompactDateSlash(sl.premiereDate))}</span>
+                      </div>
+                      <h2 class="font-display font-extrabold text-sm leading-tight truncate mt-1 drop-shadow-sm" title="${escapeHtml(sl.title)}">
+                        ${escapeHtml(sl.title)}
+                      </h2>
+                      <p class="text-[9.5px] text-white/85 mt-0.5 tabular-nums truncate">
+                        ${songsOnly.length} lagu · ${showCount} show${winnerMem && !sl.isInactive ? ` · ★ ${escapeHtml(winnerMem.nickName)}` : ''}
+                      </p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0 pt-0.5">
+                      <button type="button" onclick="event.stopPropagation();duplicateTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Duplikasi Setlist" aria-label="Duplikasi ${escapeHtml(sl.title)}">
+                        <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      </button>
+                      <button type="button" onclick="event.stopPropagation();openTheaterSetlistModal('${sl.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Edit Setlist" aria-label="Edit ${escapeHtml(sl.title)}">
+                        <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                      </button>
+                      <button type="button" onclick="event.stopPropagation();deleteTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-[#B91B46] text-white flex items-center justify-center cursor-pointer transition-colors" title="Hapus Setlist" aria-label="Hapus ${escapeHtml(sl.title)}">
+                        <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                      </button>
+                      <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center transition-transform ${isExpanded ? 'rotate-180' : ''}" title="${isExpanded ? 'Sembunyikan' : 'Tampilkan'} setlist">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                <!-- Sub-Header Columns: Track | Song | Center | Total Show (from Jadwal) -->
-                <div class="grid grid-cols-[44px_minmax(0,1fr)_76px_46px] items-center px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide border-b border-[#DCE8E1] tabular-nums" style="background:${sl.isInactive ? '#E6ECEA' : st.soft}; color:${sl.isInactive ? '#4C5953' : st.dark};">
-                  <span class="text-center">Track</span>
-                  <span class="px-1.5">Song</span>
-                  <span class="px-1 truncate">Center</span>
-                  <span class="text-center" title="Total penampilan setlist dari akumulasi Jadwal">${showCount}</span>
-                </div>
+                ${isExpanded ? `
+                  <!-- Sub-Header Columns: Track | Song | Center | Total Show (from Jadwal) -->
+                  <div class="grid grid-cols-[44px_minmax(0,1fr)_82px_42px] items-center px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide border-b border-[#DCE8E1] tabular-nums" style="background:${sl.isInactive ? '#E6ECEA' : st.soft}; color:${sl.isInactive ? '#4C5953' : st.dark};">
+                    <span class="text-center">Track</span>
+                    <span class="px-1.5">Song</span>
+                    <span class="px-1 text-center truncate">Center</span>
+                    <span class="text-center" title="Total penampilan setlist dari akumulasi Jadwal">${showCount}</span>
+                  </div>
 
-                <!-- Track Rows (M00–M16 + MC/ENC Dividers) -->
-                <div class="divide-y divide-[#EFF4F1] text-[11px] tabular-nums">
-                  ${sl.tracks.map(tr => {
-                    if (tr.kind === "divider") {
-                      const isEnc = tr.code === "ENC";
+                  <!-- Track Rows (M00–M16 + MC/ENC Dividers) -->
+                  <div class="divide-y divide-[#EFF4F1] text-[11px] tabular-nums">
+                    ${sl.tracks.map(tr => {
+                      if (tr.kind === "divider") {
+                        const isEnc = tr.code === "ENC";
+                        return `
+                          <div class="theater-divider-row ${isEnc ? 'is-enc' : ''} px-2.5 py-0.5 grid grid-cols-[44px_1fr] items-center text-[9.5px] font-extrabold tracking-widest uppercase">
+                            <span class="text-center">${escapeHtml(tr.code)}</span>
+                            <span class="px-1.5 opacity-60 text-[8.5px] font-semibold tracking-wider">${isEnc ? 'Encore Stage' : 'Talk Session'}</span>
+                          </div>
+                        `;
+                      }
+
+                      const validBlocking = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(id => members.some(mm => mm.id === id)) : [];
+                      const blockCount = validBlocking.length;
+                      const cMember = blockCount > 0
+                        ? members.find(mm => mm.id === validBlocking[0])
+                        : findMemberByRef(tr.centerMemberId, tr.centerName);
+                      const cStyle = cMember ? getTeamStyle(cMember.currentTeam) : null;
+                      const cLabel = cMember ? (cMember.nickName || cMember.fullName) : (blockCount > 0 ? "" : (tr.centerName || ""));
+                      const dispCount = blockCount > 0 ? blockCount : (Number(tr.participantsCount) || 0);
+                      const isOverture = tr.code === "M00";
+
                       return `
-                        <div class="theater-divider-row ${isEnc ? 'is-enc' : ''} px-2.5 py-0.5 grid grid-cols-[44px_1fr] items-center text-[9.5px] font-extrabold tracking-widest uppercase">
-                          <span class="text-center">${escapeHtml(tr.code)}</span>
-                          <span class="px-1.5 opacity-60 text-[8.5px] font-semibold tracking-wider">${isEnc ? 'Encore Stage' : 'Talk Session'}</span>
+                        <div class="theater-track-row ${tr.isUnit ? 'is-unit' : ''} grid grid-cols-[44px_minmax(0,1fr)_82px_42px] items-center px-2.5 py-[5px] gap-0.5">
+                          <span class="text-center font-bold text-[10.5px] ${tr.isUnit ? '' : 'text-[#45564E]'}" style="${tr.isUnit && !sl.isInactive ? `color:${st.unitText}` : ''}">${escapeHtml(tr.code)}</span>
+                          <span class="px-1.5 truncate font-semibold ${tr.isUnit ? '' : 'text-[#17231D]'}" style="${tr.isUnit && !sl.isInactive ? `color:${st.unitText}` : ''}" title="${escapeHtml(tr.title || (isOverture ? 'Overture' : 'Belum diberi judul'))}${tr.isUnit ? ' (Unit Song)' : ''}">
+                            ${tr.title ? escapeHtml(tr.title) : `<span class="text-[#A4B3AB] italic font-normal">—</span>`}
+                          </span>
+                          <div class="px-1 truncate min-w-0 text-center flex justify-center">
+                            ${cLabel ? (
+                              cMember
+                                ? `<button type="button" onclick="openMemberDetailModal('${cMember.id}')" class="text-[10px] font-bold hover:underline cursor-pointer truncate max-w-full inline-flex items-center justify-center gap-1" style="color:${sl.isInactive ? '#5F6E67' : cStyle.hex}" title="${escapeHtml(cMember.fullName)}"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${sl.isInactive ? '#8C9993' : cStyle.hex}"></span><span class="truncate">${escapeHtml(cLabel)}</span></button>`
+                                : `<span class="text-[10px] font-semibold text-[#51625A] truncate block text-center" title="${escapeHtml(cLabel)}">${escapeHtml(cLabel)}</span>`
+                            ) : `<span class="text-[10px] text-[#C0CCC6]">—</span>`}
+                          </div>
+                          <div class="flex justify-center">
+                            <button
+                              type="button"
+                              onclick="openTheaterBlockingModal('${sl.id}', '${tr.id}')"
+                              class="theater-part-btn ${blockCount > 0 ? 'has-block' : 'no-block'}"
+                              title="${blockCount > 0 ? `Bloking tersimpan (${blockCount} posisi) · Klik untuk ubah` : `Klik untuk entry bloking ${tr.code}`}"
+                            >
+                              ${dispCount > 0 ? dispCount : (isOverture ? '—' : '+')}
+                            </button>
+                          </div>
                         </div>
                       `;
-                    }
+                    }).join("")}
+                  </div>
 
-                    const validBlocking = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(id => members.some(mm => mm.id === id)) : [];
-                    const blockCount = validBlocking.length;
-                    const cMember = blockCount > 0
-                      ? members.find(mm => mm.id === validBlocking[0])
-                      : findMemberByRef(tr.centerMemberId, tr.centerName);
-                    const cStyle = cMember ? getTeamStyle(cMember.currentTeam) : null;
-                    const cLabel = cMember ? (cMember.nickName || cMember.fullName) : (blockCount > 0 ? "" : (tr.centerName || ""));
-                    const dispCount = blockCount > 0 ? blockCount : (Number(tr.participantsCount) || 0);
-                    const isOverture = tr.code === "M00";
-
-                    return `
-                      <div class="theater-track-row ${tr.isUnit ? 'is-unit' : ''} grid grid-cols-[44px_minmax(0,1fr)_76px_46px] items-center px-2.5 py-[5px] gap-0.5">
-                        <span class="text-center font-bold text-[10.5px] ${tr.isUnit ? '' : 'text-[#45564E]'}" style="${tr.isUnit && !sl.isInactive ? `color:${st.unitText}` : ''}">${escapeHtml(tr.code)}</span>
-                        <span class="px-1.5 truncate font-semibold ${tr.isUnit ? '' : 'text-[#17231D]'}" style="${tr.isUnit && !sl.isInactive ? `color:${st.unitText}` : ''}" title="${escapeHtml(tr.title || (isOverture ? 'Overture' : 'Belum diberi judul'))}${tr.isUnit ? ' (Unit Song)' : ''}">
-                          ${tr.title ? escapeHtml(tr.title) : `<span class="text-[#A4B3AB] italic font-normal">—</span>`}
-                        </span>
-                        <div class="px-1 truncate min-w-0">
-                          ${cLabel ? (
-                            cMember
-                              ? `<button type="button" onclick="openMemberDetailModal('${cMember.id}')" class="text-[10px] font-bold hover:underline cursor-pointer truncate max-w-full inline-flex items-center gap-1" style="color:${sl.isInactive ? '#5F6E67' : cStyle.hex}" title="${escapeHtml(cMember.fullName)}"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${sl.isInactive ? '#8C9993' : cStyle.hex}"></span><span class="truncate">${escapeHtml(cLabel)}</span></button>`
-                              : `<span class="text-[10px] font-semibold text-[#51625A] truncate block" title="${escapeHtml(cLabel)}">${escapeHtml(cLabel)}</span>`
-                          ) : `<span class="text-[10px] text-[#C0CCC6]">—</span>`}
-                        </div>
-                        <div class="flex justify-center">
-                          <button
-                            type="button"
-                            onclick="openTheaterBlockingModal('${sl.id}', '${tr.id}')"
-                            class="theater-part-btn ${blockCount > 0 ? 'has-block' : 'no-block'}"
-                            title="${blockCount > 0 ? `Bloking tersimpan (${blockCount} posisi) · Klik untuk ubah` : `Klik untuk entry bloking ${tr.code}`}"
-                          >
-                            ${dispCount > 0 ? dispCount : (isOverture ? '—' : '+')}
-                          </button>
-                        </div>
+                  <!-- Card Footer Tools + Senshuuraku Date -->
+                  <div class="px-3.5 py-2 bg-[#F8FBF9] border-t border-[#E3ECE7] space-y-1.5 text-[10.5px]">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="inline-flex items-center gap-1.5 min-w-0">
+                        <span class="font-semibold text-[#4C5953] whitespace-nowrap">Senshuuraku:</span>
+                        <input
+                          type="date"
+                          value="${escapeHtml(formatDateToInputISO(sl.senshuurakuDate || ""))}"
+                          onchange="updateTheaterSenshuurakuDate('${sl.id}', this.value)"
+                          aria-label="Tanggal Senshuuraku ${escapeHtml(sl.title)}"
+                          title="Jika tanggal Senshuuraku terisi, setlist otomatis menjadi Nonaktif"
+                          class="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-lg border ${sl.isInactive ? 'border-[#9BA8A2] bg-[#ECEFEF] text-[#2F3A35]' : 'border-[#D4E2DA] bg-white text-[#17231D]'} cursor-pointer"
+                        />
+                        ${sl.senshuurakuDate ? `<button type="button" onclick="updateTheaterSenshuurakuDate('${sl.id}', '')" class="w-4 h-4 rounded hover:bg-[#FFEBEF] text-[#C71F4C] font-bold leading-none cursor-pointer flex items-center justify-center" title="Hapus tanggal Senshuuraku (aktifkan lagi)">×</button>` : ''}
                       </div>
-                    `;
-                  }).join("")}
-                </div>
-
-                <!-- Card Footer Actions + Senshuuraku Date (auto-inactivates when filled) -->
-                <div class="px-3.5 py-2 bg-[#F8FBF9] border-t border-[#E3ECE7] space-y-1.5 text-[10.5px]">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="inline-flex items-center gap-1.5 min-w-0">
-                      <span class="font-semibold text-[#4C5953] whitespace-nowrap">Senshuuraku:</span>
-                      <input
-                        type="date"
-                        value="${escapeHtml(formatDateToInputISO(sl.senshuurakuDate || ""))}"
-                        onchange="updateTheaterSenshuurakuDate('${sl.id}', this.value)"
-                        aria-label="Tanggal Senshuuraku ${escapeHtml(sl.title)}"
-                        title="Jika tanggal Senshuuraku terisi, setlist otomatis menjadi Nonaktif"
-                        class="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-lg border ${sl.isInactive ? 'border-[#9BA8A2] bg-[#ECEFEF] text-[#2F3A35]' : 'border-[#D4E2DA] bg-white text-[#17231D]'} cursor-pointer"
-                      />
-                      ${sl.senshuurakuDate ? `<button type="button" onclick="updateTheaterSenshuurakuDate('${sl.id}', '')" class="w-4 h-4 rounded hover:bg-[#FFEBEF] text-[#C71F4C] font-bold leading-none cursor-pointer flex items-center justify-center" title="Hapus tanggal Senshuuraku (aktifkan lagi)">×</button>` : ''}
+                      ${winnerMem && !sl.isInactive ? `
+                        <span class="text-[9.5px] font-bold text-[#8C6200] truncate shrink-0" title="Center dengan total group song terbanyak">★ ${escapeHtml(winnerMem.nickName)} (${winnerInfo.count})</span>
+                      ` : `<span class="text-[9.5px] text-[#7A8A82] tabular-nums shrink-0">${songsOnly.length} lagu</span>`}
                     </div>
-                    ${winnerMem && !sl.isInactive ? `
-                      <span class="text-[9.5px] font-bold text-[#8C6200] truncate shrink-0" title="Center dengan total group song terbanyak">★ ${escapeHtml(winnerMem.nickName)} (${winnerInfo.count})</span>
-                    ` : `<span class="text-[9.5px] text-[#7A8A82] tabular-nums shrink-0">${songsOnly.length} lagu</span>`}
-                  </div>
-                  <div class="flex items-center justify-between pt-1 border-t border-[#EAF1EC]">
-                    <button type="button" onclick="uiState.theaterBlockingSetlistId='${sl.id}'; setTheaterSubView('blocking');" class="font-bold text-[#8C5E00] hover:underline cursor-pointer">Bloking M01</button>
-                    <div class="flex items-center gap-3">
-                      <button type="button" onclick="openTheaterSetlistModal('${sl.id}')" class="font-semibold text-[#2E8B57] hover:underline cursor-pointer">Edit Setlist</button>
-                      <button type="button" onclick="deleteTheaterSetlist('${sl.id}')" class="font-semibold text-[#C71F4C] hover:underline cursor-pointer">Hapus</button>
+                    <div class="flex items-center justify-between pt-1 border-t border-[#EAF1EC]">
+                      <button type="button" onclick="uiState.theaterBlockingSetlistId='${sl.id}'; setTheaterSubView('blocking');" class="font-bold text-[#8C5E00] hover:underline cursor-pointer">Bloking M01</button>
+                      <button type="button" onclick="copyTheaterSetlistText('${sl.id}')" class="inline-flex items-center gap-1 font-semibold text-[#216E43] hover:underline cursor-pointer" title="Salin teks setlist teater">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Salin Setlist</span>
+                      </button>
                     </div>
                   </div>
-                </div>
+                ` : ``}
               </article>
             `;
           }).join("")}
@@ -10772,7 +11142,7 @@
                 <span class="text-center">Track</span>
                 <span>Judul Lagu</span>
                 <span class="px-2">Tipe</span>
-                <span>Center</span>
+                <span class="text-center">Center</span>
                 <span class="text-center">Jml</span>
                 <span></span>
               </div>
@@ -12878,13 +13248,16 @@
       const code = String(tr?.code || `M${String(idx).padStart(2, "0")}`).trim().toUpperCase();
       const block = normalizeMemberIdList(tr?.blockingOrder);
       const rawCount = Number(tr?.participantsCount);
+      const trCenters = normalizeMultiCenterFields(tr);
       return {
         id: tr?.id || uid("etr"),
         kind: "song",
         code,
         title: String(tr?.title || "").trim(),
-        centerMemberId: String(tr?.centerMemberId || "").trim(),
-        centerName: String(tr?.centerName || "").trim(),
+        centerMemberId: trCenters.centerMemberId,
+        centerName: trCenters.centerName,
+        centerMemberIds: trCenters.centerMemberIds,
+        centerNames: trCenters.centerNames,
         participantsCount: Number.isFinite(rawCount) && rawCount >= 0 ? rawCount : (block.length || 0),
         blockingOrder: block
       };
@@ -13228,8 +13601,18 @@
 
       if (subbar) {
         subbar.innerHTML = `
-          <div class="relative flex-1 min-w-0">
-            <input type="search" value="${escapeHtml(uiState.eventsSearch)}" oninput="handleEventsSearch(this.value)" placeholder="Cari ${escapeHtml(stCat.label.toLowerCase())}, lagu, atau venue..." class="field-input !py-1.5 !text-xs w-full lg:w-72" aria-label="Cari events" />
+          <div class="flex flex-wrap items-center gap-2 w-full justify-between">
+            <div class="relative flex-1 min-w-[200px]">
+              <input type="search" value="${escapeHtml(uiState.eventsSearch)}" oninput="handleEventsSearch(this.value)" placeholder="Cari ${escapeHtml(stCat.label.toLowerCase())}, lagu, atau venue..." class="field-input !py-1.5 !text-xs w-full lg:w-72" aria-label="Cari events" />
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="toggleAllEventCards(true, 'events')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Buka semua setlist">Buka</button>
+              <button type="button" onclick="toggleAllEventCards(false, 'events')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Tutup semua setlist">Tutup</button>
+              <button type="button" onclick="openCenterRotationModal('events')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap inline-flex items-center gap-1" title="Analisa rotasi & pemerataan Center Event">
+                <svg class="w-3.5 h-3.5 text-[#216E43]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                <span>Rotasi</span>
+              </button>
+            </div>
           </div>
         `;
       }
@@ -13341,89 +13724,437 @@
       `;
     }
 
-    function renderConcertCardsGridHtml(list, stCat, source = "events") {
-      const srcArg = source === "birthday" ? "birthday" : "events";
-      return `
-        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-          ${list.map(ev => {
-            const songsOnly = (ev.tracks || []).filter(t => t.kind === "song" && t.code !== "M00");
-            const ancCount = (ev.tracks || []).filter(t => t.kind === "anc").length;
-            return `
-              <article class="event-card rounded-[22px] overflow-hidden flex flex-col min-w-0">
-                <div class="px-4 py-3 text-white flex items-center justify-between gap-2" style="background:${stCat.hex};">
-                  <span class="text-[11px] font-bold tracking-wide opacity-90 shrink-0">${escapeHtml(ev.code || stCat.label)}</span>
-                  <h2 class="font-display font-bold text-sm sm:text-[15px] text-center truncate flex-1">${escapeHtml(ev.title)}</h2>
-                  <span class="text-[10.5px] font-semibold tabular-nums shrink-0 opacity-95">${escapeHtml(ev.date ? formatShortDateID(ev.date).replace(/^.+,\s*/, '') : '')}</span>
-                </div>
+    // --- Collapsible Cards, Duplikasi, Salin Setlist & Analisa Rotasi Center ---
+    function toggleEventCard(id, source = "events") {
+      if (!Array.isArray(uiState.expandedEventIds)) uiState.expandedEventIds = [];
+      const idx = uiState.expandedEventIds.indexOf(id);
+      if (idx >= 0) uiState.expandedEventIds.splice(idx, 1);
+      else uiState.expandedEventIds.push(id);
+      if (source === "birthday") renderBirthday();
+      else renderEvents();
+    }
 
-                ${ev.venue ? `
-                  <div class="px-4 py-2 ${srcArg === 'birthday' ? 'bg-[#FDF8FA]' : 'bg-[#F8FBF9]'} border-b border-[#E7EFEA] flex items-center gap-2 text-[11px] text-[#51625A]">
-                    <span class="truncate">${escapeHtml(ev.venue)}</span>
-                  </div>
-                ` : ""}
+    function toggleAllEventCards(expand, source = "events") {
+      if (!Array.isArray(uiState.expandedEventIds)) uiState.expandedEventIds = [];
+      if (source === "birthday") {
+        const ids = birthdayEventsList.map(ev => ev.id);
+        uiState.expandedEventIds = expand
+          ? [...new Set([...uiState.expandedEventIds, ...ids])]
+          : uiState.expandedEventIds.filter(id => !ids.includes(id));
+        renderBirthday();
+      } else {
+        const catIds = eventsList.filter(ev => ev.category === uiState.eventsSubMenu).map(ev => ev.id);
+        uiState.expandedEventIds = expand
+          ? [...new Set([...uiState.expandedEventIds, ...catIds])]
+          : uiState.expandedEventIds.filter(id => !catIds.includes(id));
+        renderEvents();
+      }
+    }
 
-                <div class="grid grid-cols-[58px_minmax(0,1fr)_82px_48px] items-center px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide border-b border-[#E4ECE7] tabular-nums" style="background:${stCat.soft}; color:${stCat.dark};">
-                  <span class="text-center">Track</span>
-                  <span class="px-1.5">Song</span>
-                  <span class="px-1 truncate">Center</span>
-                  <span class="text-center" aria-hidden="true"></span>
-                </div>
+    function toggleTheaterCard(id) {
+      if (!Array.isArray(uiState.expandedTheaterIds)) uiState.expandedTheaterIds = [];
+      const idx = uiState.expandedTheaterIds.indexOf(id);
+      if (idx >= 0) uiState.expandedTheaterIds.splice(idx, 1);
+      else uiState.expandedTheaterIds.push(id);
+      renderTheater();
+    }
 
-                <div class="divide-y divide-[#EFF4F1] text-[11.5px] tabular-nums">
-                  ${(ev.tracks || []).map(tr => {
-                    if (tr.kind === "anc") {
-                      const isVtr = String(tr.code || "").toUpperCase() === "VTR";
-                      const tagLabel = isVtr ? "VTR" : "ANC";
-                      const fallbackTitle = isVtr ? "Video / VTR" : "Announcement";
-                      return `
-                        <div class="ev-anc-row px-3 py-2 grid grid-cols-[58px_minmax(0,1fr)] items-center" style="${isVtr ? 'background:#F0F7FC; border-left:3px solid #2B7DA8;' : ''}">
-                          <span class="ev-anc-code text-center text-[9.5px] font-extrabold uppercase whitespace-nowrap" style="${isVtr ? 'color:#1C5F85;' : ''}">${tagLabel}</span>
-                          <span class="ev-anc-text px-1.5 text-[11px] font-semibold truncate" style="${isVtr ? 'color:#164A68;' : ''}" title="${escapeHtml(tr.title || fallbackTitle)}">${escapeHtml(tr.title || fallbackTitle)}</span>
-                        </div>
-                      `;
-                    }
-                    if (tr.kind === "divider") {
-                      return `
-                        <div class="px-3 py-1 bg-[#F5F9F7] grid grid-cols-[58px_1fr] items-center text-[9.5px] font-extrabold tracking-widest uppercase text-[#667D71]">
-                          <span class="text-center">${escapeHtml(tr.code)}</span>
-                          <span class="px-1.5 opacity-75 font-semibold">${tr.code === "ENC" ? "Encore Stage" : "Talk Session"}</span>
-                        </div>
-                      `;
-                    }
-                    const validIds = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(id => members.some(mm => mm.id === id)) : [];
-                    const count = validIds.length || tr.participantsCount || 0;
-                    const cObj = validIds.length
-                      ? members.find(mm => mm.id === validIds[0])
-                      : findMemberByRef(tr.centerMemberId, tr.centerName);
-                    const cLabel = cObj ? (cObj.nickName || cObj.fullName) : (tr.centerName || "");
-                    const cStyle = cObj ? getTeamStyle(cObj.currentTeam) : null;
-                    const isOverture = tr.code === "M00";
+    function toggleAllTheaterCards(expand) {
+      if (!Array.isArray(uiState.expandedTheaterIds)) uiState.expandedTheaterIds = [];
+      const catIds = theaterSetlists.filter(s => s.category === uiState.theaterCategory).map(s => s.id);
+      uiState.expandedTheaterIds = expand
+        ? [...new Set([...uiState.expandedTheaterIds, ...catIds])]
+        : uiState.expandedTheaterIds.filter(id => !catIds.includes(id));
+      renderTheater();
+    }
+
+    function toggleTracklistCard(id) {
+      if (!Array.isArray(uiState.expandedReleaseIds)) uiState.expandedReleaseIds = [];
+      const idx = uiState.expandedReleaseIds.indexOf(id);
+      if (idx >= 0) uiState.expandedReleaseIds.splice(idx, 1);
+      else uiState.expandedReleaseIds.push(id);
+      renderTracklist();
+    }
+
+    function toggleAllTracklistCards(expand) {
+      const ids = releases
+        .filter(r => uiState.tracklistType === "all" || r.type === uiState.tracklistType)
+        .map(r => r.id);
+      if (!Array.isArray(uiState.expandedReleaseIds)) uiState.expandedReleaseIds = [];
+      uiState.expandedReleaseIds = expand
+        ? [...new Set([...uiState.expandedReleaseIds, ...ids])]
+        : uiState.expandedReleaseIds.filter(id => !ids.includes(id));
+      renderTracklist();
+    }
+
+    function duplicateEventItem(id, source = "events") {
+      const store = getConcertStore(source);
+      const list = store.getList();
+      const orig = list.find(x => x.id === id);
+      if (!orig) return;
+      const clonedTracks = (orig.tracks || []).map(tr => ({
+        ...tr,
+        id: uid(tr.kind === "anc" ? "eanc" : (tr.kind === "divider" ? "ediv" : "etr")),
+        blockingOrder: Array.isArray(tr.blockingOrder) ? [...tr.blockingOrder] : [],
+        centerMemberIds: Array.isArray(tr.centerMemberIds) ? [...tr.centerMemberIds] : (tr.centerMemberId ? [tr.centerMemberId] : []),
+        centerNames: Array.isArray(tr.centerNames) ? [...tr.centerNames] : (tr.centerName ? [tr.centerName] : [])
+      }));
+      const copy = {
+        ...orig,
+        id: uid("ev"),
+        title: `${orig.title} (Salinan)`,
+        tracks: clonedTracks
+      };
+      store.setList([...list, copy]);
+      store.save();
+      if (!Array.isArray(uiState.expandedEventIds)) uiState.expandedEventIds = [];
+      if (!uiState.expandedEventIds.includes(copy.id)) uiState.expandedEventIds.push(copy.id);
+      store.render();
+      showToast(`"${orig.title}" berhasil diduplikasi.`, "success");
+    }
+
+    function duplicateTheaterSetlist(id) {
+      const orig = theaterSetlists.find(s => s.id === id);
+      if (!orig) return;
+      const clonedTracks = (orig.tracks || []).map((tr, i) => ({
+        ...tr,
+        id: `tr_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 5)}`,
+        blockingOrder: Array.isArray(tr.blockingOrder) ? [...tr.blockingOrder] : []
+      }));
+      const copy = {
+        ...orig,
+        id: `th_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        title: `${orig.title} (Salinan)`,
+        senshuurakuDate: "",
+        isInactive: false,
+        tracks: clonedTracks,
+        m01Blocking: Array.isArray(orig.m01Blocking) ? orig.m01Blocking.map(r => ({ ...r, extras: [...(r.extras || [])] })) : []
+      };
+      theaterSetlists = [...theaterSetlists, copy];
+      saveTheaterSetlists();
+      if (!Array.isArray(uiState.expandedTheaterIds)) uiState.expandedTheaterIds = [];
+      if (!uiState.expandedTheaterIds.includes(copy.id)) uiState.expandedTheaterIds.push(copy.id);
+      renderTheater();
+      showToast(`Setlist "${orig.title}" berhasil diduplikasi.`, "success");
+    }
+
+    function copyEventSetlistText(id, source = "events") {
+      const store = getConcertStore(source);
+      const ev = store.getList().find(x => x.id === id);
+      if (!ev) return;
+      const lines = [
+        `SETLIST: ${ev.title}${ev.code ? ` (${ev.code})` : ""}`,
+        ev.date ? `Tanggal: ${formatShortDateID(ev.date)}` : "",
+        ev.venue ? `Venue: ${ev.venue}` : "",
+        ""
+      ].filter((v, i) => i < 3 ? Boolean(v) : true);
+      (ev.tracks || []).forEach(tr => {
+        if (tr.kind === "divider") {
+          lines.push(`--- ${tr.code} ---`);
+        } else if (tr.kind === "anc") {
+          const tag = String(tr.code || "").toUpperCase() === "VTR" ? "VTR" : "ANC";
+          lines.push(`[${tag}] ${tr.title || (tag === "VTR" ? "Video / VTR" : "Announcement")}`);
+        } else {
+          const centers = getSongCentersResolved(tr).map(c => c.name).filter(Boolean);
+          const centerNote = (tr.code !== "M00" && centers.length) ? ` (Center: ${centers.join(", ")})` : "";
+          lines.push(`${tr.code}. ${tr.title || (tr.code === "M00" ? "Overture" : "-")}${centerNote}`);
+        }
+      });
+      copyTextToClipboardSafe(lines.join("\n"), `Setlist "${ev.title}" berhasil disalin!`);
+    }
+
+    function copyTheaterSetlistText(id) {
+      const sl = theaterSetlists.find(s => s.id === id);
+      if (!sl) return;
+      const lines = [
+        `SETLIST TEATER [${sl.code || sl.category}] ${sl.title}`,
+        sl.premiereDate ? `Shonichi: ${sl.premiereDate}` : "",
+        ""
+      ].filter((v, i) => i < 2 ? Boolean(v) : true);
+      (sl.tracks || []).forEach(tr => {
+        if (tr.kind === "divider") {
+          lines.push(`--- ${tr.code} ---`);
+        } else {
+          const validBlocking = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(mid => members.some(mm => mm.id === mid)) : [];
+          const cMember = validBlocking.length ? members.find(mm => mm.id === validBlocking[0]) : findMemberByRef(tr.centerMemberId, tr.centerName);
+          const cLabel = cMember ? (cMember.nickName || cMember.fullName) : (tr.centerName || "");
+          const centerNote = (tr.code !== "M00" && cLabel) ? ` (Center: ${cLabel})` : "";
+          const unitNote = tr.isUnit ? " [Unit]" : "";
+          lines.push(`${tr.code}. ${tr.title || "-"}${unitNote}${centerNote}`);
+        }
+      });
+      copyTextToClipboardSafe(lines.join("\n"), `Setlist "${sl.title}" berhasil disalin!`);
+    }
+
+    function copyReleaseTracklistText(id) {
+      const rel = releases.find(r => r.id === id);
+      if (!rel) return;
+      const mainCenters = getSongCentersResolved(rel.mainSong).map(c => c.name).filter(Boolean);
+      const lines = [
+        `${rel.type.toUpperCase()}: ${rel.title}${rel.code ? ` (${rel.code})` : ""}`,
+        rel.releaseDate ? `Rilis: ${formatDateIndonesian(rel.releaseDate)}` : "",
+        "",
+        `01. ${rel.mainSong.title} [Main]${mainCenters.length ? ` (Center: ${mainCenters.join(", ")})` : ""}`
+      ].filter((v, i) => i < 2 ? Boolean(v) : true);
+      (rel.couplingSongs || []).forEach((cs, idx) => {
+        const csCenters = getSongCentersResolved(cs).map(c => c.name).filter(Boolean);
+        lines.push(`0${idx + 2}. ${cs.title}${csCenters.length ? ` (Center: ${csCenters.join(", ")})` : ""}`);
+      });
+      copyTextToClipboardSafe(lines.join("\n"), `Tracklist "${rel.title}" berhasil disalin!`);
+    }
+
+    function openCenterRotationModal(scope = "events") {
+      const activeMembers = sortMembersAlphabetically(members.filter(isActiveMember));
+      const countMap = new Map();
+      let scopeLabel = "Events";
+      let totalSongs = 0;
+      let totalCenterSlots = 0;
+      let accentHex = "#008C58";
+
+      const bump = (memberId) => {
+        if (!memberId || !members.some(m => m.id === memberId)) return;
+        countMap.set(memberId, (countMap.get(memberId) || 0) + 1);
+        totalCenterSlots++;
+      };
+
+      if (scope === "tracklist") {
+        scopeLabel = "Tracklist (Single & Album)";
+        releases.forEach(rel => {
+          totalSongs += 1 + (rel.couplingSongs || []).length;
+          getSongCentersResolved(rel.mainSong).forEach(c => bump(c.memberId));
+          (rel.couplingSongs || []).forEach(cs => getSongCentersResolved(cs).forEach(c => bump(c.memberId)));
+        });
+      } else if (scope === "theater") {
+        const cat = uiState.theaterCategory || "SUB48";
+        scopeLabel = `Setlist Teater (${cat} Aktif)`;
+        theaterSetlists.filter(s => s.category === cat && !s.isInactive).forEach(sl => {
+          (sl.tracks || []).forEach(tr => {
+            if (tr.kind !== "song" || tr.code === "M00") return;
+            totalSongs++;
+            const validB = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(mid => members.some(mm => mm.id === mid)) : [];
+            const cM = validB.length ? members.find(mm => mm.id === validB[0]) : findMemberByRef(tr.centerMemberId, tr.centerName);
+            if (cM) bump(cM.id);
+          });
+        });
+      } else if (scope === "birthday") {
+        scopeLabel = "Birthday Concert";
+        accentHex = "#B91B46";
+        birthdayEventsList.forEach(ev => {
+          (ev.tracks || []).forEach(tr => {
+            if (tr.kind !== "song" || tr.code === "M00") return;
+            totalSongs++;
+            const resolved = getSongCentersResolved(tr);
+            if (resolved.length) resolved.forEach(c => bump(c.memberId));
+            else if (Array.isArray(tr.blockingOrder) && tr.blockingOrder[0]) bump(tr.blockingOrder[0]);
+          });
+        });
+      } else {
+        const sub = uiState.eventsSubMenu || "events";
+        scopeLabel = `Events (${getEventCategoryStyle(sub).label})`;
+        eventsList.filter(ev => ev.category === sub).forEach(ev => {
+          (ev.tracks || []).forEach(tr => {
+            if (tr.kind !== "song" || tr.code === "M00") return;
+            totalSongs++;
+            const resolved = getSongCentersResolved(tr);
+            if (resolved.length) resolved.forEach(c => bump(c.memberId));
+            else if (Array.isArray(tr.blockingOrder) && tr.blockingOrder[0]) bump(tr.blockingOrder[0]);
+          });
+        });
+      }
+
+      const ranked = [...countMap.entries()]
+        .map(([mid, cnt]) => ({ member: members.find(m => m.id === mid), count: cnt }))
+        .filter(x => x.member)
+        .sort((a, b) => b.count - a.count || String(a.member.nickName || a.member.fullName).localeCompare(String(b.member.nickName || b.member.fullName), "id"));
+
+      const zeroMembers = activeMembers.filter(m => !countMap.has(m.id));
+      const maxCount = ranked[0]?.count || 1;
+
+      openModal(
+        `Analisa Rotasi Center · ${scopeLabel}`,
+        "Pantau pemerataan posisi Center & daftar member aktif yang belum mendapat giliran Center.",
+        `
+          <div class="space-y-4">
+            <div class="grid grid-cols-3 gap-2.5 text-center tabular-nums">
+              <div class="rounded-xl bg-[#F4F8F6] border border-[#DCE8E1] p-2.5">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#5A6F64]">Total Lagu</p>
+                <p class="font-display font-extrabold text-xl text-[#17231D] mt-0.5">${totalSongs}</p>
+              </div>
+              <div class="rounded-xl bg-[#FFFBF0] border border-[#F0DCA1] p-2.5">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#8C6200]">Slot Center</p>
+                <p class="font-display font-extrabold text-xl text-[#6E4D00] mt-0.5">${totalCenterSlots}</p>
+              </div>
+              <div class="rounded-xl bg-[#FDEEF3] border border-[#F4CEDC] p-2.5">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#8C1642]">Belum Center</p>
+                <p class="font-display font-extrabold text-xl text-[#8C1642] mt-0.5">${zeroMembers.length}</p>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#45564E]">Distribusi Center (${ranked.length} member)</h3>
+              ${ranked.length ? `
+                <div class="max-h-56 overflow-y-auto pr-1 space-y-1.5">
+                  ${ranked.map((item, idx) => {
+                    const m = item.member;
+                    const st = getTeamStyle(m.currentTeam);
+                    const pct = Math.max(8, Math.round((item.count / maxCount) * 100));
                     return `
-                      <div class="grid grid-cols-[58px_minmax(0,1fr)_82px_48px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors">
-                        <span class="text-center text-[10.5px] font-bold text-[#5A6F64]">${escapeHtml(tr.code)}</span>
-                        <span class="px-1.5 font-medium text-[#17231D] truncate">${escapeHtml(tr.title || (isOverture ? "Overture" : "—"))}</span>
-                        <span class="px-1 text-[10.5px] font-semibold truncate" style="${cStyle ? 'color:' + cStyle.hex : 'color:#7A8C83'}">${escapeHtml(isOverture ? "" : (cLabel || "—"))}</span>
-                        <div class="flex justify-center">
-                          ${isOverture
-                            ? `<span class="text-[#B4C2BA]">—</span>`
-                            : `<button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[30px] px-1.5 py-0.5 rounded-lg text-[10.5px] font-bold cursor-pointer transition-colors ${validIds.length ? (srcArg === 'birthday' ? 'bg-[#FDEEF3] text-[#8C1642] hover:bg-[#FADBE7]' : 'bg-[#EAF6EF] text-[#1D6A40] hover:bg-[#D7EFE1]') : 'bg-[#F1F5F3] text-[#5D7267] hover:bg-[#E4EDE8]'}" title="Klik untuk atur Center &amp; Partisipan">${count}</button>`}
+                      <div class="flex items-center gap-2 text-xs">
+                        <span class="w-5 text-[10.5px] font-bold text-[#6E7E76] tabular-nums text-right">${idx + 1}.</span>
+                        <button type="button" onclick="openMemberDetailModal('${m.id}')" class="w-24 text-left font-semibold truncate hover:underline cursor-pointer" style="color:${st.hex}" title="${escapeHtml(m.fullName)} (${escapeHtml(m.currentTeam)})">${escapeHtml(m.nickName || m.fullName)}</button>
+                        <div class="flex-1 h-2.5 rounded-full bg-[#EDF3F0] overflow-hidden">
+                          <div class="h-full rounded-full" style="width:${pct}%; background:${accentHex}; opacity:${Math.max(0.45, item.count / maxCount)};"></div>
                         </div>
+                        <span class="w-8 text-right font-extrabold text-[#17231D] tabular-nums">${item.count}×</span>
                       </div>
                     `;
                   }).join("")}
                 </div>
+              ` : `<p class="text-xs text-[#6B7C73] italic py-2">Belum ada data Center di kategori ini.</p>`}
+            </div>
 
-                <div class="px-4 py-2.5 ${srcArg === 'birthday' ? 'bg-[#FDF8FA]' : 'bg-[#F8FBF9]'} border-t border-[#E6EEEA] flex items-center justify-between text-[11px]">
-                  <span class="text-[#62786D] tabular-nums">${songsOnly.length} lagu${(() => {
-                    const vtrCount = (ev.tracks || []).filter(t => t.kind === "anc" && String(t.code || "").toUpperCase() === "VTR").length;
-                    const onlyAncCount = ancCount - vtrCount;
-                    return `${vtrCount ? ` · ${vtrCount} VTR` : ""}${onlyAncCount ? ` · ${onlyAncCount} ANC` : ""}`;
-                  })()}</span>
-                  <div class="flex items-center gap-3 font-semibold">
-                    <button type="button" onclick="openEventModal('${ev.id}', '${ev.category}', '${srcArg}')" class="${srcArg === 'birthday' ? 'text-[#8C1642]' : 'text-[#216E43]'} hover:underline cursor-pointer">Edit</button>
-                    <button type="button" onclick="deleteEventItem('${ev.id}', '${srcArg}')" class="text-[#B91B46] hover:underline cursor-pointer">Hapus</button>
+            <div class="space-y-2 pt-2 border-t border-[#E4ECE7]">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#8C1642]">Member Aktif Belum Jadi Center (${zeroMembers.length})</h3>
+              ${zeroMembers.length ? `
+                <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+                  ${zeroMembers.map(m => {
+                    const st = getTeamStyle(m.currentTeam);
+                    return `
+                      <button type="button" onclick="openMemberDetailModal('${m.id}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white border border-[#DCE8E1] hover:border-[#00A86B] cursor-pointer" title="${escapeHtml(m.fullName)} (${escapeHtml(m.currentTeam)})">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${st.hex}"></span>
+                        <span>${escapeHtml(m.nickName || m.fullName)}</span>
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+              ` : `<p class="text-xs text-[#216E43] font-semibold">Semua member aktif sudah pernah mendapat posisi Center di kategori ini.</p>`}
+            </div>
+
+            <div class="flex justify-end pt-2 border-t border-[#E4ECE7]">
+              <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Tutup</button>
+            </div>
+          </div>
+        `,
+        "max-w-xl"
+      );
+    }
+
+    function renderConcertCardsGridHtml(list, stCat, source = "events") {
+      const srcArg = source === "birthday" ? "birthday" : "events";
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start">
+          ${list.map(ev => {
+            const songsOnly = (ev.tracks || []).filter(t => t.kind === "song" && t.code !== "M00");
+            const ancCount = (ev.tracks || []).filter(t => t.kind === "anc").length;
+            const vtrCount = (ev.tracks || []).filter(t => t.kind === "anc" && String(t.code || "").toUpperCase() === "VTR").length;
+            const onlyAncCount = ancCount - vtrCount;
+            const isExpanded = Array.isArray(uiState.expandedEventIds) && uiState.expandedEventIds.includes(ev.id);
+            const dateCompact = ev.date ? formatShortDateID(ev.date).replace(/^.+,\s*/, '') : '';
+            return `
+              <article class="event-card rounded-[20px] overflow-hidden flex flex-col min-w-0">
+                <div
+                  role="button"
+                  tabindex="0"
+                  onclick="toggleEventCard('${ev.id}', '${srcArg}')"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleEventCard('${ev.id}', '${srcArg}');}"
+                  aria-expanded="${isExpanded}"
+                  class="px-3.5 py-2.5 text-white cursor-pointer select-none"
+                  style="background:${stCat.hex};"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 text-[9.5px] font-bold tracking-wide opacity-90 flex-wrap">
+                        <span class="px-1.5 py-[1px] rounded-md bg-white/18">${escapeHtml(ev.code || stCat.label)}</span>
+                        ${dateCompact ? `<span class="tabular-nums opacity-95">${escapeHtml(dateCompact)}</span>` : ""}
+                        <span class="tabular-nums opacity-85">· ${songsOnly.length} lagu${vtrCount ? ` · ${vtrCount} VTR` : ""}${onlyAncCount ? ` · ${onlyAncCount} ANC` : ""}</span>
+                      </div>
+                      <h2 class="font-display font-bold text-sm leading-snug truncate mt-1" title="${escapeHtml(ev.title)}">${escapeHtml(ev.title)}</h2>
+                      ${ev.venue ? `<p class="text-[10px] text-white/85 truncate mt-0.5">${escapeHtml(ev.venue)}</p>` : ""}
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0 pt-0.5">
+                      <button type="button" onclick="event.stopPropagation();duplicateEventItem('${ev.id}', '${srcArg}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Duplikasi ${escapeHtml(ev.title)}" aria-label="Duplikasi ${escapeHtml(ev.title)}">
+                        <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      </button>
+                      <button type="button" onclick="event.stopPropagation();openEventModal('${ev.id}', '${ev.category}', '${srcArg}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Edit ${escapeHtml(ev.title)}" aria-label="Edit ${escapeHtml(ev.title)}">
+                        <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                      </button>
+                      <button type="button" onclick="event.stopPropagation();deleteEventItem('${ev.id}', '${srcArg}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-[#B91B46] text-white flex items-center justify-center cursor-pointer transition-colors" title="Hapus ${escapeHtml(ev.title)}" aria-label="Hapus ${escapeHtml(ev.title)}">
+                        <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                      </button>
+                      <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center transition-transform ${isExpanded ? 'rotate-180' : ''}" title="${isExpanded ? 'Sembunyikan' : 'Tampilkan'} setlist">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+                      </span>
+                    </div>
                   </div>
                 </div>
+
+                ${isExpanded ? `
+                  <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_42px] items-center px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide border-b border-[#E4ECE7] tabular-nums" style="background:${stCat.soft}; color:${stCat.dark};">
+                    <span class="text-center">Track</span>
+                    <span class="px-1.5">Song</span>
+                    <span class="px-1 text-center truncate">Center</span>
+                    <span class="text-center" aria-hidden="true"></span>
+                  </div>
+
+                  <div class="divide-y divide-[#EFF4F1] text-[11.5px] tabular-nums">
+                    ${(ev.tracks || []).map(tr => {
+                      if (tr.kind === "anc") {
+                        const isVtr = String(tr.code || "").toUpperCase() === "VTR";
+                        const tagLabel = isVtr ? "VTR" : "ANC";
+                        const fallbackTitle = isVtr ? "Video / VTR" : "Announcement";
+                        return `
+                          <div class="ev-anc-row px-3 py-2 grid grid-cols-[52px_minmax(0,1fr)] items-center" style="${isVtr ? 'background:#F0F7FC; border-left:3px solid #2B7DA8;' : ''}">
+                            <span class="ev-anc-code text-center text-[9.5px] font-extrabold uppercase whitespace-nowrap" style="${isVtr ? 'color:#1C5F85;' : ''}">${tagLabel}</span>
+                            <span class="ev-anc-text px-1.5 text-[11px] font-semibold truncate" style="${isVtr ? 'color:#164A68;' : ''}" title="${escapeHtml(tr.title || fallbackTitle)}">${escapeHtml(tr.title || fallbackTitle)}</span>
+                          </div>
+                        `;
+                      }
+                      if (tr.kind === "divider") {
+                        return `
+                          <div class="px-3 py-1 bg-[#F5F9F7] grid grid-cols-[52px_1fr] items-center text-[9.5px] font-extrabold tracking-widest uppercase text-[#667D71]">
+                            <span class="text-center">${escapeHtml(tr.code)}</span>
+                            <span class="px-1.5 opacity-75 font-semibold">${tr.code === "ENC" ? "Encore Stage" : "Talk Session"}</span>
+                          </div>
+                        `;
+                      }
+                      const validIds = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(id => members.some(mm => mm.id === id)) : [];
+                      const count = validIds.length || tr.participantsCount || 0;
+                      let cEntries = getSongCentersResolved(tr);
+                      if (!cEntries.length && validIds.length) {
+                        const firstM = members.find(mm => mm.id === validIds[0]);
+                        if (firstM) cEntries = [{ member: firstM, memberId: firstM.id, name: firstM.nickName || firstM.fullName, fullName: firstM.fullName }];
+                      }
+                      const cHtml = cEntries.length
+                        ? cEntries.map(ce => {
+                            const st = ce.member ? getTeamStyle(ce.member.currentTeam) : null;
+                            return `<span style="${st ? 'color:' + st.hex : 'color:#5A6F64'}">${escapeHtml(ce.name)}</span>`;
+                          }).join(`<span class="text-[#9BA9A2]">, </span>`)
+                        : `<span class="text-[#7A8C83]">—</span>`;
+                      const cTitle = cEntries.map(ce => ce.fullName || ce.name).join(", ");
+                      const isOverture = tr.code === "M00";
+                      return `
+                        <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_42px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors">
+                          <span class="text-center text-[10.5px] font-bold text-[#5A6F64]">${escapeHtml(tr.code)}</span>
+                          <span class="px-1.5 font-medium text-[#17231D] truncate">${escapeHtml(tr.title || (isOverture ? "Overture" : "—"))}</span>
+                          <div class="px-1 text-[10.5px] font-semibold text-center truncate" title="${escapeHtml(cTitle)}">${isOverture ? "" : cHtml}</div>
+                          <div class="flex justify-center">
+                            ${isOverture
+                              ? `<span class="text-[#B4C2BA]">—</span>`
+                              : `<button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[28px] px-1.5 py-0.5 rounded-lg text-[10.5px] font-bold cursor-pointer transition-colors ${validIds.length ? (srcArg === 'birthday' ? 'bg-[#FDEEF3] text-[#8C1642] hover:bg-[#FADBE7]' : 'bg-[#EAF6EF] text-[#1D6A40] hover:bg-[#D7EFE1]') : 'bg-[#F1F5F3] text-[#5D7267] hover:bg-[#E4EDE8]'}" title="Klik untuk atur Center &amp; Partisipan">${count}</button>`}
+                          </div>
+                        </div>
+                      `;
+                    }).join("")}
+                  </div>
+
+                  <div class="px-3.5 py-2 ${srcArg === 'birthday' ? 'bg-[#FDF8FA]' : 'bg-[#F8FBF9]'} border-t border-[#E6EEEA] flex items-center justify-between text-[10.5px]">
+                    <span class="text-[#62786D] tabular-nums">${songsOnly.length} lagu${vtrCount ? ` · ${vtrCount} VTR` : ""}${onlyAncCount ? ` · ${onlyAncCount} ANC` : ""}</span>
+                    <button type="button" onclick="copyEventSetlistText('${ev.id}', '${srcArg}')" class="inline-flex items-center gap-1 font-semibold ${srcArg === 'birthday' ? 'text-[#8C1642]' : 'text-[#216E43]'} hover:underline cursor-pointer" title="Salin teks setlist lengkap">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <span>Salin Setlist</span>
+                    </button>
+                  </div>
+                ` : ``}
               </article>
             `;
           }).join("")}
@@ -13555,8 +14286,18 @@
 
       if (subbar) {
         subbar.innerHTML = `
-          <div class="relative flex-1 min-w-0">
-            <input type="search" value="${escapeHtml(uiState.birthdaySearch)}" oninput="handleBirthdaySearch(this.value)" placeholder="Cari concert, lagu, VTR/ANC, atau venue..." class="field-input !py-1.5 !text-xs w-full lg:w-72" aria-label="Cari birthday concert" />
+          <div class="flex flex-wrap items-center gap-2 w-full justify-between">
+            <div class="relative flex-1 min-w-[200px]">
+              <input type="search" value="${escapeHtml(uiState.birthdaySearch)}" oninput="handleBirthdaySearch(this.value)" placeholder="Cari concert, lagu, VTR/ANC, atau venue..." class="field-input !py-1.5 !text-xs w-full lg:w-72" aria-label="Cari birthday concert" />
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="toggleAllEventCards(true, 'birthday')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Buka semua concert">Buka</button>
+              <button type="button" onclick="toggleAllEventCards(false, 'birthday')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Tutup semua concert">Tutup</button>
+              <button type="button" onclick="openCenterRotationModal('birthday')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap inline-flex items-center gap-1" title="Analisa rotasi & pemerataan Center Birthday">
+                <svg class="w-3.5 h-3.5 text-[#8C1642]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                <span>Rotasi</span>
+              </button>
+            </div>
           </div>
         `;
       }
@@ -13621,17 +14362,19 @@
         `;
       }
       const validIds = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(id => members.some(mm => mm.id === id)) : [];
-      const fallbackCenterObj = (!tr.centerMemberId && !tr.centerName && validIds.length) ? members.find(mm => mm.id === validIds[0]) : null;
-      const cDisplay = getCenterDisplayValue(
-        tr.centerMemberId || fallbackCenterObj?.id || "",
-        tr.centerName || fallbackCenterObj?.fullName || ""
-      );
+      let centerEntries = getSongCentersResolved(tr);
+      if (!centerEntries.length && validIds.length) {
+        const fb = members.find(mm => mm.id === validIds[0]);
+        if (fb) centerEntries = [{ member: fb, memberId: fb.id, name: fb.fullName, fullName: fb.fullName }];
+      }
       return `
         <div class="ev-ed-row flex flex-wrap sm:flex-nowrap items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#E2ECE6]" data-kind="song" data-id="${escapeHtml(tr.id)}">
           ${moveBtns}
           <input data-field="code" value="${escapeHtml(tr.code)}" class="w-16 text-[11px] font-bold text-center border border-[#D4E2DA] rounded-lg px-1.5 py-1 uppercase tabular-nums shrink-0" placeholder="M01" />
-          <input data-field="title" value="${escapeHtml(tr.title)}" class="flex-1 text-[11.5px] border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-[120px]" placeholder="Judul lagu..." />
-          <input data-field="centerInput" type="text" list="dl-event-center" value="${escapeHtml(cDisplay)}" class="w-28 sm:w-36 text-[11px] border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-0 shrink-0" placeholder="Center..." title="Ketik / pilih Center lagu" />
+          <input data-field="title" value="${escapeHtml(tr.title)}" class="flex-1 text-[11.5px] border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-[110px]" placeholder="Judul lagu..." />
+          <div class="w-full sm:w-52 shrink-0">
+            ${buildMultiCenterWidgetHtml({ scope: "event", listId: "dl-event-center", entries: centerEntries, placeholder: "+ Center...", compact: true })}
+          </div>
           <input data-field="count" type="number" min="0" value="${escapeHtml(tr.participantsCount ?? 16)}" class="no-spin w-12 text-[11px] text-center border border-[#D4E2DA] rounded-lg px-1 py-1 tabular-nums shrink-0" title="Jumlah partisipan" />
           <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
         </div>
@@ -13717,7 +14460,7 @@
                 <span class="w-5 text-center" title="Geser urutan">↕</span>
                 <span class="w-16 text-center">Track</span>
                 <span class="flex-1">Judul Lagu / Keterangan</span>
-                <span class="w-36 px-1">Center</span>
+                <span class="w-52 px-1">Center (bisa &gt;1)</span>
                 <span class="w-12 text-center">Jml</span>
                 <span class="w-5"></span>
               </div>
@@ -13732,7 +14475,7 @@
             </div>
           </form>
         `,
-        "max-w-3xl"
+        "max-w-4xl"
       );
     }
 
@@ -13794,20 +14537,19 @@
         const code = row.querySelector('[data-field="code"]')?.value || `M${String(idx).padStart(2, "0")}`;
         const title = row.querySelector('[data-field="title"]')?.value || "";
         const cnt = Number(row.querySelector('[data-field="count"]')?.value);
-        const centerRaw = (row.querySelector('[data-field="centerInput"]')?.value || "").trim();
-        const resolved = resolveCenterFromInputValue(centerRaw);
+        const cWidget = row.querySelector(".multi-center-widget[data-center-scope='event']");
+        const cData = readMultiCenterWidget(cWidget, "main");
         let blockingOrder = prev?.blockingOrder ? [...prev.blockingOrder] : [];
-        if (resolved.centerMemberId && blockingOrder.length > 0) {
-          blockingOrder = [resolved.centerMemberId, ...blockingOrder.filter(mid => mid !== resolved.centerMemberId)];
-        }
         return normalizeEventTrack({
           id,
           kind: "song",
           code,
           title,
           participantsCount: Number.isFinite(cnt) ? cnt : 0,
-          centerMemberId: resolved.centerMemberId,
-          centerName: resolved.centerName,
+          centerMemberId: cData.centerMemberId,
+          centerName: cData.centerName,
+          centerMemberIds: cData.centerMemberIds,
+          centerNames: cData.centerNames,
           blockingOrder
         }, idx);
       });
@@ -13862,18 +14604,22 @@
 
       uiState.eventBlockTarget = { eventId, trackId, source: store.source };
       uiState.eventBlockOrder = normalizeMemberIdList(tr.blockingOrder).filter(id => members.some(m => m.id === id && isActiveMember(m)));
+      const existingCenterIds = getSongCentersResolved(tr).map(c => c.memberId).filter(id => uiState.eventBlockOrder.includes(id));
+      uiState.eventBlockCenterIds = existingCenterIds.length
+        ? existingCenterIds
+        : (uiState.eventBlockOrder.length ? [uiState.eventBlockOrder[0]] : []);
 
       const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
 
       openModal(
         `Bloking ${tr.code} · ${tr.title || ev.title}`,
-        "Urutan bloking 1 otomatis menjadi Center lagu. Hanya member aktif yang dapat dipilih.",
+        "Klik ikon ★ pada kartu member untuk memilih/menambah Center (bisa lebih dari 1 / W-Center).",
         `
           <form onsubmit="handleSaveEventBlocking(event)" class="space-y-4">
             <div class="p-3 rounded-2xl bg-[#F6FAF8] border border-[#DCE8E1] space-y-2">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-bold text-[#17231D]">Susunan Panggung (<span id="evb-count">0</span>)</span>
-                <button type="button" onclick="uiState.eventBlockOrder=[];renderEventBlockingSlots()" class="text-[11px] font-semibold text-[#B91B46] hover:underline cursor-pointer">Kosongkan</button>
+                <button type="button" onclick="uiState.eventBlockOrder=[];uiState.eventBlockCenterIds=[];renderEventBlockingSlots()" class="text-[11px] font-semibold text-[#B91B46] hover:underline cursor-pointer">Kosongkan</button>
               </div>
               <div id="evb-slots" class="flex flex-wrap gap-1.5 min-h-[34px]"></div>
             </div>
@@ -13918,8 +14664,23 @@
     function addEventBlockingMember(mid) {
       if (!uiState.eventBlockOrder.includes(mid)) {
         uiState.eventBlockOrder.push(mid);
+        if (!Array.isArray(uiState.eventBlockCenterIds)) uiState.eventBlockCenterIds = [];
+        if (uiState.eventBlockOrder.length === 1 && !uiState.eventBlockCenterIds.length) {
+          uiState.eventBlockCenterIds.push(mid);
+        }
         renderEventBlockingSlots();
       }
+    }
+
+    function toggleEventBlockingCenter(mid) {
+      if (!Array.isArray(uiState.eventBlockCenterIds)) uiState.eventBlockCenterIds = [];
+      const idx = uiState.eventBlockCenterIds.indexOf(mid);
+      if (idx >= 0) {
+        uiState.eventBlockCenterIds.splice(idx, 1);
+      } else {
+        uiState.eventBlockCenterIds.push(mid);
+      }
+      renderEventBlockingSlots();
     }
 
     function moveEventBlockingSlot(idx, dir) {
@@ -13931,7 +14692,11 @@
     }
 
     function removeEventBlockingSlot(idx) {
+      const removed = uiState.eventBlockOrder[idx];
       uiState.eventBlockOrder.splice(idx, 1);
+      if (Array.isArray(uiState.eventBlockCenterIds)) {
+        uiState.eventBlockCenterIds = uiState.eventBlockCenterIds.filter(id => id !== removed);
+      }
       renderEventBlockingSlots();
     }
 
@@ -13939,6 +14704,7 @@
       const wrap = document.getElementById("evb-slots");
       const cnt = document.getElementById("evb-count");
       const order = uiState.eventBlockOrder || [];
+      const centerSet = new Set(Array.isArray(uiState.eventBlockCenterIds) ? uiState.eventBlockCenterIds : []);
       if (cnt) cnt.textContent = String(order.length);
       if (!wrap) return;
       if (!order.length) {
@@ -13949,12 +14715,13 @@
         const m = members.find(x => x.id === mid);
         if (!m) return "";
         const st = getTeamStyle(m.currentTeam);
-        const isC = idx === 0;
+        const isC = centerSet.has(mid);
         return `
-          <div class="inline-flex items-center gap-1 px-1.5 py-1 rounded-xl border text-[11px] font-semibold tabular-nums ${isC ? 'bg-[#FFF6DA] border-[#D9A31E] text-[#6E4D00]' : 'bg-white border-[#D6E4DC] text-[#17231D]'}" title="${isC ? 'Bloking 1 (Center)' : 'Bloking ' + (idx + 1)}">
+          <div class="inline-flex items-center gap-1 px-1.5 py-1 rounded-xl border text-[11px] font-semibold tabular-nums ${isC ? 'bg-[#FFF6DA] border-[#D9A31E] text-[#6E4D00]' : 'bg-white border-[#D6E4DC] text-[#17231D]'}" title="${isC ? 'Center (klik ★ untuk batal)' : 'Klik ★ untuk jadikan Center'}">
             <span class="px-1 rounded text-[10px] font-extrabold ${isC ? 'bg-[#D9A31E] text-white' : 'bg-[#EEF4F0] text-[#45564E]'}">${idx + 1}</span>
             <span class="w-1.5 h-1.5 rounded-full" style="background:${st.hex}"></span>
             <span>${escapeHtml(m.nickName || m.fullName)}</span>
+            <button type="button" onclick="toggleEventBlockingCenter('${escapeHtml(mid)}')" class="w-4 h-4 rounded hover:bg-[#FCEEC2] cursor-pointer ${isC ? 'text-[#B88412]' : 'text-[#A6B3AC]'}" title="${isC ? 'Batal jadikan Center' : 'Jadikan Center'}">★</button>
             <button type="button" onclick="moveEventBlockingSlot(${idx}, -1)" class="w-4 h-4 rounded hover:bg-[#EAF3EE] cursor-pointer ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}">‹</button>
             <button type="button" onclick="moveEventBlockingSlot(${idx}, 1)" class="w-4 h-4 rounded hover:bg-[#EAF3EE] cursor-pointer ${idx === order.length - 1 ? 'opacity-30 pointer-events-none' : ''}">›</button>
             <button type="button" onclick="removeEventBlockingSlot(${idx})" class="w-4 h-4 rounded hover:bg-[#FFEBEF] text-[#B91B46] cursor-pointer">×</button>
@@ -13974,20 +14741,25 @@
       if (!tr) return;
 
       const order = normalizeMemberIdList(uiState.eventBlockOrder).filter(id => members.some(m => m.id === id && isActiveMember(m)));
+      let chosenCenterIds = normalizeMemberIdList(uiState.eventBlockCenterIds).filter(id => order.includes(id));
+      if (!chosenCenterIds.length && order.length > 0) {
+        chosenCenterIds = [order[0]];
+      }
+      const centerNamesArr = chosenCenterIds.map(id => {
+        const cm = members.find(m => m.id === id);
+        return cm ? cm.fullName : "";
+      }).filter(Boolean);
+
       tr.blockingOrder = order;
       tr.participantsCount = order.length;
-      if (order.length > 0) {
-        const cm = members.find(m => m.id === order[0]);
-        tr.centerMemberId = cm ? cm.id : order[0];
-        tr.centerName = cm ? cm.fullName : "";
-      } else {
-        tr.centerMemberId = "";
-        tr.centerName = "";
-      }
+      tr.centerMemberIds = chosenCenterIds;
+      tr.centerNames = centerNamesArr;
+      tr.centerMemberId = chosenCenterIds[0] || "";
+      tr.centerName = centerNamesArr.join(", ");
       store.save();
       closeModal();
       store.render();
-      showToast(`Bloking ${tr.code} (${order.length} member) disimpan.`, "success");
+      showToast(`Bloking ${tr.code} (${order.length} member${chosenCenterIds.length > 1 ? ` · ${chosenCenterIds.length} Center` : ""}) disimpan.`, "success");
     }
 
     // --- Meet & Greet Timetable Conflict Detection & Automation (Cross-Menu: Events + Birthday) ---

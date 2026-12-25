@@ -372,138 +372,196 @@ function broadcastDbState(reason: string): void {
 }
 
 let activeSheetOp: Promise<unknown> = Promise.resolve();
+let activeSheetOpCount = 0;
+let pollPullInFlight = false;
+let consecutivePollErrors = 0;
 let pushRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let pushDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 function enqueueSheetOp<T>(fn: () => Promise<T>): Promise<T> {
+  activeSheetOpCount++;
   const run = activeSheetOp.then(fn, fn);
   activeSheetOp = run.then(
-    () => undefined,
-    () => undefined,
+    () => { activeSheetOpCount = Math.max(0, activeSheetOpCount - 1); },
+    () => { activeSheetOpCount = Math.max(0, activeSheetOpCount - 1); },
   );
   return run;
 }
 
-async function fetchJsonWithTimeout(url: string, options: RequestInit, timeoutMs = 20000): Promise<Record<string, unknown>> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { ...options, signal: controller.signal, redirect: 'follow' });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-    const text = await res.text();
-    let parsed: unknown;
+function isAbortError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { name?: string; message?: string; code?: string };
+  const msg = String(e.message || '').toLowerCase();
+  return e.name === 'AbortError' || e.code === 'ABORT_ERR' || msg.includes('aborted') || msg.includes('timeout');
+}
+
+async function fetchJsonWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs = 35000,
+  retries = 0,
+): Promise<Record<string, unknown>> {
+  const method = String(options.method || 'GET').toUpperCase();
+  const maxAttempts = method === 'GET' ? Math.max(1, retries + 1) : 1;
+
+  let lastErr: unknown = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      parsed = JSON.parse(text);
-    } catch {
-      throw new Error('Respons Google Sheets bukan JSON valid. Pastikan Deploy → Web app diset "Anyone" (Siapa saja).');
+      const res = await fetch(url, { ...options, signal: controller.signal, redirect: 'follow' });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const text = await res.text();
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new Error('Respons Google Sheets bukan JSON valid. Pastikan Deploy → Web app diset "Anyone" (Siapa saja).');
+      }
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error('Format respons Google Sheets tidak valid.');
+      }
+      return parsed as Record<string, unknown>;
+    } catch (err) {
+      lastErr = isAbortError(err)
+        ? new Error(`Koneksi Google Sheets timeout (>${Math.round(timeoutMs / 1000)} dtk).`)
+        : err;
+      if (attempt < maxAttempts && isAbortError(err)) {
+        await new Promise((r) => setTimeout(r, 900));
+        continue;
+      }
+      throw lastErr;
+    } finally {
+      clearTimeout(timer);
     }
-    if (!parsed || typeof parsed !== 'object') {
-      throw new Error('Format respons Google Sheets tidak valid.');
-    }
-    return parsed as Record<string, unknown>;
-  } finally {
-    clearTimeout(timer);
   }
+  throw lastErr instanceof Error ? lastErr : new Error('Gagal menghubungi Google Sheets.');
 }
 
 async function pullFromSheetInternal(options: { onlyIfNewer?: boolean; reason?: string } = {}): Promise<'updated' | 'unchanged' | 'empty' | 'skipped' | 'error'> {
   const gasUrl = getActiveGasUrl();
   if (!gasUrl) return 'skipped';
 
-  return enqueueSheetOp(async () => {
-    sheetRuntime.lastPullCheckMs = Date.now();
-    const sep = gasUrl.includes('?') ? '&' : '?';
+  const isBackgroundPoll = Boolean(options.onlyIfNewer) && options.reason === 'sheet_poll';
+  if (isBackgroundPoll && (pollPullInFlight || activeSheetOpCount > 0 || sheetRuntime.pendingPush)) {
+    return 'skipped';
+  }
+  if (isBackgroundPoll) pollPullInFlight = true;
 
-    try {
-      if (options.onlyIfNewer && sheetRuntime.hasHydratedFromSheet) {
-        const verData = await fetchJsonWithTimeout(`${gasUrl}${sep}action=version&t=${Date.now()}`, {
-          method: 'GET',
-          cache: 'no-store',
-        }, 12000);
-        if (!verData.ok) {
-          throw new Error(String(verData.error || 'Gagal cek revisi Google Sheets.'));
+  try {
+    return await enqueueSheetOp(async () => {
+      sheetRuntime.lastPullCheckMs = Date.now();
+      const sep = gasUrl.includes('?') ? '&' : '?';
+
+      try {
+        if (options.onlyIfNewer && sheetRuntime.hasHydratedFromSheet) {
+          const verData = await fetchJsonWithTimeout(
+            `${gasUrl}${sep}action=version&t=${Date.now()}`,
+            { method: 'GET', cache: 'no-store' },
+            20000,
+            1,
+          );
+          if (!verData.ok) {
+            throw new Error(String(verData.error || 'Gagal cek revisi Google Sheets.'));
+          }
+          const remoteRev = Number(verData.revision) || 0;
+          const sheetEdited = Boolean(verData.sheetEdited);
+          if (!sheetEdited && remoteRev <= store.sheetRevision) {
+            consecutivePollErrors = 0;
+            if (sheetRuntime.lastSyncStatus === 'error') {
+              sheetRuntime.lastSyncStatus = 'ok';
+              sheetRuntime.lastSyncError = '';
+              broadcastEvent('sheet_status', { sheet: buildPublicSheetStatus() });
+            }
+            return 'unchanged';
+          }
         }
-        const remoteRev = Number(verData.revision) || 0;
-        const sheetEdited = Boolean(verData.sheetEdited);
-        if (!sheetEdited && remoteRev <= store.sheetRevision) {
-          if (sheetRuntime.lastSyncStatus === 'error') {
-            sheetRuntime.lastSyncStatus = 'ok';
-            sheetRuntime.lastSyncError = '';
+
+        sheetRuntime.lastSyncStatus = 'syncing';
+        const data = await fetchJsonWithTimeout(
+          `${gasUrl}${sep}action=pull&t=${Date.now()}`,
+          { method: 'GET', cache: 'no-store' },
+          35000,
+          1,
+        );
+        if (!data.ok) {
+          throw new Error(String(data.error || 'Gagal menarik data dari Google Sheets.'));
+        }
+
+        if (typeof data.spreadsheetName === 'string' && data.spreadsheetName.trim()) {
+          sheetRuntime.sheetName = data.spreadsheetName.trim();
+          if (runtimeConfig.sheetName !== sheetRuntime.sheetName) {
+            runtimeConfig.sheetName = sheetRuntime.sheetName;
+            if (!hasEnvGasUrl) saveConfigToDisk(runtimeConfig);
+          }
+        }
+
+        const remoteRev = Number(data.revision) || 0;
+        const incomingRaw = data.snapshot;
+        const incomingSnap = incomingRaw && typeof incomingRaw === 'object'
+          ? mergeLocalPhotos(normalizeSnapshot(incomingRaw), store.snapshot)
+          : null;
+        const hasRemoteData = Boolean(data.hasData) || (incomingSnap ? snapshotHasAnyData(incomingSnap) : false);
+
+        consecutivePollErrors = 0;
+        sheetRuntime.hasHydratedFromSheet = true;
+        sheetRuntime.lastSyncAt = formatTimeId();
+        sheetRuntime.lastSyncStatus = 'ok';
+        sheetRuntime.lastSyncAction = 'pull';
+        sheetRuntime.lastSyncError = '';
+
+        if (hasRemoteData && incomingSnap) {
+          const remoteMemberCount = incomingSnap.members.length;
+          const localMemberCount = store.snapshot.members.length;
+          const shouldApply = !sheetRuntime.pendingPush && (
+            remoteRev > store.sheetRevision ||
+            !options.onlyIfNewer ||
+            !snapshotHasAnyData(store.snapshot) ||
+            (remoteMemberCount > 0 && localMemberCount === 0)
+          );
+          if (shouldApply) {
+            store = {
+              revision: store.revision + 1,
+              sheetRevision: remoteRev,
+              updatedAt: typeof data.updatedAt === 'string' && data.updatedAt ? data.updatedAt : new Date().toISOString(),
+              clientId: typeof data.clientId === 'string' && data.clientId ? data.clientId : 'spreadsheet',
+              lastReason: options.reason || 'sheet_pull',
+              snapshot: incomingSnap,
+            };
+            saveStoreToDisk(store);
+            broadcastDbState(options.reason || 'sheet_pull');
+            return 'updated';
           }
           return 'unchanged';
         }
-      }
 
-      sheetRuntime.lastSyncStatus = 'syncing';
-      const data = await fetchJsonWithTimeout(`${gasUrl}${sep}action=pull&t=${Date.now()}`, {
-        method: 'GET',
-        cache: 'no-store',
-      });
-      if (!data.ok) {
-        throw new Error(String(data.error || 'Gagal menarik data dari Google Sheets.'));
-      }
-
-      if (typeof data.spreadsheetName === 'string' && data.spreadsheetName.trim()) {
-        sheetRuntime.sheetName = data.spreadsheetName.trim();
-        if (runtimeConfig.sheetName !== sheetRuntime.sheetName) {
-          runtimeConfig.sheetName = sheetRuntime.sheetName;
-          if (!hasEnvGasUrl) saveConfigToDisk(runtimeConfig);
+        // Remote spreadsheet is empty: if we have local server data, push it once later; otherwise sync revision
+        store.sheetRevision = remoteRev;
+        saveStoreToDisk(store);
+        return 'empty';
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (isBackgroundPoll && sheetRuntime.hasHydratedFromSheet && isAbortError(err)) {
+          consecutivePollErrors++;
+          if (consecutivePollErrors < 2) {
+            if (sheetRuntime.lastSyncStatus === 'syncing') {
+              sheetRuntime.lastSyncStatus = 'ok';
+            }
+            return 'skipped';
+          }
         }
+        sheetRuntime.lastSyncStatus = 'error';
+        sheetRuntime.lastSyncError = msg;
+        console.warn('[GSHEETS PULL ERROR]', msg);
+        broadcastEvent('sheet_status', { sheet: buildPublicSheetStatus() });
+        return 'error';
       }
-
-      const remoteRev = Number(data.revision) || 0;
-      const incomingRaw = data.snapshot;
-      const incomingSnap = incomingRaw && typeof incomingRaw === 'object'
-        ? mergeLocalPhotos(normalizeSnapshot(incomingRaw), store.snapshot)
-        : null;
-      const hasRemoteData = Boolean(data.hasData) || (incomingSnap ? snapshotHasAnyData(incomingSnap) : false);
-
-      sheetRuntime.hasHydratedFromSheet = true;
-      sheetRuntime.lastSyncAt = formatTimeId();
-      sheetRuntime.lastSyncStatus = 'ok';
-      sheetRuntime.lastSyncAction = 'pull';
-      sheetRuntime.lastSyncError = '';
-
-      if (hasRemoteData && incomingSnap) {
-        const remoteMemberCount = incomingSnap.members.length;
-        const localMemberCount = store.snapshot.members.length;
-        const shouldApply = !sheetRuntime.pendingPush && (
-          remoteRev > store.sheetRevision ||
-          !options.onlyIfNewer ||
-          !snapshotHasAnyData(store.snapshot) ||
-          (remoteMemberCount > 0 && localMemberCount === 0)
-        );
-        if (shouldApply) {
-          store = {
-            revision: store.revision + 1,
-            sheetRevision: remoteRev,
-            updatedAt: typeof data.updatedAt === 'string' && data.updatedAt ? data.updatedAt : new Date().toISOString(),
-            clientId: typeof data.clientId === 'string' && data.clientId ? data.clientId : 'spreadsheet',
-            lastReason: options.reason || 'sheet_pull',
-            snapshot: incomingSnap,
-          };
-          saveStoreToDisk(store);
-          broadcastDbState(options.reason || 'sheet_pull');
-          return 'updated';
-        }
-        return 'unchanged';
-      }
-
-      // Remote spreadsheet is empty: if we have local server data, push it once later; otherwise sync revision
-      store.sheetRevision = remoteRev;
-      saveStoreToDisk(store);
-      return 'empty';
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      sheetRuntime.lastSyncStatus = 'error';
-      sheetRuntime.lastSyncError = msg;
-      console.warn('[GSHEETS PULL ERROR]', msg);
-      broadcastEvent('sheet_status', { sheet: buildPublicSheetStatus() });
-      return 'error';
-    }
-  });
+    });
+  } finally {
+    if (isBackgroundPoll) pollPullInFlight = false;
+  }
 }
 
 async function pushToSheetInternal(options: { force?: boolean; summary?: string; retryCount?: number } = {}): Promise<'pushed' | 'conflict_merged' | 'skipped' | 'error'> {
@@ -529,7 +587,7 @@ async function pushToSheetInternal(options: { force?: boolean; summary?: string;
           summary: options.summary || store.lastReason || 'sync',
           snapshot: snapshotToSend,
         }),
-      }, 25000);
+      }, 40000);
 
       if (data.busy) {
         if (retryCount < 3) {
@@ -632,7 +690,7 @@ function startSheetPolling(): void {
   if (!gasUrl) return;
   const intervalMs = Math.max(8000, (runtimeConfig.pollSec || 12) * 1000);
   pollTimer = setInterval(() => {
-    if (!sheetRuntime.pendingPush) {
+    if (!sheetRuntime.pendingPush && !pollPullInFlight && activeSheetOpCount === 0) {
       void pullFromSheetInternal({ onlyIfNewer: true, reason: 'sheet_poll' });
     }
   }, intervalMs);
