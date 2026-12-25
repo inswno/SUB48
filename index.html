@@ -2505,7 +2505,7 @@
     // =========================================================================
     // KONFIGURASI PENYIMPANAN CLOUD (SERVER + SPREADSHEET, TANPA LOCAL STORAGE)
     // =========================================================================
-    const DEFAULT_WEB_APP_URL = "";
+    const DEFAULT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyDcxITpzG0UhNTKLWzD2JIscqmB7NU92Q_f0mmMErVz3WSBPRdJmns6j4a4ASTyRRg/exec";
 
     const TEAM_OPTIONS = ["Team S", "Team U", "Team B", "Trainee", "Graduated"];
     const TEAM_ORDER_RANK = { "Team S": 0, "Team U": 1, "Team B": 2, "Trainee": 3, "Graduated": 4 };
@@ -7029,6 +7029,7 @@
     let backendMode = "unknown";
     let directGasUrl = "";
     let directGasPollTimerId = null;
+    let directGasDisconnectedByUser = false;
 
     function maskGasUrlClient(rawUrl) {
       const s = String(rawUrl || "").trim();
@@ -7064,6 +7065,9 @@
       const fromEnv = String(window.SUB48_DIRECT_GAS_URL || "").trim();
       if (isValidGasWebAppUrl(fromEnv)) return fromEnv;
       if (isValidGasWebAppUrl(directGasUrl)) return directGasUrl;
+      if (!directGasDisconnectedByUser && isValidGasWebAppUrl(DEFAULT_WEB_APP_URL)) {
+        return DEFAULT_WEB_APP_URL;
+      }
       return "";
     }
 
@@ -7088,7 +7092,7 @@
     function switchToDirectGasMode() {
       backendMode = "direct_gas";
       stopRealtimeServerStream();
-      if (!directGasUrl) {
+      if (!directGasUrl && !directGasDisconnectedByUser) {
         const opt = getOptionalDirectGasUrlFromClient();
         if (opt) directGasUrl = opt;
       }
@@ -7705,6 +7709,7 @@
       setGSheetsBusy(true, backendMode === "direct_gas" ? "Menghubungkan langsung ke Google Sheets..." : "Menghubungkan Spreadsheet...");
       try {
         if (backendMode === "direct_gas") {
+          directGasDisconnectedByUser = false;
           await connectDirectGasWebApp(rawUrl, pollSec);
           return;
         }
@@ -7735,6 +7740,7 @@
         if (isStaticBackendUnavailableError(err)) {
           try {
             switchToDirectGasMode();
+            directGasDisconnectedByUser = false;
             await connectDirectGasWebApp(rawUrl, pollSec);
             return;
           } catch (directErr) {
@@ -7813,6 +7819,7 @@
       try {
         if (backendMode === "direct_gas") {
           stopDirectGasPolling();
+          directGasDisconnectedByUser = true;
           directGasUrl = "";
           applyServerSheetMeta({
             configured: false,
@@ -7841,6 +7848,7 @@
         if (isStaticBackendUnavailableError(err)) {
           switchToDirectGasMode();
           stopDirectGasPolling();
+          directGasDisconnectedByUser = true;
           directGasUrl = "";
           applyServerSheetMeta({
             configured: false,
@@ -8705,11 +8713,15 @@
                 <p class="text-xs text-[#51625A] mt-0.5 leading-relaxed">Data tidak lagi disimpan di <em>localStorage</em> browser. Semua perubahan otomatis disimpan ke server &amp; Google Sheets 2 arah sehingga langsung sama ketika dibuka di Chrome, Edge, Safari, maupun HP.</p>
               </div>
 
-              ${backendMode === "direct_gas" ? `
-                <div class="p-3 rounded-xl bg-[#FFF8E8] border border-[#F0D998] text-[11.5px] text-[#6E4D00] leading-relaxed">
-                  <strong>Mode Hosting Statis (GitHub Pages):</strong> Tidak ada server Node di alamat ini, jadi koneksi langsung diarahkan ke Google Apps Script Anda (tanpa <em>localStorage</em>). Tempel URL Web App <code>/exec</code> di bawah lalu klik <strong>Hubungkan Spreadsheet</strong>.
-                </div>
-              ` : ""}
+              ${backendMode === "direct_gas" ? (
+                sheetConfig.configured
+                  ? `<div class="p-3 rounded-xl bg-white border border-[#CBE4D6] text-[11.5px] text-[#17643C] leading-relaxed">
+                      <strong>Mode Hosting Statis (GitHub Pages):</strong> Terhubung otomatis ke URL Web App <code>/exec</code> paten (tanpa <em>localStorage</em>), jadi data langsung termuat setiap kali web dibuka.
+                    </div>`
+                  : `<div class="p-3 rounded-xl bg-[#FFF8E8] border border-[#F0D998] text-[11.5px] text-[#6E4D00] leading-relaxed">
+                      <strong>Mode Hosting Statis (GitHub Pages):</strong> Tidak ada server Node di alamat ini, jadi koneksi langsung diarahkan ke Google Apps Script Anda (tanpa <em>localStorage</em>). Tempel URL Web App <code>/exec</code> di bawah lalu klik <strong>Hubungkan Spreadsheet</strong>.
+                    </div>`
+              ) : ""}
 
               ${sheetConfig.configuredViaEnv ? `
                 <div class="p-3 rounded-xl bg-white border border-[#CBE4D6] text-xs text-[#17643C]">
@@ -12819,7 +12831,7 @@
           mkDiv("MC"),
           mkSong("M06", "", 16), mkSong("M07", "", 16),
           mkDiv("ENC"),
-          { id: `eanc_${Math.random().toString(36).slice(2, 6)}`, kind: "anc", code: "VTR/ANC", title: "Pengumuman Spesial Anniversary" },
+          { id: `eanc_${Math.random().toString(36).slice(2, 6)}`, kind: "anc", code: "ANC", title: "Pengumuman Spesial Anniversary" },
           mkSong("M08", "", 16), mkSong("M09", "", 16)
         ];
       }
@@ -12851,10 +12863,11 @@
     function normalizeEventTrack(tr, idx = 0) {
       const upperCode = String(tr?.code || "").trim().toUpperCase();
       if (tr?.kind === "anc" || tr?.kind === "vtr" || (tr?.kind === "divider" && (upperCode === "ANC" || upperCode === "VTR" || upperCode === "VTR/ANC"))) {
+        const resolvedCode = (tr?.kind === "vtr" || upperCode === "VTR") ? "VTR" : "ANC";
         return {
           id: tr.id || uid("eanc"),
           kind: "anc",
-          code: "VTR/ANC",
+          code: resolvedCode,
           title: String(tr?.title || "").trim()
         };
       }
@@ -13359,10 +13372,13 @@
                 <div class="divide-y divide-[#EFF4F1] text-[11.5px] tabular-nums">
                   ${(ev.tracks || []).map(tr => {
                     if (tr.kind === "anc") {
+                      const isVtr = String(tr.code || "").toUpperCase() === "VTR";
+                      const tagLabel = isVtr ? "VTR" : "ANC";
+                      const fallbackTitle = isVtr ? "Video / VTR" : "Announcement";
                       return `
-                        <div class="ev-anc-row px-3 py-2 grid grid-cols-[58px_minmax(0,1fr)] items-center">
-                          <span class="ev-anc-code text-center text-[9px] font-extrabold uppercase whitespace-nowrap">VTR/ANC</span>
-                          <span class="ev-anc-text px-1.5 text-[11px] font-semibold truncate" title="${escapeHtml(tr.title || 'VTR / Announcement')}">${escapeHtml(tr.title || "VTR / Announcement")}</span>
+                        <div class="ev-anc-row px-3 py-2 grid grid-cols-[58px_minmax(0,1fr)] items-center" style="${isVtr ? 'background:#F0F7FC; border-left:3px solid #2B7DA8;' : ''}">
+                          <span class="ev-anc-code text-center text-[9.5px] font-extrabold uppercase whitespace-nowrap" style="${isVtr ? 'color:#1C5F85;' : ''}">${tagLabel}</span>
+                          <span class="ev-anc-text px-1.5 text-[11px] font-semibold truncate" style="${isVtr ? 'color:#164A68;' : ''}" title="${escapeHtml(tr.title || fallbackTitle)}">${escapeHtml(tr.title || fallbackTitle)}</span>
                         </div>
                       `;
                     }
@@ -13398,7 +13414,11 @@
                 </div>
 
                 <div class="px-4 py-2.5 ${srcArg === 'birthday' ? 'bg-[#FDF8FA]' : 'bg-[#F8FBF9]'} border-t border-[#E6EEEA] flex items-center justify-between text-[11px]">
-                  <span class="text-[#62786D] tabular-nums">${songsOnly.length} lagu${ancCount ? ` · ${ancCount} VTR/ANC` : ''}</span>
+                  <span class="text-[#62786D] tabular-nums">${songsOnly.length} lagu${(() => {
+                    const vtrCount = (ev.tracks || []).filter(t => t.kind === "anc" && String(t.code || "").toUpperCase() === "VTR").length;
+                    const onlyAncCount = ancCount - vtrCount;
+                    return `${vtrCount ? ` · ${vtrCount} VTR` : ""}${onlyAncCount ? ` · ${onlyAncCount} ANC` : ""}`;
+                  })()}</span>
                   <div class="flex items-center gap-3 font-semibold">
                     <button type="button" onclick="openEventModal('${ev.id}', '${ev.category}', '${srcArg}')" class="${srcArg === 'birthday' ? 'text-[#8C1642]' : 'text-[#216E43]'} hover:underline cursor-pointer">Edit</button>
                     <button type="button" onclick="deleteEventItem('${ev.id}', '${srcArg}')" class="text-[#B91B46] hover:underline cursor-pointer">Hapus</button>
@@ -13574,11 +13594,15 @@
         </div>
       `;
       if (tr.kind === "anc") {
+        const isVtr = String(tr.code || "").toUpperCase() === "VTR";
         return `
-          <div class="ev-ed-row flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-[#FFF8E8] border border-[#EED6A4]" data-kind="anc" data-id="${escapeHtml(tr.id)}">
+          <div class="ev-ed-row flex items-center gap-1.5 px-2 py-1.5 rounded-xl border ${isVtr ? 'bg-[#F0F7FC] border-[#BBD8E8]' : 'bg-[#FFF8E8] border-[#EED6A4]'}" data-kind="anc" data-id="${escapeHtml(tr.id)}">
             ${moveBtns}
-            <span class="w-16 text-center text-[9.5px] font-extrabold uppercase tracking-wider text-[#9A5F00] bg-white border border-[#EED6A4] rounded-lg px-1.5 py-1 shrink-0 whitespace-nowrap">VTR/ANC</span>
-            <input data-field="title" value="${escapeHtml(tr.title || '')}" class="flex-1 text-[11.5px] font-medium text-[#5A3900] bg-white border border-[#EED6A4] rounded-lg px-2 py-1 min-w-0" placeholder="Isi VTR / pengumuman (mis. Single Baru / Promosi Member)..." />
+            <select data-field="code" onchange="handleEventVtrAncCodeChange(this)" class="w-16 text-[11px] font-extrabold uppercase bg-white border rounded-lg px-1.5 py-1 cursor-pointer shrink-0 ${isVtr ? 'border-[#BBD8E8] text-[#1C5F85]' : 'border-[#EED6A4] text-[#9A5F00]'}">
+              <option value="VTR" ${isVtr ? "selected" : ""}>VTR</option>
+              <option value="ANC" ${!isVtr ? "selected" : ""}>ANC</option>
+            </select>
+            <input data-field="title" value="${escapeHtml(tr.title || '')}" class="flex-1 text-[11.5px] font-medium bg-white border rounded-lg px-2 py-1 min-w-0 ${isVtr ? 'text-[#164A68] border-[#BBD8E8]' : 'text-[#5A3900] border-[#EED6A4]'}" placeholder="${isVtr ? 'Isi keterangan VTR / video...' : 'Isi pengumuman (mis. Single Baru / Promosi Member)...'}" />
             <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
           </div>
         `;
@@ -13718,12 +13742,25 @@
       box.innerHTML = createEventTemplateTracks(preset).map(t => createEventEditorRowHtml(t)).join("");
     }
 
+    function handleEventVtrAncCodeChange(sel) {
+      const row = sel.closest(".ev-ed-row");
+      if (!row) return;
+      const isVtr = String(sel.value || "").toUpperCase() === "VTR";
+      row.className = `ev-ed-row flex items-center gap-1.5 px-2 py-1.5 rounded-xl border ${isVtr ? 'bg-[#F0F7FC] border-[#BBD8E8]' : 'bg-[#FFF8E8] border-[#EED6A4]'}`;
+      sel.className = `w-16 text-[11px] font-extrabold uppercase bg-white border rounded-lg px-1.5 py-1 cursor-pointer shrink-0 ${isVtr ? 'border-[#BBD8E8] text-[#1C5F85]' : 'border-[#EED6A4] text-[#9A5F00]'}`;
+      const input = row.querySelector('[data-field="title"]');
+      if (input) {
+        input.className = `flex-1 text-[11.5px] font-medium bg-white border rounded-lg px-2 py-1 min-w-0 ${isVtr ? 'text-[#164A68] border-[#BBD8E8]' : 'text-[#5A3900] border-[#EED6A4]'}`;
+        input.placeholder = isVtr ? "Isi keterangan VTR / video..." : "Isi pengumuman (mis. Single Baru / Promosi Member)...";
+      }
+    }
+
     function addEventEditorRow(kind) {
       const box = document.getElementById("ev-editor-rows");
       if (!box) return;
       const songCount = box.querySelectorAll('.ev-ed-row[data-kind="song"]').length;
       const tr = kind === "anc"
-        ? { id: uid("eanc"), kind: "anc", code: "VTR/ANC", title: "" }
+        ? { id: uid("eanc"), kind: "anc", code: "ANC", title: "" }
         : (kind === "divider"
           ? { id: uid("ediv"), kind: "divider", code: "MC", title: "MC" }
           : { id: uid("etr"), kind: "song", code: `M${String(songCount).padStart(2, "0")}`, title: "", centerMemberId: "", centerName: "", participantsCount: 16 });
@@ -13746,7 +13783,8 @@
         const kind = row.dataset.kind;
         if (kind === "anc") {
           const title = row.querySelector('[data-field="title"]')?.value || "";
-          return normalizeEventTrack({ id, kind: "anc", code: "VTR/ANC", title }, idx);
+          const code = String(row.querySelector('[data-field="code"]')?.value || "ANC").toUpperCase() === "VTR" ? "VTR" : "ANC";
+          return normalizeEventTrack({ id, kind: "anc", code, title }, idx);
         }
         if (kind === "divider") {
           const code = row.querySelector('[data-field="code"]')?.value || "MC";
