@@ -3098,7 +3098,8 @@
         syncM01BlockingToTrack(sl);
         return;
       }
-      const rows = getTrackBlockingRows(sl, track);
+      // Always read the live matrix directly (MATRIX -> META must NEVER backfill from stale META!)
+      const rows = Array.isArray(track.blockingMatrix) ? track.blockingMatrix : [];
       const lockedMax = getM01BlockingMaxRows(track);
       const order = getLineupOrderFromRows(rows, "sonichi", lockedMax);
       track.blockingOrder = order;
@@ -10700,6 +10701,45 @@
       return hits;
     }
 
+    // Collect every blocking position of a member across ALL non-overture songs and ALL lineup types
+    // strictly inside the single setlist currently being edited (`sl`).
+    function getMemberBlockingAcrossSetlist(sl, memberId, currentTrackId = "", excludeSlotKey = "") {
+      const currentSongHits = [];
+      const otherSongHits = [];
+      if (!sl || !memberId) return { currentSongHits, otherSongHits, allHits: [], centerCount: 0 };
+      const songs = getTheaterBlockingSongs(sl);
+      songs.forEach(sg => {
+        const lockedRows = getM01BlockingMaxRows(sg);
+        const rows = getTrackBlockingRows(sl, sg).slice(0, lockedRows);
+        const cols = getM01ColumnMetaList(sl, sg);
+        const isCurrentTrack = Boolean(currentTrackId && sg.id === currentTrackId);
+        cols.forEach(col => {
+          if (isCurrentTrack && col.key === excludeSlotKey) return;
+          rows.forEach(r => {
+            if (getM01SlotMemberId(r, col.key) === memberId) {
+              const posNum = Number(r.pos);
+              const entry = {
+                trackId: sg.id,
+                code: sg.code || "",
+                title: sg.title || "",
+                isCurrentTrack,
+                key: col.key,
+                label: col.label,
+                short: col.short,
+                pos: posNum,
+                isCenter: posNum === 1
+              };
+              if (isCurrentTrack) currentSongHits.push(entry);
+              else otherSongHits.push(entry);
+            }
+          });
+        });
+      });
+      const allHits = [...currentSongHits, ...otherSongHits];
+      const centerCount = allHits.reduce((cnt, h) => cnt + (h.isCenter ? 1 : 0), 0);
+      return { currentSongHits, otherSongHits, allHits, centerCount };
+    }
+
     function countFilledInM01Column(sl, slotKey, track = null) {
       const targetTrack = track || getActiveTheaterBlockingTrack(sl);
       const lockedRows = getM01BlockingMaxRows(targetTrack);
@@ -10746,6 +10786,8 @@
       const lockedRows = getM01BlockingMaxRows(track);
       rows.slice(0, lockedRows).forEach(r => setM01SlotMemberId(r, slotKey, ""));
       if (slotKey === "sonichi") {
+        track.blockingSonichiCleared = true;
+        track.blockingOrder = [];
         syncTrackBlockingToMeta(sl, track);
       }
       saveTheaterSetlists();
@@ -10848,14 +10890,32 @@
                 const uTip = uList.length ? `Center Unit: ${uList.map(u => `${u.code} ${u.title}`).join(", ")}` : "";
                 const lockReason = selected ? "" : getM01MemberBlockReason(sl, pos, slotKey, m.id, track);
                 const isLocked = Boolean(lockReason);
-                const otherColHits = getMemberM01PositionsAcrossSetlist(sl, m.id, slotKey, track);
-                const otherColTip = otherColHits.length ? `Sudah di ${track.code}: ${otherColHits.map(h => `${h.label} Blok ${h.pos}`).join(", ")}` : "";
+                const blockInfo = getMemberBlockingAcrossSetlist(sl, m.id, track.id, slotKey);
+                const otherColHits = blockInfo.currentSongHits;
+                const otherSongHits = blockInfo.otherSongHits;
+                const hasCenterBadge = blockInfo.centerCount > 0;
+                const otherColTip = otherColHits.length ? `Lagu ini (${track.code}): ${otherColHits.map(h => `${h.label} Blok ${h.pos}${h.isCenter ? ' (Center)' : ''}`).join(", ")}` : "";
+                const otherSongTip = otherSongHits.length ? `Lagu lain setlist ${sl.code || sl.title}: ${otherSongHits.map(h => `${h.code} ${h.label} Blok ${h.pos}${h.isCenter ? ' (Center)' : ''}`).join(", ")}` : "";
                 const isCenterAllowed = !isLocked && slotKey !== "sonichi" && Number(pos) > 1 && m.id === sonichiCenterId && Boolean(colCenterId) && colCenterId !== m.id;
                 const cardTitle = [
                   isLocked ? `${m.fullName} — ${lockReason}` : m.fullName,
                   uTip,
-                  otherColTip
+                  otherColTip,
+                  otherSongTip
                 ].filter(Boolean).join(" · ");
+                const renderSetlistHitBadge = (h, includeCode) => {
+                  const prefix = includeCode ? `${h.code} · ` : "";
+                  const text = `${prefix}${h.short}: Blok ${h.pos}${h.isCenter ? " ★ C" : ""}`;
+                  const tip = `${h.code}${h.title ? ` ${h.title}` : ""} · ${h.label} · Bloking ${h.pos}${h.isCenter ? " (Center)" : ""}`;
+                  const cls = h.isCenter
+                    ? "bg-[#FDE68A] text-[#713F12] border-[#D97706]"
+                    : (!includeCode
+                      ? "bg-[#FFF3CC] text-[#7A4F00] border-[#EBC96B]"
+                      : (h.key === "sonichi"
+                        ? "bg-[#E7F7EF] text-[#0C6442] border-[#B4DEC8]"
+                        : "bg-[#EDF5FC] text-[#1D5687] border-[#B7D5EE]"));
+                  return `<span class="px-1.5 py-[1px] rounded-md border text-[8.5px] font-extrabold leading-tight whitespace-nowrap ${cls}" title="${escapeHtml(tip)}">${escapeHtml(text)}</span>`;
+                };
                 return `
                   <button
                     type="button"
@@ -10863,22 +10923,27 @@
                     data-m01-mem-team="${escapeHtml(m.currentTeam)}"
                     data-m01-mem-name="${escapeHtml(`${m.nickName} ${m.fullName}`.toLowerCase())}"
                     onclick="assignTheaterM01Slot('${sl.id}', ${pos}, '${escapeHtml(slotKey)}', '${m.id}', '${escapeHtml(track.id)}')"
-                    class="flex flex-col gap-1 p-2 rounded-xl border text-left transition-all ${isLocked ? 'opacity-55 border-dashed border-[#CBD6D0] bg-[#F4F7F5] cursor-not-allowed' : (selected ? 'ring-2 ring-[#00A86B] border-[#00A86B] bg-[#ECF9F2] cursor-pointer hover:-translate-y-0.5' : (otherColHits.length ? 'border-[#EBC96B] bg-[#FFFDF5] hover:border-[#D9A31E] cursor-pointer hover:-translate-y-0.5' : 'border-[#DCE8E1] bg-white hover:border-[#8DC8A9] cursor-pointer hover:-translate-y-0.5'))}"
+                    class="flex flex-col gap-1 p-2 rounded-xl border text-left transition-all ${isLocked ? 'opacity-55 border-dashed border-[#CBD6D0] bg-[#F4F7F5] cursor-not-allowed' : (selected ? 'ring-2 ring-[#00A86B] border-[#00A86B] bg-[#ECF9F2] cursor-pointer hover:-translate-y-0.5' : (hasCenterBadge ? 'border-[#D99B16] bg-[#FFFDF0] hover:border-[#B87F09] cursor-pointer hover:-translate-y-0.5' : (otherColHits.length ? 'border-[#EBC96B] bg-[#FFFDF5] hover:border-[#D9A31E] cursor-pointer hover:-translate-y-0.5' : 'border-[#DCE8E1] bg-white hover:border-[#8DC8A9] cursor-pointer hover:-translate-y-0.5')))}"
                     title="${escapeHtml(cardTitle)}"
                   >
                     <div class="w-full rounded-lg px-2 py-1 ${isTrainee ? 'text-[#26292B]' : 'text-white'} font-display font-bold text-xs flex items-center justify-between gap-1 ${isLocked ? 'grayscale' : ''}" style="background:${mst.hex};">
                       <span class="truncate">${escapeHtml(m.nickName || m.fullName)}</span>
-                      ${uList.length ? `<span class="tb-unit-badge">★${uList.length > 1 ? uList.length : ''}</span>` : ''}
+                      ${(uList.length || hasCenterBadge) ? `<span class="tb-unit-badge" title="${escapeHtml(hasCenterBadge ? `Center di ${blockInfo.centerCount} bloking setlist ini` : uTip)}">★${blockInfo.centerCount > 1 ? blockInfo.centerCount : (uList.length > 1 ? uList.length : '')}</span>` : ''}
                     </div>
                     <span class="text-[10px] text-[#51625A] truncate w-full">${escapeHtml(m.fullName)}</span>
                     ${otherColHits.length ? `
                       <div class="flex flex-wrap gap-1 w-full">
-                        ${otherColHits.map(h => `<span class="px-1.5 py-[1px] rounded-md bg-[#FFF3CC] text-[#7A4F00] border border-[#EBC96B] text-[8.5px] font-extrabold leading-tight" title="Sudah di ${escapeHtml(h.label)} · Bloking ${h.pos}">${escapeHtml(h.short)}: Blok ${h.pos}</span>`).join("")}
+                        ${otherColHits.map(h => renderSetlistHitBadge(h, false)).join("")}
+                      </div>
+                    ` : ''}
+                    ${otherSongHits.length ? `
+                      <div class="flex flex-wrap gap-1 w-full pt-0.5 ${otherColHits.length ? 'border-t border-[#EDF2EF]' : ''}">
+                        ${otherSongHits.map(h => renderSetlistHitBadge(h, true)).join("")}
                       </div>
                     ` : ''}
                     ${isLocked
                       ? `<span class="text-[9px] font-bold text-[#B61D48] truncate w-full">🔒 ${escapeHtml(lockReason)}</span>`
-                      : `<span class="text-[9px] font-semibold truncate w-full" style="color:${isTrainee ? '#575C60' : mst.hex}">${escapeHtml(m.currentTeam)}${isCenterAllowed ? ' · Center lain terisi' : (uList.length ? ' · Center Unit' : '')}</span>`}
+                      : `<span class="text-[9px] font-semibold truncate w-full" style="color:${isTrainee ? '#575C60' : mst.hex}">${escapeHtml(m.currentTeam)}${isCenterAllowed ? ' · Center lain terisi' : (uList.length ? ' · Center Unit' : (hasCenterBadge ? ' · Center' : ''))}</span>`}
                   </button>
                 `;
               }).join("")}
@@ -10889,7 +10954,7 @@
                 ${currentId ? `
                   <button type="button" onclick="assignTheaterM01Slot('${sl.id}', ${pos}, '${escapeHtml(slotKey)}', '', '${escapeHtml(track.id)}')" class="px-3 py-1.5 rounded-xl bg-[#FFF0F4] text-[#C71F4C] text-xs font-semibold hover:bg-[#FCE0E8] cursor-pointer">Kosongkan Slot</button>
                 ` : ``}
-                <span class="text-[10.5px] text-[#697B72]">Tanda kuning = posisi bloking member di line-up lain lagu ini.</span>
+                <span class="text-[10.5px] text-[#697B72]">Kuning = lagu ini · Hijau/biru = lagu lain setlist ini · Emas ★ C = Center (Bloking 1).</span>
               </div>
               <button type="button" onclick="closeModal()" class="btn-soft px-4 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Tutup</button>
             </div>
@@ -10953,7 +11018,15 @@
       setM01SlotMemberId(row, slotKey, memberId);
       // Strict separation: ONLY Sonichi updates track.blockingOrder & Center
       if (slotKey === "sonichi") {
-        if (memberId) track.blockingSonichiCleared = false;
+        if (memberId) {
+          track.blockingSonichiCleared = false;
+        } else {
+          const anySonichiLeft = rows.slice(0, lockedRows).some(r => String(r?.sonichi || "").trim() !== "");
+          if (!anySonichiLeft) {
+            track.blockingSonichiCleared = true;
+            track.blockingOrder = [];
+          }
+        }
         syncTrackBlockingToMeta(sl, track);
       }
       saveTheaterSetlists();
@@ -12142,6 +12215,8 @@
 
     function clearTheaterBlocking() {
       uiState.theaterBlockOrder = [];
+      const centerInput = document.getElementById("tb-center-input");
+      if (centerInput) centerInput.value = "";
       renderTheaterBlockingSlots();
       syncTheaterPickerButtons();
     }
@@ -12214,6 +12289,7 @@
         tr.centerName = resolved.centerName;
       }
       tr.blockingOrder = order;
+      tr.blockingSonichiCleared = order.length === 0 && !tr.centerMemberId;
       tr.participantsCount = order.length > 0 ? order.length : (Number.isFinite(targetCountRaw) && targetCountRaw >= 0 ? targetCountRaw : 0);
 
       // Sync ONLY Sonichi column of this track's blocking matrix (never overwrite Backup 1/2/3+)
@@ -18505,6 +18581,7 @@
       ["Kosongkan semua slot Backup 2", "Clear all Backup 2 slots"],
       ["Tanda kuning = posisi bloking member di line-up lain setlist ini.", "Yellow tag = member's blocking position in another lineup of this setlist."],
       ["Tanda kuning = posisi bloking member di line-up lain lagu ini.", "Yellow tag = member's blocking position in another lineup of this song."],
+      ["Kuning = lagu ini · Hijau/biru = lagu lain setlist ini · Emas ★ C = Center (Bloking 1).", "Yellow = this song · Green/blue = other songs in this setlist · Gold ★ C = Center (Block 1)."],
       ["Muat Bloking", "Load Blocking"],
       ["Terapkan & Kunci", "Apply & Lock"],
       ["Buka Kunci", "Unlock"],
