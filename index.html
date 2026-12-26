@@ -10740,6 +10740,78 @@
       return { currentSongHits, otherSongHits, allHits, centerCount };
     }
 
+    function getLineupTypeSortRank(slotKey) {
+      const k = normalizeLineupTypeKey(slotKey);
+      if (k === "sonichi") return 0;
+      if (k === "backup1") return 1;
+      if (k === "backup2") return 2;
+      if (k.startsWith("extra:")) return 3 + Number(k.slice(6));
+      return 999;
+    }
+
+    // Automatically sort member cards in Bloking picker strictly within the edited setlist (`sl`):
+    // Priority: Line-up type (Sonichi > Backup 1 > Backup 2 > Backup 3+) -> blocking position in first group song.
+    // Members not in the first group song follow right after within the same best type (or at the end if unassigned).
+    function sortMembersForBlockingPicker(sl, activeList) {
+      const list = Array.isArray(activeList) ? [...activeList] : [];
+      if (!sl || !list.length) return { sorted: list, firstGroupSong: null };
+      const songs = getTheaterBlockingSongs(sl);
+      const firstGroupSong = songs.find(sg => !sg.isUnit) || getTheaterM01Track(sl) || songs[0] || null;
+      const baseIndex = new Map(list.map((m, idx) => [m.id, idx]));
+
+      // Map 1: best (typeRank, pos) from the first group song
+      const fgBest = new Map();
+      if (firstGroupSong) {
+        const fgMax = getM01BlockingMaxRows(firstGroupSong);
+        const fgRows = getTrackBlockingRows(sl, firstGroupSong).slice(0, fgMax);
+        const fgCols = getM01ColumnMetaList(sl, firstGroupSong);
+        fgCols.forEach(col => {
+          const tRank = getLineupTypeSortRank(col.key);
+          fgRows.forEach(r => {
+            const mid = getM01SlotMemberId(r, col.key);
+            if (!mid) return;
+            const pNum = Number(r.pos) || 999;
+            const prev = fgBest.get(mid);
+            if (!prev || tRank < prev.typeRank || (tRank === prev.typeRank && pNum < prev.posRank)) {
+              fgBest.set(mid, { typeRank: tRank, posRank: pNum, fromFirstGroup: 0 });
+            }
+          });
+        });
+      }
+
+      // Map 2: fallback best (typeRank, pos) across any other song in this same setlist
+      const otherBest = new Map();
+      songs.forEach(sg => {
+        if (firstGroupSong && sg.id === firstGroupSong.id) return;
+        const maxR = getM01BlockingMaxRows(sg);
+        const rows = getTrackBlockingRows(sl, sg).slice(0, maxR);
+        const cols = getM01ColumnMetaList(sl, sg);
+        cols.forEach(col => {
+          const tRank = getLineupTypeSortRank(col.key);
+          rows.forEach(r => {
+            const mid = getM01SlotMemberId(r, col.key);
+            if (!mid) return;
+            const pNum = Number(r.pos) || 999;
+            const prev = otherBest.get(mid);
+            if (!prev || tRank < prev.typeRank || (tRank === prev.typeRank && pNum < prev.posRank)) {
+              otherBest.set(mid, { typeRank: tRank, posRank: pNum, fromFirstGroup: 1 });
+            }
+          });
+        });
+      });
+
+      const getKey = (mid) => fgBest.get(mid) || otherBest.get(mid) || { typeRank: 999, posRank: 999, fromFirstGroup: 2 };
+      const sorted = list.sort((a, b) => {
+        const ka = getKey(a.id);
+        const kb = getKey(b.id);
+        if (ka.typeRank !== kb.typeRank) return ka.typeRank - kb.typeRank;
+        if (ka.fromFirstGroup !== kb.fromFirstGroup) return ka.fromFirstGroup - kb.fromFirstGroup;
+        if (ka.posRank !== kb.posRank) return ka.posRank - kb.posRank;
+        return (baseIndex.get(a.id) ?? 0) - (baseIndex.get(b.id) ?? 0);
+      });
+      return { sorted, firstGroupSong };
+    }
+
     function countFilledInM01Column(sl, slotKey, track = null) {
       const targetTrack = track || getActiveTheaterBlockingTrack(sl);
       const lockedRows = getM01BlockingMaxRows(targetTrack);
@@ -10855,7 +10927,7 @@
       const colCenterId = row1 ? getM01SlotMemberId(row1, slotKey) : "";
 
       const unitMap = getTheaterUnitCenterMap(sl);
-      const activeSorted = sortMembersByHierarchy(members.filter(isActiveMember));
+      const { sorted: activeSorted, firstGroupSong } = sortMembersForBlockingPicker(sl, sortMembersByHierarchy(members.filter(isActiveMember)));
       const filterTeams = ["all", "Team S", "Team U", "Team B", "Trainee"];
       const counts = {
         all: activeSorted.length,
@@ -10864,10 +10936,11 @@
         "Team B": activeSorted.filter(m => m.currentTeam === "Team B").length,
         "Trainee": activeSorted.filter(m => m.currentTeam === "Trainee").length
       };
+      const sortOrderHint = firstGroupSong ? `Urutan: Sonichi > Backup 1 > Backup 2 (${firstGroupSong.code})` : `Urutan: Sonichi > Backup 1 > Backup 2`;
 
       openModal(
         `${track.code} · Bloking ${pos}${pos === 1 ? ' (Center)' : ''} · ${slotLabel}`,
-        `${sl.code || sl.category} — ${track.title || sl.title} · Line-up ${slotLabel} terpisah & terkunci per jenis`,
+        `${sl.code || sl.category} — ${track.title || sl.title} · Line-up ${slotLabel} terpisah · ${sortOrderHint}`,
         `
           <div class="space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
