@@ -10872,6 +10872,82 @@
       showToast(`Semua slot ${getM01SlotLabel(slotKey)} (${track.code}) berhasil dikosongkan.`, "warning");
     }
 
+    function copyTheaterBlockingFromTrack(setlistId, targetTrackId, sourceTrackId = "") {
+      const sl = theaterSetlists.find(s => s.id === setlistId);
+      if (!sl) return;
+      const songs = getTheaterBlockingSongs(sl);
+      const targetTrack = songs.find(t => t.id === targetTrackId) || getActiveTheaterBlockingTrack(sl);
+      if (!targetTrack) return;
+      const srcId = String(sourceTrackId || (document.getElementById("tb-copy-source-select")?.value || "")).trim();
+      const sourceTrack = songs.find(t => t.id === srcId);
+      if (!sourceTrack) {
+        showToast("Pilih lagu sumber terlebih dahulu.", "warning");
+        return;
+      }
+      if (sourceTrack.id === targetTrack.id) {
+        showToast("Pilih lagu lain selain lagu yang sedang dibuka.", "warning");
+        return;
+      }
+      const srcLocked = getM01BlockingMaxRows(sourceTrack);
+      const targetLocked = getM01BlockingMaxRows(targetTrack);
+      const srcRows = getTrackBlockingRows(sl, sourceTrack).slice(0, srcLocked);
+      const srcExtraCount = getTrackExtraBackupCount(sl, sourceTrack);
+      const srcCols = getM01ColumnMetaList(sl, sourceTrack);
+      const srcFilledTotal = srcRows.reduce((sum, r) => sum + srcCols.reduce((cs, c) => cs + (getM01SlotMemberId(r, c.key) ? 1 : 0), 0), 0);
+      if (srcFilledTotal === 0) {
+        showToast(`Bloking ${sourceTrack.code} masih kosong — tidak ada yang disalin.`, "warning");
+        return;
+      }
+
+      const cloned = [];
+      for (let i = 0; i < targetLocked; i++) {
+        const sr = i < srcRows.length ? srcRows[i] : null;
+        const extras = [];
+        for (let ei = 0; ei < srcExtraCount; ei++) {
+          extras.push(sr && Array.isArray(sr.extras) ? String(sr.extras[ei] || "").trim() : "");
+        }
+        cloned.push({
+          pos: i + 1,
+          sonichi: sr ? String(sr.sonichi || "").trim() : "",
+          backup1: sr ? String(sr.backup1 || "").trim() : "",
+          backup2: sr ? String(sr.backup2 || "").trim() : "",
+          extras
+        });
+      }
+
+      setTrackExtraBackupCount(sl, targetTrack, srcExtraCount);
+      if (isTheaterM01PrimaryTrack(sl, targetTrack)) {
+        sl.m01Blocking = cloned;
+      } else {
+        targetTrack.blockingMatrix = cloned;
+      }
+      const hasSonichi = cloned.some(r => r.sonichi !== "");
+      targetTrack.blockingSonichiCleared = !hasSonichi;
+      if (!hasSonichi) {
+        targetTrack.blockingOrder = [];
+      }
+      syncTrackBlockingToMeta(sl, targetTrack);
+
+      if (!window._tbLastCopySourceBySetlist) window._tbLastCopySourceBySetlist = {};
+      window._tbLastCopySourceBySetlist[sl.id] = sourceTrack.id;
+
+      saveTheaterSetlists();
+      syncCenterHistoryToMembers();
+      saveMembers();
+      renderMembers();
+      renderSenbatsu();
+      renderTheater();
+
+      const copiedTotal = cloned.reduce((sum, r) => sum + (r.sonichi ? 1 : 0) + (r.backup1 ? 1 : 0) + (r.backup2 ? 1 : 0) + r.extras.filter(Boolean).length, 0);
+      const clippedNote = srcLocked > targetLocked ? ` · dibatasi ${targetLocked} posisi` : "";
+      showToast(`Bloking ${targetTrack.code} disamakan dengan ${sourceTrack.code} (${copiedTotal} slot terisi${clippedNote}).`, "success");
+    }
+
+    function setTheaterBlockingCopySource(setlistId, sourceTrackId) {
+      if (!window._tbLastCopySourceBySetlist) window._tbLastCopySourceBySetlist = {};
+      window._tbLastCopySourceBySetlist[setlistId] = String(sourceTrackId || "");
+    }
+
     function getUsedMembersInM01Column(sl, slotKey, excludePos, track = null) {
       const map = new Map();
       const targetTrack = track || getActiveTheaterBlockingTrack(sl);
@@ -11308,6 +11384,48 @@
                 </button>
               </div>
             ` : ''}
+
+            <!-- 1-Click Copy Blocking From Another Song in This Setlist -->
+            ${activeTrack && songList.length > 1 ? (() => {
+              const otherSongs = songList.filter(sg => sg.id !== activeTrack.id);
+              const savedSrcId = (window._tbLastCopySourceBySetlist && window._tbLastCopySourceBySetlist[selected.id]) || "";
+              const validSavedSrc = otherSongs.find(sg => sg.id === savedSrcId) || null;
+              const firstFilledSrc = otherSongs.find(sg => {
+                const cols = getM01ColumnMetaList(selected, sg);
+                return cols.some(c => countFilledInM01Column(selected, c.key, sg) > 0);
+              }) || null;
+              const defaultSrc = validSavedSrc || firstFilledSrc || otherSongs[0];
+              return `
+                <div class="px-3 py-1.5 border-b border-[#DCE8E1] bg-[#F7FBF9] flex flex-wrap items-center justify-center gap-1.5 text-[10.5px]">
+                  <span class="font-bold text-[#496054] whitespace-nowrap">Samakan dengan:</span>
+                  <select
+                    id="tb-copy-source-select"
+                    onchange="setTheaterBlockingCopySource('${selected.id}', this.value)"
+                    aria-label="Pilih lagu sumber bloking"
+                    class="field-input !py-0.5 !px-2 !text-[10.5px] font-semibold max-w-[230px] cursor-pointer"
+                  >
+                    ${otherSongs.map(sg => {
+                      const sgMax = getM01BlockingMaxRows(sg);
+                      const sgS = countFilledInM01Column(selected, "sonichi", sg);
+                      const sgB1 = countFilledInM01Column(selected, "backup1", sg);
+                      const sgB2 = countFilledInM01Column(selected, "backup2", sg);
+                      const hasAny = (sgS + sgB1 + sgB2) > 0 || getM01ColumnMetaList(selected, sg).some(c => countFilledInM01Column(selected, c.key, sg) > 0);
+                      const summary = hasAny ? `S:${sgS} B1:${sgB1} B2:${sgB2}` : "kosong";
+                      return `<option value="${escapeHtml(sg.id)}" ${defaultSrc && sg.id === defaultSrc.id ? 'selected' : ''}>${escapeHtml(sg.code)} · ${escapeHtml(sg.title || 'Tanpa Judul')} (${summary}/${sgMax})</option>`;
+                    }).join("")}
+                  </select>
+                  <button
+                    type="button"
+                    onclick="copyTheaterBlockingFromTrack('${selected.id}', '${escapeHtml(activeTrack.id)}')"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E7F7EF] hover:bg-[#D2EFE0] text-[#0C6442] border border-[#96D7B7] font-extrabold text-[10px] cursor-pointer transition-colors whitespace-nowrap"
+                    title="Salin seluruh kolom bloking (Sonichi &amp; Backup) dari lagu sumber dalam 1 klik"
+                  >
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Samakan</span>
+                  </button>
+                </div>
+              `;
+            })() : ''}
 
             <!-- Auto Unit Song Centers Summary Strip -->
             <div class="px-3.5 py-1.5 border-b border-[#DCE8E1] flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]" style="background:${st.soft}; color:${st.dark};">
@@ -18663,6 +18781,8 @@
       ["Lagu sebelumnya", "Previous song"],
       ["Lagu berikutnya", "Next song"],
       ["Lagu aktif", "Active song"],
+      ["Samakan dengan:", "Match with:"],
+      ["Samakan", "Match"],
       // Informasi Member (cards, table, hover popover, detail modal, edit modal)
       ["Tgl. Lahir", "Birth Date"],
       ["Tanggal Lahir", "Birth Date"],
