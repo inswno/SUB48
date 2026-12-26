@@ -2956,6 +2956,8 @@
       const m01Block = m01Track && Array.isArray(m01Track.blockingOrder) ? normalizeMemberIdList(m01Track.blockingOrder) : [];
       const fallbackCenterId = m01Track ? String(m01Track.centerMemberId || "").trim() : "";
       const targetRows = getM01BlockingMaxRows(m01Track);
+      const hasAnySonichiInSrc = src.some(r => String(r?.sonichi || "").trim() !== "");
+      const allowSonichiBackfill = !hasAnySonichiInSrc && !(m01Track && m01Track.blockingSonichiCleared);
       const highestFilledPos = src.reduce((mx, r, idx) => {
         if (!hasM01RowData(r)) return mx;
         const p = Number(r?.pos) > 0 ? Number(r.pos) : (idx + 1);
@@ -2967,8 +2969,10 @@
         const pos = i + 1;
         const r = src.find(x => Number(x?.pos) === pos) || src[i] || {};
         let sonichi = String(r.sonichi || "").trim();
-        if (!sonichi && m01Block[i]) sonichi = m01Block[i];
-        if (!sonichi && i === 0 && !m01Block.length && fallbackCenterId) sonichi = fallbackCenterId;
+        if (allowSonichiBackfill) {
+          if (!sonichi && m01Block[i]) sonichi = m01Block[i];
+          if (!sonichi && i === 0 && !m01Block.length && fallbackCenterId) sonichi = fallbackCenterId;
+        }
         const backup1 = String(r.backup1 || "").trim();
         const backup2 = String(r.backup2 || "").trim();
         const extras = Array.isArray(r.extras) ? r.extras.map(id => String(id || "").trim()) : [];
@@ -3049,6 +3053,21 @@
       if (!sl || !track) return [];
       const isPrimary = isTheaterM01PrimaryTrack(sl, track);
       const raw = isPrimary ? sl.m01Blocking : track.blockingMatrix;
+      const targetRows = getM01BlockingMaxRows(track);
+      const alreadyNormalized = Array.isArray(raw)
+        && raw.length >= targetRows
+        && raw.every((r, i) => r && Number(r.pos) === i + 1 && typeof r.sonichi === "string" && typeof r.backup1 === "string" && typeof r.backup2 === "string" && Array.isArray(r.extras));
+      if (alreadyNormalized) {
+        const hasAnySonichi = raw.some(r => String(r.sonichi || "").trim() !== "");
+        if (hasAnySonichi || track.blockingSonichiCleared) {
+          return raw;
+        }
+        const m01Block = Array.isArray(track.blockingOrder) ? normalizeMemberIdList(track.blockingOrder) : [];
+        const fallbackCenterId = String(track.centerMemberId || "").trim();
+        if (!m01Block.length && !fallbackCenterId) {
+          return raw;
+        }
+      }
       const rows = normalizeM01BlockingRows(raw, track);
       if (isPrimary) {
         sl.m01Blocking = rows;
@@ -3083,6 +3102,7 @@
       const lockedMax = getM01BlockingMaxRows(track);
       const order = getLineupOrderFromRows(rows, "sonichi", lockedMax);
       track.blockingOrder = order;
+      track.blockingSonichiCleared = order.length === 0;
       const firstId = String(rows[0]?.sonichi || "").trim();
       if (firstId) {
         const fm = (typeof members !== "undefined" && Array.isArray(members)) ? members.find(m => m.id === firstId) : null;
@@ -3110,7 +3130,7 @@
       for (let i = 0; i < rowTotal; i++) {
         const row = existing[i] || { pos: i + 1, sonichi: "", backup1: "", backup2: "", extras: [] };
         let sonichi = order[i] || "";
-        if (!sonichi && i === 0 && order.length === 0 && track.centerMemberId) {
+        if (!sonichi && i === 0 && order.length === 0 && track.centerMemberId && !track.blockingSonichiCleared) {
           sonichi = track.centerMemberId;
         }
         updated.push({
@@ -3120,6 +3140,9 @@
           backup2: row.backup2 || "",
           extras: Array.isArray(row.extras) ? [...row.extras] : []
         });
+      }
+      if (updated.some(r => String(r.sonichi || "").trim())) {
+        track.blockingSonichiCleared = false;
       }
       track.blockingMatrix = updated;
     }
@@ -3137,6 +3160,7 @@
         if (mid && !order.includes(mid)) order.push(mid);
       }
       m01.blockingOrder = order;
+      m01.blockingSonichiCleared = order.length === 0;
       const firstId = String(sl.m01Blocking[0]?.sonichi || "").trim();
       if (firstId) {
         const fm = (typeof members !== "undefined" && Array.isArray(members)) ? members.find(m => m.id === firstId) : null;
@@ -3160,7 +3184,7 @@
       for (let i = 0; i < rowTotal; i++) {
         const row = existing[i] || { pos: i + 1, sonichi: "", backup1: "", backup2: "", extras: [] };
         let sonichi = order[i] || "";
-        if (!sonichi && i === 0 && order.length === 0 && m01Track.centerMemberId) {
+        if (!sonichi && i === 0 && order.length === 0 && m01Track.centerMemberId && !m01Track.blockingSonichiCleared) {
           sonichi = m01Track.centerMemberId;
         }
         updated.push({
@@ -3170,6 +3194,9 @@
           backup2: row.backup2 || "",
           extras: Array.isArray(row.extras) ? [...row.extras] : []
         });
+      }
+      if (updated.some(r => String(r.sonichi || "").trim())) {
+        m01Track.blockingSonichiCleared = false;
       }
       sl.m01Blocking = updated;
     }
@@ -3300,6 +3327,7 @@
         centerName: isOv ? "" : String(tr?.centerName || "").trim(),
         participantsCount,
         blockingOrder: block,
+        blockingSonichiCleared: !isOv && Boolean(tr?.blockingSonichiCleared) && !(hasMatrix && tr.blockingMatrix.some(r => String(r?.sonichi || "").trim())),
         extraBackupCount,
         blockingMatrix: hasMatrix ? tr.blockingMatrix.map((r, ri) => ({
           pos: Number(r?.pos) > 0 ? Number(r.pos) : (ri + 1),
@@ -7776,6 +7804,9 @@
         }
         const data = await fetchGasDirectJson(`${directGasUrl}${sep}action=pull&t=${Date.now()}`, { method: "GET", cache: "no-store" }, 35000, 1);
         if (!data.ok) throw new Error(data.error || "Gagal menarik data dari Google Sheets.");
+        if (onlyIfNewer && (serverPendingDirty || serverPushInFlight)) {
+          return "skipped";
+        }
         const remoteRev = Number(data.revision) || 0;
         const sheetName = String(data.spreadsheetName || sheetConfig.gasSheetName || "Google Sheets").trim();
         hasCompletedInitialHydrate = true;
@@ -10906,10 +10937,6 @@
         showToast(`Jumlah bloking dikunci maksimal ${lockedRows} sesuai partisipan ${track.code}.`, "warning");
         return;
       }
-      const rows = getTrackBlockingRows(sl, track);
-      const row = rows.find(r => r.pos === Number(pos));
-      if (!row) return;
-
       if (memberId) {
         const lockReason = getM01MemberBlockReason(sl, pos, slotKey, memberId, track);
         if (lockReason) {
@@ -10919,9 +10946,14 @@
         }
       }
 
+      const rows = getTrackBlockingRows(sl, track);
+      const row = rows.find(r => r.pos === Number(pos));
+      if (!row) return;
+
       setM01SlotMemberId(row, slotKey, memberId);
       // Strict separation: ONLY Sonichi updates track.blockingOrder & Center
       if (slotKey === "sonichi") {
+        if (memberId) track.blockingSonichiCleared = false;
         syncTrackBlockingToMeta(sl, track);
       }
       saveTheaterSetlists();
