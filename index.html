@@ -1982,6 +1982,20 @@
             BIRTHDAY
           </button>
         </nav>
+        <button
+          type="button"
+          id="btn-lang-toggle"
+          onclick="togglePortalLanguage()"
+          class="nav-menu-shell w-9 h-9 rounded-2xl inline-flex items-center justify-center text-[#364B41] hover:text-[#008C58] hover:bg-white cursor-pointer transition-colors shrink-0 ml-1"
+          title="Bahasa: Indonesia (klik untuk English)"
+          aria-label="Ganti bahasa Indonesia / English"
+          data-lang-state="id"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/>
+            <path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -2725,6 +2739,21 @@
       return out;
     }
 
+    function splitCenterNamesString(rawName) {
+      const s = String(rawName || "").trim();
+      if (!s) return [];
+      if (s.includes(",")) {
+        return s.split(",").map(p => p.trim()).filter(Boolean);
+      }
+      if (s.includes("-")) {
+        const directMatch = (typeof findMemberByRef === "function") ? findMemberByRef("", s) : null;
+        if (!directMatch) {
+          return s.split("-").map(p => p.trim()).filter(Boolean);
+        }
+      }
+      return [s];
+    }
+
     function normalizeMultiCenterFields(rawObj = {}) {
       const ids = [];
       const names = [];
@@ -2753,13 +2782,13 @@
         if (singleId) {
           pushPair(singleId, singleName);
         } else if (singleName) {
-          singleName.split(",").map(s => s.trim()).filter(Boolean).forEach(part => pushPair("", part));
+          splitCenterNamesString(singleName).forEach(part => pushPair("", part));
         }
       }
 
       return {
         centerMemberId: ids[0] || "",
-        centerName: names.filter(Boolean).join(", "),
+        centerName: names.filter(Boolean).join("-"),
         centerMemberIds: ids,
         centerNames: names
       };
@@ -6108,7 +6137,7 @@
         return `<strong class="text-[#17231D]">${escapeHtml(emptyLabel)}</strong>`;
       }
       return entries.map((ce, idx) => {
-        const sep = idx > 0 ? `<span class="text-[#7A8A82]">, </span>` : "";
+        const sep = idx > 0 ? `<span class="text-[#7A8A82] font-bold">-</span>` : "";
         if (ce.member) {
           const st = getTeamStyle(ce.member.currentTeam);
           return `${sep}<button type="button" onclick="openMemberDetailModal('${ce.member.id}')" class="inline-flex items-center gap-0.5 font-bold hover:underline cursor-pointer" style="color:${st.hex}" title="${escapeHtml(ce.member.fullName)} (${escapeHtml(ce.member.currentTeam)})">${getTeamIconSvg(ce.member.currentTeam, 'w-2.5 h-2.5')}<span>${escapeHtml(ce.name)}</span></button>`;
@@ -6255,12 +6284,14 @@
                         <span class="tabular-nums opacity-85">${rel.code ? escapeHtml(rel.code) : `#${eraLabel}`}</span>
                         <span class="opacity-80">· ${1 + coupling.length} lagu</span>
                       </div>
-                      <h2 class="font-display font-extrabold text-[13.5px] leading-snug tracking-tight mt-1 truncate" title="${escapeHtml(rel.title)}">
-                        ${escapeHtml(rel.title)}
-                      </h2>
+                      <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0 mt-1 min-w-0">
+                        <h2 class="font-display font-extrabold text-[13.5px] leading-snug tracking-tight truncate max-w-full" title="${escapeHtml(rel.title)}">
+                          ${escapeHtml(rel.title)}
+                        </h2>
+                        ${mainCenterEntries.length ? `<span class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#FFE59A] shrink-0 max-w-full truncate" title="${escapeHtml(mainCenterEntries.map(c => c.fullName).join('-'))}">${getCenterHairpinSvg("w-2.5 h-2.5 shrink-0")}<span>${escapeHtml(mainCenterEntries.map(c => c.name).join('-'))}</span></span>` : ""}
+                      </div>
                       <p class="text-[9.5px] font-medium text-white/85 mt-0.5 tabular-nums truncate">
                         ${rel.releaseDate ? escapeHtml(formatDateIndonesian(rel.releaseDate)) : '<span class="italic opacity-75">Tanggal belum diisi</span>'}
-                        ${mainCenterEntries.length ? ` · C: ${escapeHtml(mainCenterEntries.map(c => c.name).join(', '))}` : ''}
                       </p>
                     </div>
                     <div class="flex items-center gap-1 shrink-0 pt-0.5">
@@ -6278,86 +6309,84 @@
                 </div>
 
                 ${isExpanded ? `
-                  <!-- Main Song Highlight + Unified Senbatsu & Bloking -->
-                  <div class="rounded-xl bg-[#FFFBF0] border border-[#F0DCA1] p-2 space-y-1">
-                    <div class="flex items-center justify-between gap-1 text-[9px]">
-                      <span class="font-bold uppercase tracking-wider text-[#8C6200] inline-flex items-center gap-1">
-                        ${getCenterHairpinSvg("w-2.5 h-2.5")}
-                        01 · Main${mainCenterEntries.length >= 2 ? ` · ${mainCenterEntries.length} Center` : ""}
-                      </span>
-                      <span class="font-bold text-[#6E4D00] tabular-nums">${escapeHtml(mainCount)} Senbatsu</span>
-                    </div>
-                    <p class="font-display font-bold text-[11.5px] text-[#17231D] leading-snug text-center truncate" title="${escapeHtml(rel.mainSong.title)}">${escapeHtml(rel.mainSong.title)}</p>
-                    <div class="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-[10px] text-[#51625A] min-w-0 text-center">
-                      <span class="shrink-0">Center:</span>
-                      ${renderCenterInlineLinksHtml(mainCenterEntries, "-")}
-                    </div>
-                    <details class="track-members-details pt-1 border-t border-[#F0E2B8]">
-                      <summary class="flex items-center justify-between gap-1 text-[9.5px] font-semibold text-[#8C6200] cursor-pointer select-none">
-                        <span>${hasBlocking ? `Senbatsu &amp; Bloking (${unifiedIds.length})` : `Senbatsu (${mainIds.length})`}</span>
-                        <svg class="details-chevron w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
-                      </summary>
-                      ${hasBlocking ? `
-                        <div class="flex flex-wrap gap-1 pt-1.5">
-                          ${unifiedIds.map((mid, idx) => {
-                            const bm = members.find(mm => mm.id === mid);
-                            if (!bm) return "";
-                            const bst = getTeamStyle(bm.currentTeam);
-                            const isC = mainCenterIdSet.has(bm.id);
-                            const inBlock = idx < rawBlockIds.length;
-                            return `
-                              <button
-                                type="button"
-                                onclick="openMemberDetailModal('${bm.id}')"
-                                class="inline-flex items-center gap-1 px-1.5 py-[2px] rounded-md text-[9.5px] font-semibold cursor-pointer hover:opacity-85 transition-opacity tabular-nums ${isC ? 'ring-1 ring-[#D9A31E] bg-[#FFF6DA] text-[#6E4D00]' : 'bg-white border border-[#E2ECE6] text-[#17231D]'}"
-                                title="${inBlock ? `Posisi ${idx + 1}: ` : ''}${escapeHtml(bm.fullName)} (${escapeHtml(bm.currentTeam)})${isC ? ' · Center' : ''}"
-                              >
-                                ${inBlock ? `<span class="font-extrabold text-[#51625A]">${idx + 1}.</span>` : ''}
-                                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${bst.hex}"></span>
-                                <span>${escapeHtml(bm.nickName || bm.fullName)}${isC ? ' ★' : ''}</span>
-                              </button>
-                            `;
-                          }).join("")}
+                  <!-- Main Song Highlight (Title + Center inline, compact & aesthetic) -->
+                  <div class="rounded-xl bg-gradient-to-br from-[#FFFDF5] to-[#FFF6DE] border border-[#EED797] px-2.5 py-2 shadow-[0_1px_2px_rgba(140,98,0,0.06)]">
+                    <details class="track-members-details">
+                      <summary class="flex items-center justify-between gap-2 cursor-pointer select-none list-none">
+                        <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                          <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#F6E4AE] text-[#8C6200] text-[9.5px] font-extrabold tabular-nums shrink-0" title="Main Song">01</span>
+                          <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 min-w-0">
+                            <span class="font-display font-bold text-[12px] text-[#17231D] leading-snug truncate max-w-full" title="${escapeHtml(rel.mainSong.title)}">${escapeHtml(rel.mainSong.title)}</span>
+                            ${mainCenterEntries.length ? `<span class="inline-flex items-center gap-1 text-[10.5px] leading-tight shrink-0 max-w-full" onclick="event.stopPropagation()" title="${escapeHtml(mainCenterEntries.map(c => c.fullName).join('-'))}"><span class="text-[#C9A84C] text-[9px]" aria-hidden="true">·</span>${renderCenterInlineLinksHtml(mainCenterEntries, "-")}</span>` : ""}
+                          </div>
                         </div>
-                      ` : renderParticipantChips(mainIds, [...mainCenterIdSet])}
+                        <div class="flex items-center gap-1 shrink-0">
+                          <span class="inline-flex items-center justify-center min-w-[26px] px-1.5 py-[2px] rounded-full bg-[#F5E4AF] text-[#6E4D00] text-[9.5px] font-extrabold tabular-nums" title="Senbatsu">${escapeHtml(mainCount)}</span>
+                          <svg class="details-chevron w-3 h-3 text-[#8C6200] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+                        </div>
+                      </summary>
+                      <div class="pt-2 mt-2 border-t border-[#EEDFA9]">
+                        <p class="text-[9px] font-bold uppercase tracking-wider text-[#8C6200] mb-1.5">
+                          ${hasBlocking ? `Senbatsu &amp; Bloking (${unifiedIds.length})` : `Senbatsu (${mainIds.length})`}
+                        </p>
+                        ${hasBlocking ? `
+                          <div class="flex flex-wrap gap-1">
+                            ${unifiedIds.map((mid, idx) => {
+                              const bm = members.find(mm => mm.id === mid);
+                              if (!bm) return "";
+                              const bst = getTeamStyle(bm.currentTeam);
+                              const isC = mainCenterIdSet.has(bm.id);
+                              const inBlock = idx < rawBlockIds.length;
+                              return `
+                                <button
+                                  type="button"
+                                  onclick="openMemberDetailModal('${bm.id}')"
+                                  class="inline-flex items-center gap-1 px-1.5 py-[2px] rounded-md text-[9.5px] font-semibold cursor-pointer hover:opacity-85 transition-opacity tabular-nums ${isC ? 'ring-1 ring-[#D9A31E] bg-[#FFF6DA] text-[#6E4D00]' : 'bg-white border border-[#E2ECE6] text-[#17231D]'}"
+                                  title="${inBlock ? `Posisi ${idx + 1}: ` : ''}${escapeHtml(bm.fullName)} (${escapeHtml(bm.currentTeam)})${isC ? ' · Center' : ''}"
+                                >
+                                  ${inBlock ? `<span class="font-extrabold text-[#51625A]">${idx + 1}.</span>` : ''}
+                                  <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${bst.hex}"></span>
+                                  <span>${escapeHtml(bm.nickName || bm.fullName)}${isC ? ' ★' : ''}</span>
+                                </button>
+                              `;
+                            }).join("")}
+                          </div>
+                        ` : renderParticipantChips(mainIds, [...mainCenterIdSet])}
+                      </div>
                     </details>
                   </div>
 
-                  <!-- Compact Coupling Songs List -->
+                  <!-- Clean Compact Coupling Songs List -->
                   <div class="space-y-1 flex-1">
-                    <p class="text-[9px] font-bold uppercase tracking-wider text-[#51625A] px-0.5">
-                      Coupling (${coupling.length})
+                    <p class="text-[9px] font-bold uppercase tracking-wider text-[#51625A] px-1">
+                      Coupling · ${coupling.length}
                     </p>
                     ${coupling.length ? `
-                      <ul class="divide-y divide-[#E7EFEA] rounded-xl border border-[#DCE8E1] bg-white overflow-hidden">
+                      <ul class="divide-y divide-[#EBF1EE] rounded-xl border border-[#DCE8E1] bg-white/95 overflow-hidden shadow-[0_1px_2px_rgba(23,35,29,0.03)]">
                         ${coupling.map((cs, i) => {
                           const csCenterEntries = getSongCentersResolved(cs);
                           const csCenterIds = csCenterEntries.map(c => c.memberId).filter(Boolean);
                           const cIds = normalizeMemberIdList(cs.memberIds);
                           const cCount = cIds.length > 0 ? cIds.length : (cs.participantsCount || 0);
-                          const csCenterInline = csCenterEntries.length
-                            ? csCenterEntries.map(ce => {
-                                if (ce.member) {
-                                  const st = getTeamStyle(ce.member.currentTeam);
-                                  return `<strong style="color:${st.hex}">${escapeHtml(ce.name)}</strong>`;
-                                }
-                                return `<strong class="text-[#17231D]">${escapeHtml(ce.name)}</strong>`;
-                              }).join(", ")
-                            : `<strong class="text-[#17231D]">-</strong>`;
                           return `
-                            <li class="px-2 py-1.5 space-y-0.5 text-[10px]">
-                              <div class="flex items-center justify-between gap-1">
-                                <p class="font-semibold text-[#17231D] leading-tight truncate min-w-0" title="${escapeHtml(cs.title)}">
-                                  <span class="text-[#7A8A82] font-bold tabular-nums mr-1">0${i + 2}</span>${escapeHtml(cs.title)}
-                                </p>
-                                <span class="text-[9px] font-bold text-[#45564E] bg-[#F2F8F5] px-1.5 py-[1px] rounded-full shrink-0 tabular-nums">${escapeHtml(cCount)}</span>
-                              </div>
-                              <details class="track-members-details">
-                                <summary class="flex items-center justify-between gap-1 text-[9.5px] text-[#51625A] cursor-pointer select-none">
-                                  <span class="truncate text-center flex-1" title="${escapeHtml(csCenterEntries.map(c => c.fullName).join(', '))}">C: ${csCenterInline} · ${cIds.length} m</span>
-                                  <svg class="details-chevron w-2.5 h-2.5 shrink-0 text-[#2E8B57]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+                            <li class="transition-colors hover:bg-[#F6FBF8]">
+                              <details class="track-members-details group">
+                                <summary class="flex items-center justify-between gap-2 px-2.5 py-1.5 cursor-pointer select-none list-none">
+                                  <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                    <span class="text-[9.5px] font-bold text-[#7A8A82] tabular-nums w-4 shrink-0">0${i + 2}</span>
+                                    <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0 min-w-0 flex-1">
+                                      <span class="font-semibold text-[11px] text-[#17231D] leading-snug truncate max-w-full" title="${escapeHtml(cs.title)}">${escapeHtml(cs.title)}</span>
+                                      ${csCenterEntries.length ? `<span class="inline-flex items-center gap-1 text-[10px] leading-tight shrink-0 max-w-full truncate" onclick="event.stopPropagation()" title="${escapeHtml(csCenterEntries.map(c => c.fullName).join('-'))}"><span class="text-[#C3D2CA] text-[9px]" aria-hidden="true">·</span>${renderCenterInlineLinksHtml(csCenterEntries, "-")}</span>` : ""}
+                                    </div>
+                                  </div>
+                                  <div class="flex items-center gap-1 shrink-0">
+                                    <span class="inline-flex items-center justify-center min-w-[24px] px-1.5 py-[1px] rounded-full bg-[#EFF5F2] text-[#355144] text-[9.5px] font-bold tabular-nums" title="Jumlah Partisipan">${escapeHtml(cCount)}</span>
+                                    <svg class="details-chevron w-2.5 h-2.5 shrink-0 text-[#2E8B57]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+                                  </div>
                                 </summary>
-                                ${renderParticipantChips(cIds, csCenterIds)}
+                                <div class="px-2.5 pb-2 pt-1 border-t border-[#EDF3F0] bg-[#FAFDFB]">
+                                  ${renderParticipantChips(cIds, csCenterIds)}
+                                </div>
                               </details>
                             </li>
                           `;
@@ -6366,7 +6395,7 @@
                     ` : `<p class="text-[10px] text-[#7A8A82] italic px-1">Belum ada coupling.</p>`}
                   </div>
 
-                  <div class="pt-1.5 border-t border-[#E6EEEA] flex items-center justify-between text-[10px]">
+                  <div class="pt-1.5 border-t border-[#E6EEEA] flex items-center justify-between text-[10px] px-0.5">
                     <span class="text-[#63746B] tabular-nums">${1 + coupling.length} lagu</span>
                     <button type="button" onclick="copyReleaseTracklistText('${rel.id}')" class="inline-flex items-center gap-1 font-semibold text-[#216E43] hover:underline cursor-pointer" title="Salin teks tracklist rilis">
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -6715,6 +6744,9 @@
         memberId: resolved.centerMemberId,
         name: resolved.centerName
       }, scope));
+      if (!resolved._isAutoFill) {
+        widget.removeAttribute("data-center-autofilled");
+      }
 
       if (resolved.member && isActiveMember(resolved.member) && (scope === "main" || scope === "coupling")) {
         const pickerEl = scope === "main"
@@ -6775,14 +6807,21 @@
       const val = String(inputEl?.value || "").trim();
       if (!val) return;
       const mode = scope === "coupling" ? "coupling" : "main";
-      const resolved = resolveCenterFromInputValue(val, mode);
-      if (resolved.centerMemberId || resolved.centerName) {
-        addMultiCenterEntryToWidget(inputEl.closest(".multi-center-widget"), resolved, scope);
-        inputEl.value = "";
-      }
+      const widget = inputEl.closest(".multi-center-widget");
+      let addedAny = false;
+      splitCenterNamesString(val).forEach(part => {
+        const resolved = resolveCenterFromInputValue(part, mode);
+        if (resolved.centerMemberId || resolved.centerName) {
+          addMultiCenterEntryToWidget(widget, resolved, scope);
+          addedAny = true;
+        }
+      });
+      if (addedAny) inputEl.value = "";
     }
 
     function removeMultiCenterChip(btn, scope = "main") {
+      const widget = btn.closest(".multi-center-widget");
+      if (widget) widget.removeAttribute("data-center-autofilled");
       const chip = btn.closest(".mc-chip");
       if (chip) chip.remove();
       if (scope === "main") {
@@ -6812,7 +6851,7 @@
         const pendingInput = widget.querySelector("[data-field='centerInput']");
         const pendingVal = String(pendingInput?.value || "").trim();
         if (pendingVal) {
-          pendingVal.split(",").map(s => s.trim()).filter(Boolean).forEach(part => {
+          splitCenterNamesString(pendingVal).forEach(part => {
             const r = resolveCenterFromInputValue(part, mode);
             push(r.centerMemberId, r.centerName);
           });
@@ -6820,7 +6859,7 @@
       }
       return {
         centerMemberId: ids[0] || "",
-        centerName: names.filter(Boolean).join(", "),
+        centerName: names.filter(Boolean).join("-"),
         centerMemberIds: ids,
         centerNames: names
       };
@@ -13608,10 +13647,6 @@
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="toggleAllEventCards(true, 'events')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Buka semua setlist">Buka</button>
               <button type="button" onclick="toggleAllEventCards(false, 'events')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Tutup semua setlist">Tutup</button>
-              <button type="button" onclick="openCenterRotationModal('events')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap inline-flex items-center gap-1" title="Analisa rotasi & pemerataan Center Event">
-                <svg class="w-3.5 h-3.5 text-[#216E43]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-                <span>Rotasi</span>
-              </button>
             </div>
           </div>
         `;
@@ -13792,13 +13827,18 @@
       const list = store.getList();
       const orig = list.find(x => x.id === id);
       if (!orig) return;
-      const clonedTracks = (orig.tracks || []).map(tr => ({
-        ...tr,
-        id: uid(tr.kind === "anc" ? "eanc" : (tr.kind === "divider" ? "ediv" : "etr")),
-        blockingOrder: Array.isArray(tr.blockingOrder) ? [...tr.blockingOrder] : [],
-        centerMemberIds: Array.isArray(tr.centerMemberIds) ? [...tr.centerMemberIds] : (tr.centerMemberId ? [tr.centerMemberId] : []),
-        centerNames: Array.isArray(tr.centerNames) ? [...tr.centerNames] : (tr.centerName ? [tr.centerName] : [])
-      }));
+      const clonedTracks = (orig.tracks || []).map(tr => {
+        const trCenters = normalizeMultiCenterFields(tr);
+        return {
+          ...tr,
+          id: uid(tr.kind === "anc" ? "eanc" : (tr.kind === "divider" ? "ediv" : "etr")),
+          blockingOrder: Array.isArray(tr.blockingOrder) ? [...tr.blockingOrder] : [],
+          centerMemberId: trCenters.centerMemberId,
+          centerName: trCenters.centerName,
+          centerMemberIds: trCenters.centerMemberIds,
+          centerNames: trCenters.centerNames
+        };
+      });
       const copy = {
         ...orig,
         id: uid("ev"),
@@ -13856,7 +13896,7 @@
           lines.push(`[${tag}] ${tr.title || (tag === "VTR" ? "Video / VTR" : "Announcement")}`);
         } else {
           const centers = getSongCentersResolved(tr).map(c => c.name).filter(Boolean);
-          const centerNote = (tr.code !== "M00" && centers.length) ? ` (Center: ${centers.join(", ")})` : "";
+          const centerNote = (tr.code !== "M00" && centers.length) ? ` (Center: ${centers.join("-")})` : "";
           lines.push(`${tr.code}. ${tr.title || (tr.code === "M00" ? "Overture" : "-")}${centerNote}`);
         }
       });
@@ -13894,16 +13934,16 @@
         `${rel.type.toUpperCase()}: ${rel.title}${rel.code ? ` (${rel.code})` : ""}`,
         rel.releaseDate ? `Rilis: ${formatDateIndonesian(rel.releaseDate)}` : "",
         "",
-        `01. ${rel.mainSong.title} [Main]${mainCenters.length ? ` (Center: ${mainCenters.join(", ")})` : ""}`
+        `01. ${rel.mainSong.title} [Main]${mainCenters.length ? ` (Center: ${mainCenters.join("-")})` : ""}`
       ].filter((v, i) => i < 2 ? Boolean(v) : true);
       (rel.couplingSongs || []).forEach((cs, idx) => {
         const csCenters = getSongCentersResolved(cs).map(c => c.name).filter(Boolean);
-        lines.push(`0${idx + 2}. ${cs.title}${csCenters.length ? ` (Center: ${csCenters.join(", ")})` : ""}`);
+        lines.push(`0${idx + 2}. ${cs.title}${csCenters.length ? ` (Center: ${csCenters.join("-")})` : ""}`);
       });
       copyTextToClipboardSafe(lines.join("\n"), `Tracklist "${rel.title}" berhasil disalin!`);
     }
 
-    function openCenterRotationModal(scope = "events") {
+    function openCenterRotationModal(scope = "events", targetEventId = "") {
       const activeMembers = sortMembersAlphabetically(members.filter(isActiveMember));
       const countMap = new Map();
       let scopeLabel = "Events";
@@ -13915,6 +13955,16 @@
         if (!memberId || !members.some(m => m.id === memberId)) return;
         countMap.set(memberId, (countMap.get(memberId) || 0) + 1);
         totalCenterSlots++;
+      };
+
+      const scanEvent = (ev) => {
+        (ev?.tracks || []).forEach(tr => {
+          if (tr.kind !== "song" || tr.code === "M00") return;
+          totalSongs++;
+          const resolved = getSongCentersResolved(tr);
+          if (resolved.length) resolved.forEach(c => bump(c.memberId));
+          else if (Array.isArray(tr.blockingOrder) && tr.blockingOrder[0]) bump(tr.blockingOrder[0]);
+        });
       };
 
       if (scope === "tracklist") {
@@ -13937,29 +13987,27 @@
           });
         });
       } else if (scope === "birthday") {
-        scopeLabel = "Birthday Concert";
         accentHex = "#B91B46";
-        birthdayEventsList.forEach(ev => {
-          (ev.tracks || []).forEach(tr => {
-            if (tr.kind !== "song" || tr.code === "M00") return;
-            totalSongs++;
-            const resolved = getSongCentersResolved(tr);
-            if (resolved.length) resolved.forEach(c => bump(c.memberId));
-            else if (Array.isArray(tr.blockingOrder) && tr.blockingOrder[0]) bump(tr.blockingOrder[0]);
-          });
-        });
+        if (targetEventId) {
+          const ev = birthdayEventsList.find(x => x.id === targetEventId);
+          if (!ev) return;
+          scopeLabel = ev.title || "Birthday Concert";
+          scanEvent(ev);
+        } else {
+          scopeLabel = "Birthday Concert";
+          birthdayEventsList.forEach(scanEvent);
+        }
       } else {
-        const sub = uiState.eventsSubMenu || "events";
-        scopeLabel = `Events (${getEventCategoryStyle(sub).label})`;
-        eventsList.filter(ev => ev.category === sub).forEach(ev => {
-          (ev.tracks || []).forEach(tr => {
-            if (tr.kind !== "song" || tr.code === "M00") return;
-            totalSongs++;
-            const resolved = getSongCentersResolved(tr);
-            if (resolved.length) resolved.forEach(c => bump(c.memberId));
-            else if (Array.isArray(tr.blockingOrder) && tr.blockingOrder[0]) bump(tr.blockingOrder[0]);
-          });
-        });
+        if (targetEventId) {
+          const ev = eventsList.find(x => x.id === targetEventId);
+          if (!ev) return;
+          scopeLabel = ev.title || "Event";
+          scanEvent(ev);
+        } else {
+          const sub = uiState.eventsSubMenu || "events";
+          scopeLabel = `Events (${getEventCategoryStyle(sub).label})`;
+          eventsList.filter(ev => ev.category === sub).forEach(scanEvent);
+        }
       }
 
       const ranked = [...countMap.entries()]
@@ -13969,10 +14017,63 @@
 
       const zeroMembers = activeMembers.filter(m => !countMap.has(m.id));
       const maxCount = ranked[0]?.count || 1;
+      const topSharePct = (totalCenterSlots > 0 && ranked[0]) ? Math.round((ranked[0].count / totalCenterSlots) * 100) : 0;
+      const gradCenterAlerts = [];
+      const missingCenterSongs = [];
+
+      const inspectAlertSong = (songTitle, songCode, centersResolved, isEventScope = false) => {
+        if (!songTitle) return;
+        const gradNames = centersResolved
+          .filter(c => c.member && !isActiveMember(c.member))
+          .map(c => c.name);
+        if (gradNames.length) {
+          gradCenterAlerts.push({ label: `${songCode ? songCode + " " : ""}${songTitle}`, names: gradNames.join("-"), reason: "Center sudah Graduated" });
+          return;
+        }
+        if (!centersResolved.length) {
+          if (isEventScope && typeof lookupOriginalSongCenters === "function") {
+            const orig = lookupOriginalSongCenters(songTitle);
+            if (orig && orig.gradCenters.length) {
+              gradCenterAlerts.push({ label: `${songCode ? songCode + " " : ""}${songTitle}`, names: orig.gradCenters.map(g => g.name).join("-"), reason: `Center asli (${orig.sourceLabel}) Graduated` });
+              return;
+            }
+          }
+          missingCenterSongs.push(`${songCode ? songCode + " " : ""}${songTitle}`);
+        }
+      };
+
+      if (scope === "tracklist") {
+        releases.forEach(rel => {
+          inspectAlertSong(rel.mainSong?.title, "01", getSongCentersResolved(rel.mainSong), false);
+          (rel.couplingSongs || []).forEach((cs, i) => inspectAlertSong(cs.title, `0${i + 2}`, getSongCentersResolved(cs), false));
+        });
+      } else if (scope === "theater") {
+        const cat = uiState.theaterCategory || "SUB48";
+        theaterSetlists.filter(s => s.category === cat && !s.isInactive).forEach(sl => {
+          (sl.tracks || []).forEach(tr => {
+            if (tr.kind !== "song" || tr.code === "M00") return;
+            inspectAlertSong(tr.title, tr.code, getSongCentersResolved(tr), false);
+          });
+        });
+      } else if (scope === "birthday") {
+        const targetList = targetEventId ? birthdayEventsList.filter(x => x.id === targetEventId) : birthdayEventsList;
+        targetList.forEach(ev => (ev.tracks || []).forEach(tr => {
+          if (tr.kind !== "song" || tr.code === "M00") return;
+          inspectAlertSong(tr.title, tr.code, getSongCentersResolved(tr), true);
+        }));
+      } else {
+        const targetList = targetEventId ? eventsList.filter(x => x.id === targetEventId) : eventsList.filter(ev => ev.category === (uiState.eventsSubMenu || "events"));
+        targetList.forEach(ev => (ev.tracks || []).forEach(tr => {
+          if (tr.kind !== "song" || tr.code === "M00") return;
+          inspectAlertSong(tr.title, tr.code, getSongCentersResolved(tr), true);
+        }));
+      }
+
+      const isConcentrated = totalSongs >= 3 && ranked[0] && topSharePct >= 35;
 
       openModal(
         `Analisa Rotasi Center · ${scopeLabel}`,
-        "Pantau pemerataan posisi Center & daftar member aktif yang belum mendapat giliran Center.",
+        "Pantau pemerataan posisi Center, peringatan Center Graduated, & member aktif yang belum mendapat giliran.",
         `
           <div class="space-y-4">
             <div class="grid grid-cols-3 gap-2.5 text-center tabular-nums">
@@ -13989,6 +14090,29 @@
                 <p class="font-display font-extrabold text-xl text-[#8C1642] mt-0.5">${zeroMembers.length}</p>
               </div>
             </div>
+
+            ${(gradCenterAlerts.length || missingCenterSongs.length || ranked.length) ? `
+              <div class="rounded-xl p-3 border text-xs space-y-1.5 ${gradCenterAlerts.length ? 'bg-[#FFF5F7] border-[#F2C7D4]' : (isConcentrated ? 'bg-[#FFFBF0] border-[#F0DCA1]' : 'bg-[#F0F9F4] border-[#C6E6D3]')}">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="font-bold text-[11px] uppercase tracking-wider ${gradCenterAlerts.length ? 'text-[#A31B45]' : (isConcentrated ? 'text-[#8C6200]' : 'text-[#1D6A40]')}">Insight Rotasi</span>
+                  ${ranked[0] ? `<span class="text-[10.5px] font-semibold text-[#51625A] tabular-nums">${isConcentrated ? `Dominasi ${escapeHtml(ranked[0].member.nickName || ranked[0].member.fullName)} (${topSharePct}%)` : `Seimbang · Top ${topSharePct}%`}</span>` : ''}
+                </div>
+                ${gradCenterAlerts.length ? `
+                  <div class="text-[11px] text-[#7A1837] space-y-0.5">
+                    <p class="font-semibold">Perlu suksesor Center (${gradCenterAlerts.length} lagu):</p>
+                    <ul class="list-disc list-inside text-[10.5px] max-h-20 overflow-y-auto">
+                      ${gradCenterAlerts.slice(0, 8).map(a => `<li><span class="font-semibold">${escapeHtml(a.label)}</span> — ${escapeHtml(a.names)} (${escapeHtml(a.reason)})</li>`).join("")}
+                    </ul>
+                  </div>
+                ` : ''}
+                ${missingCenterSongs.length ? `
+                  <p class="text-[10.5px] text-[#6E4D00]"><strong>${missingCenterSongs.length} lagu</strong> belum memiliki Center.</p>
+                ` : ''}
+                ${!gradCenterAlerts.length && !missingCenterSongs.length && ranked.length ? `
+                  <p class="text-[10.5px] text-[#216E43]">${isConcentrated ? 'Pertimbangkan membagi slot Center agar rotasi member lebih merata.' : 'Seluruh lagu memiliki Center aktif dan distribusi terpantau sehat.'}</p>
+                ` : ''}
+              </div>
+            ` : ''}
 
             <div class="space-y-2">
               <h3 class="text-xs font-bold uppercase tracking-wider text-[#45564E]">Distribusi Center (${ranked.length} member)</h3>
@@ -14072,6 +14196,9 @@
                       ${ev.venue ? `<p class="text-[10px] text-white/85 truncate mt-0.5">${escapeHtml(ev.venue)}</p>` : ""}
                     </div>
                     <div class="flex items-center gap-1 shrink-0 pt-0.5">
+                      <button type="button" onclick="event.stopPropagation();openCenterRotationModal('${srcArg}', '${ev.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Rotasi Center ${escapeHtml(ev.title)}" aria-label="Rotasi Center ${escapeHtml(ev.title)}">
+                        <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+                      </button>
                       <button type="button" onclick="event.stopPropagation();duplicateEventItem('${ev.id}', '${srcArg}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Duplikasi ${escapeHtml(ev.title)}" aria-label="Duplikasi ${escapeHtml(ev.title)}">
                         <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                       </button>
@@ -14128,9 +14255,9 @@
                         ? cEntries.map(ce => {
                             const st = ce.member ? getTeamStyle(ce.member.currentTeam) : null;
                             return `<span style="${st ? 'color:' + st.hex : 'color:#5A6F64'}">${escapeHtml(ce.name)}</span>`;
-                          }).join(`<span class="text-[#9BA9A2]">, </span>`)
+                          }).join(`<span class="text-[#7A8A82] font-bold">-</span>`)
                         : `<span class="text-[#7A8C83]">—</span>`;
-                      const cTitle = cEntries.map(ce => ce.fullName || ce.name).join(", ");
+                      const cTitle = cEntries.map(ce => ce.fullName || ce.name).join("-");
                       const isOverture = tr.code === "M00";
                       return `
                         <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_42px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors">
@@ -14293,10 +14420,6 @@
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="toggleAllEventCards(true, 'birthday')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Buka semua concert">Buka</button>
               <button type="button" onclick="toggleAllEventCards(false, 'birthday')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Tutup semua concert">Tutup</button>
-              <button type="button" onclick="openCenterRotationModal('birthday')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap inline-flex items-center gap-1" title="Analisa rotasi & pemerataan Center Birthday">
-                <svg class="w-3.5 h-3.5 text-[#8C1642]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-                <span>Rotasi</span>
-              </button>
             </div>
           </div>
         `;
@@ -14325,6 +14448,163 @@
       } else if (dir > 0 && row.nextElementSibling) {
         row.parentElement.insertBefore(row.nextElementSibling, row);
       }
+    }
+
+    // --- Lookup Center Asli Lagu dari Tracklist & Teater (lewati member Graduated) ---
+    function normalizeSongLookupKey(rawTitle, stripSuffix = false) {
+      let s = String(rawTitle || "").trim().toLowerCase().replace(/\s+/g, " ");
+      if (stripSuffix) {
+        s = s.replace(/\s*[\(\[][^\)\]]*(ver\.?|version|sub48|jkt48|akb48|ske48|nmb48|hkt48|ngt48|stu48|acoustic|live|mix)[^\)\]]*[\)\]]\s*/gi, " ").replace(/\s+/g, " ").trim();
+      }
+      return s;
+    }
+
+    function buildEventSongTitlesDatalistHtml(listId = "dl-event-song-titles") {
+      const seen = new Set();
+      const titles = [];
+      const addTitle = (t) => {
+        const clean = String(t || "").trim();
+        const k = clean.toLowerCase();
+        if (!clean || k === "overture" || seen.has(k)) return;
+        seen.add(k);
+        titles.push(clean);
+      };
+      (releases || []).forEach(rel => {
+        if (rel?.mainSong?.title) addTitle(rel.mainSong.title);
+        (rel?.couplingSongs || []).forEach(cs => addTitle(cs?.title));
+      });
+      (theaterSetlists || []).forEach(sl => {
+        (sl?.tracks || []).forEach(tr => {
+          if (tr?.kind === "song" && tr.code !== "M00") addTitle(tr.title);
+        });
+      });
+      titles.sort((a, b) => a.localeCompare(b, "id", { sensitivity: "base" }));
+      return `<datalist id="${escapeHtml(listId)}">${titles.map(t => `<option value="${escapeHtml(t)}"></option>`).join("")}</datalist>`;
+    }
+
+    function lookupOriginalSongCenters(rawTitle) {
+      const keyExact = normalizeSongLookupKey(rawTitle, false);
+      if (!keyExact || keyExact === "overture") return null;
+      const keyLoose = normalizeSongLookupKey(rawTitle, true);
+
+      const tracklistCandidates = [];
+      // Priority 1: Tracklist (Main Song & Coupling Songs)
+      (releases || []).forEach(rel => {
+        if (rel?.mainSong?.title) {
+          tracklistCandidates.push({ title: rel.mainSong.title, sourceLabel: `Tracklist · ${rel.title}`, entries: getSongCentersResolved(rel.mainSong) });
+        }
+        (rel?.couplingSongs || []).forEach(cs => {
+          if (cs?.title) {
+            tracklistCandidates.push({ title: cs.title, sourceLabel: `Tracklist · ${rel.title}`, entries: getSongCentersResolved(cs) });
+          }
+        });
+      });
+      // Priority 2: Teater (Active setlists first, then inactive)
+      const theaterCandidates = [];
+      const sortedSetlists = [...(theaterSetlists || [])].sort((a, b) => Number(Boolean(a.isInactive)) - Number(Boolean(b.isInactive)));
+      sortedSetlists.forEach(sl => {
+        (sl?.tracks || []).forEach(tr => {
+          if (tr?.kind !== "song" || tr.code === "M00" || !tr.title) return;
+          let entries = getSongCentersResolved(tr);
+          if (!entries.length && Array.isArray(tr.blockingOrder) && tr.blockingOrder.length) {
+            const firstM = members.find(mm => mm.id === tr.blockingOrder[0]);
+            if (firstM) entries = [{ member: firstM, memberId: firstM.id, name: firstM.nickName || firstM.fullName, fullName: firstM.fullName }];
+          }
+          theaterCandidates.push({ title: tr.title, sourceLabel: `Teater · ${sl.title}`, entries });
+        });
+      });
+
+      const pickMatch = (list) => list.find(c => normalizeSongLookupKey(c.title, false) === keyExact)
+        || (keyLoose ? list.find(c => normalizeSongLookupKey(c.title, true) === keyLoose) : null);
+      let matched = pickMatch(tracklistCandidates) || pickMatch(theaterCandidates);
+      if (!matched || !matched.entries.length) return null;
+
+      const activeCenters = [];
+      const gradCenters = [];
+      matched.entries.forEach(entry => {
+        const mem = entry.member || findMemberByRef(entry.memberId, entry.name);
+        if (mem) {
+          if (isActiveMember(mem)) {
+            activeCenters.push({ member: mem, memberId: mem.id, name: mem.nickName || mem.fullName, fullName: mem.fullName });
+          } else {
+            gradCenters.push({ member: mem, memberId: mem.id, name: mem.nickName || mem.fullName, fullName: mem.fullName });
+          }
+        } else if (entry.name) {
+          activeCenters.push({ member: null, memberId: "", name: entry.name, fullName: entry.fullName || entry.name });
+        }
+      });
+
+      return {
+        matchedTitle: matched.title,
+        sourceLabel: matched.sourceLabel,
+        activeCenters,
+        gradCenters
+      };
+    }
+
+    function handleEventSongTitleAutoCenter(titleInput, isBlurOrChange = false) {
+      const row = titleInput?.closest(".ev-ed-row");
+      if (!row || row.dataset.kind !== "song") return;
+      const widget = row.querySelector(".multi-center-widget[data-center-scope='event']");
+      if (!widget) return;
+
+      const existingChips = widget.querySelectorAll(".mc-chip").length;
+      const wasAutoFilled = widget.getAttribute("data-center-autofilled") === "1";
+      // Never overwrite manually edited centers
+      if (existingChips > 0 && !wasAutoFilled) return;
+
+      const rawTitle = String(titleInput.value || "").trim();
+      if (!rawTitle) {
+        if (wasAutoFilled) {
+          const chipsWrap = widget.querySelector("[data-role='mc-chips']");
+          if (chipsWrap) chipsWrap.innerHTML = "";
+          widget.removeAttribute("data-center-autofilled");
+        }
+        return;
+      }
+
+      const found = lookupOriginalSongCenters(rawTitle);
+      if (!found) return;
+      // On typing (not blur/change), only trigger on exact match to avoid premature fills while typing
+      if (!isBlurOrChange && normalizeSongLookupKey(rawTitle, false) !== normalizeSongLookupKey(found.matchedTitle, false)) return;
+
+      const chipsWrap = widget.querySelector("[data-role='mc-chips']");
+      if (!chipsWrap) return;
+      chipsWrap.innerHTML = "";
+
+      if (found.activeCenters.length) {
+        found.activeCenters.forEach(c => {
+          addMultiCenterEntryToWidget(widget, {
+            member: c.member || null,
+            centerMemberId: c.memberId,
+            centerName: c.fullName || c.name,
+            _isAutoFill: true
+          }, "event");
+        });
+        widget.setAttribute("data-center-autofilled", "1");
+        if (isBlurOrChange) {
+          const gradNote = found.gradCenters.length ? ` (${found.gradCenters.map(g => g.name).join("-")} Graduated dilewati)` : "";
+          showToast(`Center otomatis dari ${found.sourceLabel}: ${found.activeCenters.map(c => c.name).join("-")}${gradNote}.`, "info");
+        }
+      } else {
+        widget.removeAttribute("data-center-autofilled");
+        if (isBlurOrChange && found.gradCenters.length) {
+          showToast(`Center asli "${found.matchedTitle}" (${found.gradCenters.map(g => g.name).join("-")}) sudah Graduated — dikosongkan agar bisa dipilih manual.`, "warning");
+        }
+      }
+    }
+
+    function applyOriginalCenterToEventBlocking(btn) {
+      const rawIds = btn?.dataset?.centerIds || "";
+      const ids = rawIds.split(",").filter(id => id && members.some(m => m.id === id && isActiveMember(m)));
+      if (!ids.length) return;
+      if (!Array.isArray(uiState.eventBlockOrder)) uiState.eventBlockOrder = [];
+      ids.forEach(id => {
+        if (!uiState.eventBlockOrder.includes(id)) uiState.eventBlockOrder.unshift(id);
+      });
+      uiState.eventBlockCenterIds = [...ids];
+      renderEventBlockingSlots();
+      showToast("Center asli berhasil diterapkan (bisa diubah kapan saja).", "success");
     }
 
     function createEventEditorRowHtml(tr) {
@@ -14371,7 +14651,7 @@
         <div class="ev-ed-row flex flex-wrap sm:flex-nowrap items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#E2ECE6]" data-kind="song" data-id="${escapeHtml(tr.id)}">
           ${moveBtns}
           <input data-field="code" value="${escapeHtml(tr.code)}" class="w-16 text-[11px] font-bold text-center border border-[#D4E2DA] rounded-lg px-1.5 py-1 uppercase tabular-nums shrink-0" placeholder="M01" />
-          <input data-field="title" value="${escapeHtml(tr.title)}" class="flex-1 text-[11.5px] border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-[110px]" placeholder="Judul lagu..." />
+          <input data-field="title" list="dl-event-song-titles" value="${escapeHtml(tr.title)}" oninput="handleEventSongTitleAutoCenter(this, false)" onchange="handleEventSongTitleAutoCenter(this, true)" class="flex-1 text-[11.5px] border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-[110px]" placeholder="Judul lagu (auto-center dari Tracklist/Teater)..." />
           <div class="w-full sm:w-52 shrink-0">
             ${buildMultiCenterWidgetHtml({ scope: "event", listId: "dl-event-center", entries: centerEntries, placeholder: "+ Center...", compact: true })}
           </div>
@@ -14413,6 +14693,7 @@
         `
           <form onsubmit="handleSaveEvent(event, '${escapeHtml(ev ? ev.id : '')}', '${store.source}')" class="space-y-4">
             ${buildTheaterCenterDatalistHtml("dl-event-center")}
+            ${buildEventSongTitlesDatalistHtml("dl-event-song-titles")}
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Kategori</label>
@@ -14611,11 +14892,24 @@
 
       const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
 
+      const origInfo = tr.title ? lookupOriginalSongCenters(tr.title) : null;
+      const origHintHtml = origInfo ? (
+        origInfo.activeCenters.length
+          ? `<div class="px-3 py-2 rounded-xl bg-[#F0F9F4] border border-[#C6E6D3] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span class="text-[#1D6A40]">Center asli (<strong>${escapeHtml(origInfo.sourceLabel)}</strong>): <strong>${escapeHtml(origInfo.activeCenters.map(c => c.name).join("-"))}</strong>${origInfo.gradCenters.length ? ` <span class="text-[#8C1642]">(${escapeHtml(origInfo.gradCenters.map(g => g.name).join("-"))} Graduated)</span>` : ''}</span>
+              <button type="button" data-center-ids="${escapeHtml(origInfo.activeCenters.map(c => c.memberId).filter(Boolean).join(','))}" onclick="applyOriginalCenterToEventBlocking(this)" class="px-2 py-0.5 rounded-lg bg-[#008C58] text-white font-semibold hover:bg-[#007449] cursor-pointer">Pakai</button>
+            </div>`
+          : `<div class="px-3 py-2 rounded-xl bg-[#FFF5F7] border border-[#F2C7D4] text-[11px] text-[#8C1642]">
+              Center asli (<strong>${escapeHtml(origInfo.sourceLabel)}</strong>: ${escapeHtml(origInfo.gradCenters.map(g => g.name).join("-"))}) sudah <strong>Graduated</strong> — silakan pilih Center pengganti.
+            </div>`
+      ) : "";
+
       openModal(
         `Bloking ${tr.code} · ${tr.title || ev.title}`,
         "Klik ikon ★ pada kartu member untuk memilih/menambah Center (bisa lebih dari 1 / W-Center).",
         `
           <form onsubmit="handleSaveEventBlocking(event)" class="space-y-4">
+            ${origHintHtml}
             <div class="p-3 rounded-2xl bg-[#F6FAF8] border border-[#DCE8E1] space-y-2">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-bold text-[#17231D]">Susunan Panggung (<span id="evb-count">0</span>)</span>
@@ -14755,7 +15049,7 @@
       tr.centerMemberIds = chosenCenterIds;
       tr.centerNames = centerNamesArr;
       tr.centerMemberId = chosenCenterIds[0] || "";
-      tr.centerName = centerNamesArr.join(", ");
+      tr.centerName = centerNamesArr.join("-");
       store.save();
       closeModal();
       store.render();
@@ -17200,6 +17494,599 @@
       copyTextToClipboardSafe(lines.join("\n"), `Hasil Top ${t.targetTop} berhasil disalin!`);
     }
 
+    // =========================================================================
+    // TRANSLATE ID <-> EN (Safe Bidirectional DOM Dictionary, Zero Data Mutation)
+    // =========================================================================
+    let portalLang = "id";
+    let langApplying = false;
+    let langObserver = null;
+    const origTextMap = new WeakMap();
+    const origAttrMap = new WeakMap();
+
+    const PORTAL_I18N_PAIRS = [
+      // Navigation & Headers
+      ["INFORMASI", "INFORMATION"],
+      ["TEATER", "THEATER"],
+      ["JADWAL", "SCHEDULE"],
+      ["Informasi member", "Member Information"],
+      ["Direktori profil & riwayat tim Surabaya48", "Profile directory & team history of Surabaya48"],
+      ["Tambah Member", "Add Member"],
+      ["Rilis single, album & formasi lagu", "Single, album releases & song lineups"],
+      ["Tambah Single/Album", "Add Single/Album"],
+      ["Matriks posisi bloking & statistik center", "Blocking position matrix & center statistics"],
+      ["Reset Urutan", "Reset Sort"],
+      ["Setlist panggung M00–M16 & bloking M01", "Stage setlists M00–M16 & M01 blocking"],
+      ["Setlist Teater Baru", "New Theater Setlist"],
+      ["Konser & daftar lagu event", "Concerts & event song lineups"],
+      ["Konser ulang tahun & pengumuman VTR/ANC", "Birthday concerts & VTR/ANC announcements"],
+      ["Konser ulang tahun & Meet & Greet spesial", "Birthday concerts & special Meet & Greet"],
+      ["Konser, Meet & Greet, Sousenkyo & Janken", "Concerts, Meet & Greet, Sousenkyo & Janken"],
+      ["Timetable Birthday 2SHOT, MnG & Online Talking", "Birthday 2SHOT, MnG & Online Talking timetable"],
+      ["Kalender show, rotasi tim & seitansai", "Show calendar, team rotation & seitansai"],
+      ["Jadwal teater", "Theater Schedule"],
+      // Informasi Member (cards, table, hover popover, detail modal, edit modal)
+      ["Tgl. Lahir", "Birth Date"],
+      ["Tanggal Lahir", "Birth Date"],
+      ["Tanggal Lahir *", "Birth Date *"],
+      ["Umur / Zodiak", "Age / Zodiac"],
+      ["Umur", "Age"],
+      ["Usia", "Age"],
+      ["Zodiak", "Zodiac"],
+      ["Tgl. Join", "Join Date"],
+      ["Tanggal Join", "Join Date"],
+      ["Tanggal Join Grup *", "Group Join Date *"],
+      ["Lama Bergabung", "Tenure"],
+      ["Lama bergabung", "Tenure"],
+      ["Show Terakhir", "Last Show"],
+      ["Tanggal Terakhir Pertunjukan Kelulusan", "Last Graduation Show Date"],
+      ["Team Sebelumnya", "Previous Team"],
+      ["Team Saat Ini *", "Current Team *"],
+      ["Tim awal", "Initial team"],
+      ["Riwayat Center", "Center History"],
+      ["Histori Team", "Team History"],
+      ["Histori Perjalanan Team", "Team Journey History"],
+      ["Histori Team (Urut dari Awal ke Terbaru)", "Team History (Oldest to Latest)"],
+      ["Team & Histori", "Team & History"],
+      ["Rekam Jejak Tracklist & Center", "Tracklist & Center Record"],
+      ["Generasi *", "Generation *"],
+      ["Generasi", "Generation"],
+      ["Nama Lengkap *", "Full Name *"],
+      ["Nama Lengkap", "Full Name"],
+      ["Nama Panggilan *", "Nickname *"],
+      ["Nama Panggilan", "Nickname"],
+      ["Tipe Keluar", "Departure Type"],
+      ["Status Kelulusan:", "Graduation Status:"],
+      ["Status:", "Status:"],
+      ["Status Slot", "Slot Status"],
+      ["Kapten SUB48", "SUB48 Captain"],
+      ["Kapten Team", "Team Captain"],
+      ["Kapten baru", "New captain"],
+      ["Lepas Kapten", "Remove Captain"],
+      ["Lepas kapten", "Remove captain"],
+      ["Edit Profil", "Edit Profile"],
+      ["Hapus Member", "Delete Member"],
+      ["Batal Edit", "Cancel Edit"],
+      ["Kelola Tim", "Manage Teams"],
+      ["Riwayat Shuffle Team", "Shuffle Team History"],
+      ["Gabungan Tim", "Combined Team"],
+      ["Tim Penampil (Per Tim / Gabungan)", "Performing Team (Single / Combined)"],
+      ["Pengaturan Tim Penampil (Per Tim / Gabungan)", "Performing Team Settings (Single / Combined)"],
+      ["Kartu", "Cards"],
+      ["Tabel", "Table"],
+      ["Detail", "Details"],
+      ["Filter:", "Filter:"],
+      ["Hover kartu untuk ringkasan, klik untuk detail lengkap & status Graduate/Resign.", "Hover a card for summary, click for full profile & Graduate/Resign status."],
+      ["Tekan kartu untuk profil lengkap, status & edit", "Click card for full profile, status & edit"],
+      ["Belum tercatat", "Not recorded"],
+      ["Belum ada", "None yet"],
+      ["Belum ada.", "None yet."],
+      ["Tidak ada member yang sesuai", "No matching members"],
+      ["Tidak ada member sesuai filter.", "No members match the filter."],
+      ["Tidak ada member sesuai pencarian.", "No members match the search."],
+      ["Tidak ada member yang sesuai filter", "No members match the filter"],
+      ["Tidak ada member aktif yang tersedia.", "No active members available."],
+      ["Coba ubah filter generasi, team, atau bulan lahir, atau tambahkan member baru.", "Try adjusting the generation, team, or birth month filter, or add a new member."],
+      ["Coba ubah pencarian atau filter team.", "Try changing your search or team filter."],
+      ["Belum ada riwayat Shuffle Team yang diterapkan.", "No applied Shuffle Team history yet."],
+      ["Tanggal belum diisi", "Date not set"],
+      ["Tanggal acuan global", "Global reference date"],
+      ["Hari ini", "Today"],
+      ["Bulan Ini", "This Month"],
+      ["Bulan", "Month"],
+      ["Kalender", "Calendar"],
+      ["Agenda", "Agenda"],
+      ["Reguler", "Regular"],
+      ["Spesial", "Special"],
+      ["Deteksi Seitansai", "Detect Seitansai"],
+      ["Show bulan ini", "Shows this month"],
+      ["Otomatis tandai Seitansai bulan ini", "Auto-mark Seitansai this month"],
+      ["Member Seitansai (Opsional)", "Seitansai Member (Optional)"],
+      ["Pola Hari Pertunjukan", "Show Day Pattern"],
+      ["Buat Jadwal Sekarang", "Generate Schedule Now"],
+      ["Gunakan tombol otomatis untuk mengisi jadwal sebulan penuh dalam satu klik.", "Use the auto button to fill a full month of shows in one click."],
+      // Subtabs, Filters & Actions
+      ["Semua Generasi", "All Generations"],
+      ["Semua Team", "All Teams"],
+      ["Semua Tim", "All Teams"],
+      ["Semua Tim / Kategori", "All Teams / Categories"],
+      ["Semua Tim Ini", "All This Team"],
+      ["Semua Tipe Show", "All Show Types"],
+      ["Semua Bulan Lahir", "All Birth Months"],
+      ["Semua Aktif", "All Active"],
+      ["Semua Data (Penuh)", "All Data (Full)"],
+      ["Semua", "All"],
+      ["Buka", "Expand"],
+      ["Tutup", "Collapse"],
+      ["Rotasi", "Rotation"],
+      ["Edit", "Edit"],
+      ["Hapus", "Delete"],
+      ["Batal", "Cancel"],
+      ["Simpan", "Save"],
+      ["Simpan Bloking", "Save Blocking"],
+      ["Simpan Jadwal", "Save Schedule"],
+      ["Simpan Slot", "Save Slot"],
+      ["Simpan ke Sheet", "Save to Sheet"],
+      ["Simpan & Buat Skema", "Save & Build Schema"],
+      ["Kosongkan", "Clear"],
+      ["Ya, Kosongkan Semua", "Yes, Clear All"],
+      ["Pakai", "Apply"],
+      ["Aktif", "Active"],
+      ["Nonaktif", "Inactive"],
+      ["Lulus", "Graduated"],
+      ["Resign", "Resigned"],
+      ["Salin", "Copy"],
+      ["Salin Jadwal", "Copy Schedule"],
+      ["Salin Setlist", "Copy Setlist"],
+      ["Salin Tracklist", "Copy Tracklist"],
+      ["Salin Teks", "Copy Text"],
+      ["Salin Kode", "Copy Code"],
+      ["Duplikasi", "Duplicate"],
+      ["Reset Filter", "Reset Filter"],
+      ["Reset filter", "Reset filter"],
+      ["Reset Data", "Reset Data"],
+      ["Reset dari Senbatsu", "Reset from Senbatsu"],
+      ["Unduh HTML", "Download HTML"],
+      ["Unduh Code.gs", "Download Code.gs"],
+      ["Unduh Template CSV", "Download CSV Template"],
+      ["Ganti Semua Data", "Replace All Data"],
+      ["Hubungkan", "Connect"],
+      ["Hubungkan & Tarik", "Connect & Pull"],
+      ["Hubungkan Spreadsheet", "Connect Spreadsheet"],
+      ["Hubungkan ke Google Sheets", "Connect to Google Sheets"],
+      ["Putuskan", "Disconnect"],
+      ["Tarik Data Spreadsheet", "Pull Spreadsheet Data"],
+      ["Muat dari Sheet", "Load from Sheet"],
+      ["Muat Ulang dari Spreadsheet", "Reload from Spreadsheet"],
+      ["Kirim ke GSheets", "Push to GSheets"],
+      ["Konfirmasi Kirim", "Confirm Push"],
+      ["Buka GSheets ↗", "Open GSheets ↗"],
+      ["Buka TRACKLIST →", "Open TRACKLIST →"],
+      ["Keluar", "Log Out"],
+      ["Pilih Semua", "Select All"],
+      ["Pilih Member Aktif", "Select Active Members"],
+      ["Pilih Member Aktif (Urut Abjad A–Z)", "Select Active Members (A–Z)"],
+      ["Pilih Single / Album", "Select Single / Album"],
+      ["Pilih Tampil", "Select Appearance"],
+      ["Pilih Preset Tim", "Select Team Preset"],
+      ["Pakai preset tim", "Use team preset"],
+      ["Gabung / Tambah", "Merge / Add"],
+      ["Ganti / Lepas", "Replace / Unassign"],
+      ["Pindahkan ke jalur/sesi ini", "Move to this lane/session"],
+      ["Pilih mode penerapan:", "Choose apply mode:"],
+      ["Set Center ke Bloking 1", "Set Center to Blocking 1"],
+      ["Sertakan sebagai Coupling Song", "Include as Coupling Song"],
+      ["Aktifkan Bloking Main Song (Posisi 1 – N)", "Enable Main Song Blocking (Position 1 – N)"],
+      ["Tampilkan member di luar tim terpilih (backup lintas tim)", "Show members outside selected team (cross-team backup)"],
+      ["Langsung buka menu Tracklist setelah generate", "Open Tracklist right after generating"],
+      // Tracklist, Theater, Events & Birthday
+      ["Daftar Lagu", "Song List"],
+      ["Daftar Lagu (M00 – M16)", "Song List (M00 – M16)"],
+      ["Template Mini", "Mini Template"],
+      ["Template Konser", "Concert Template"],
+      ["Nama Acara", "Event Name"],
+      ["Nama Sesi", "Session Name"],
+      ["Nama Turnamen", "Tournament Name"],
+      ["Nama Preset / Formasi", "Preset / Formation Name"],
+      ["Venue / Lokasi", "Venue / Location"],
+      ["Kategori", "Category"],
+      ["Kategori *", "Category *"],
+      ["Kode", "Code"],
+      ["Kode Setlist *", "Setlist Code *"],
+      ["Kode / Nomor (opsional)", "Code / Number (optional)"],
+      ["Tanggal", "Date"],
+      ["Tanggal Rilis", "Release Date"],
+      ["Tanggal Pengumuman", "Announcement Date"],
+      ["Tanggal Senshuuraku", "Senshuuraku Date"],
+      ["Tanggal Shonichi", "Shonichi Date"],
+      ["Tanggal berlaku", "Effective date"],
+      ["Jam Mulai", "Start Time"],
+      ["Rentang Jam", "Time Range"],
+      ["Catatan", "Notes"],
+      ["Catatan Singkat (Opsional)", "Short Note (Optional)"],
+      ["Jenis Rilis *", "Release Type *"],
+      ["Judul Edisi", "Edition Title"],
+      ["Judul Lagu", "Song Title"],
+      ["Judul Lagu / Keterangan", "Song Title / Note"],
+      ["Judul Setlist *", "Setlist Title *"],
+      ["Jumlah Grup Round Robin", "Round Robin Groups"],
+      ["Jumlah Jalur Awal", "Initial Lanes"],
+      ["Jumlah Senbatsu", "Senbatsu Count"],
+      ["Target Member", "Target Member"],
+      ["Target Partisipan", "Target Participants"],
+      ["Partisipan", "Participants"],
+      ["Setlist Teater", "Theater Setlist"],
+      ["Bloking M01", "M01 Blocking"],
+      ["Susunan Panggung", "Stage Lineup"],
+      ["Susunan Panggung (", "Stage Lineup ("],
+      ["Posisi Bloking", "Blocking Position"],
+      ["Pemisah panggung", "Stage divider"],
+      ["Pemisah Sesi MC / Talk", "MC / Talk divider"],
+      ["Pemisah Encore", "Encore divider"],
+      ["Belum ada coupling.", "No coupling songs yet."],
+      ["Belum ada Birthday Concert", "No Birthday Concert yet"],
+      ["Belum ada rilis yang sesuai", "No matching releases"],
+      ["Belum ada edisi Sousenkyo", "No Sousenkyo edition yet"],
+      ["Belum ada turnamen Janken", "No Janken tournament yet"],
+      ["Belum ada setlist untuk ditampilkan di Bloking", "No setlist to display in Blocking"],
+      ["Belum ada data Center di kategori ini.", "No Center data in this category yet."],
+      ["Belum ada anggota dipilih. Tekan Edit untuk memilih.", "No members selected. Click Edit to choose."],
+      ["Belum ada member di barisan. Klik nama member aktif di bawah untuk menambahkan.", "No members in lineup. Click an active member below to add."],
+      ["Tambahkan Single atau Album baru untuk langsung mencatat Main Song, Coupling Song, center, dan partisipan.", "Add a new Single or Album to record Main Song, Coupling Songs, centers, and participants."],
+      ["Tambahkan acara baru lengkap dengan susunan lagu, center, dan partisipan.", "Add a new event complete with song list, centers, and participants."],
+      ["Tambahkan konser ulang tahun baru lengkap dengan susunan lagu, MC/ENC, VTR/ANC, center, dan partisipan.", "Add a new birthday concert with song list, MC/ENC, VTR/ANC, centers, and participants."],
+      ["Buat acara baru lalu gunakan tombol Auto Susun Timetable untuk membagi member tanpa bentrok.", "Create a new event then use Auto-Build Timetable to assign members with no conflicts."],
+      ["Buat Single baru", "Create New Single"],
+      ["Buat edisi baru dengan format Senbatsu, Undergirls, dan Next Girls.", "Create a new edition with Senbatsu, Undergirls, and Next Girls format."],
+      ["Buat turnamen Janken baru untuk mulai membuat grup Round Robin & Draw.", "Create a new Janken tournament to start building Round Robin groups & Draw."],
+      ["Total", "Total"],
+      ["Total Center", "Total Center"],
+      ["Total Lagu", "Total Songs"],
+      ["Slot Center", "Center Slots"],
+      ["Belum Center", "Not Center Yet"],
+      ["Center Main", "Main Center"],
+      ["Center Main Song", "Main Song Center"],
+      ["Center Coupling", "Coupling Center"],
+      ["Insight Rotasi", "Rotation Insight"],
+      ["Center sudah Graduated", "Center has Graduated"],
+      ["Semua member aktif sudah pernah mendapat posisi Center di kategori ini.", "All active members have held Center in this category."],
+      ["Acak Draw", "Shuffle Draw"],
+      ["Acak Grup", "Shuffle Groups"],
+      ["Acak ulang seimbang semua tim", "Re-shuffle all teams evenly"],
+      ["Pertahankan Kapten Team", "Keep Team Captains"],
+      ["Kapten Team S, U, dan B tetap di tim masing-masing sebagai jangkar.", "Team S, U, and B captains stay in their respective teams as anchors."],
+      ["Trainee dapat langsung masuk ke Team S, U, atau B sesuai keseimbangan jumlah.", "Trainees can be placed directly into Team S, U, or B to balance roster sizes."],
+      ["Tukar komposisi tim utama (S / U / B)", "Swap core team compositions (S / U / B)"],
+      ["Rekap Resmi Turnamen", "Official Tournament Recap"],
+      ["Per tim / gabungan tetap", "Per team / fixed combo"],
+      ["Ikut Setlist", "Follow Setlist"],
+      ["Ikut kategori setlist", "Follow setlist category"],
+      ["Tipe Show", "Show Type"],
+      ["Jalur", "Lane"],
+      ["Tersedia", "Available"],
+      ["Semua Sold Out", "All Sold Out"],
+      ["Bentrok waktu:", "Time conflict:"],
+      ["Konfigurasi Spreadsheet Terpusat (Semua Browser)", "Centralized Spreadsheet Config (All Browsers)"],
+      ["Spreadsheet Aktif", "Active Spreadsheet"],
+      ["Pilih atau Buat Spreadsheet", "Select or Create Spreadsheet"],
+      ["Unggah File Spreadsheet (.xlsx, .xls, .csv)", "Upload Spreadsheet File (.xlsx, .xls, .csv)"],
+      ["Tarik dari Tautan CSV Publik (Hanya Baca)", "Pull from Public CSV Link (Read-Only)"],
+      ["Cukup diatur 1x — otomatis berlaku untuk semua browser.", "Configure once — applies automatically to all browsers."],
+      ["Cek Sheet tiap 8 dtk", "Check Sheet every 8s"],
+      ["Cek Sheet tiap 12 dtk", "Check Sheet every 12s"],
+      ["Cek Sheet tiap 30 dtk", "Check Sheet every 30s"],
+      ["Cek Sheet tiap 60 dtk", "Check Sheet every 60s"],
+      ["Memuat data dari Google Sheets...", "Loading data from Google Sheets..."],
+      ["Gagal memuat data dari server", "Failed to load data from server"],
+      ["Bloking 1 = Center · Gunakan tombol ‹ › untuk geser posisi, atau × untuk menghapus dari barisan.", "Blocking 1 = Center · Use ‹ › to reorder, or × to remove from lineup."],
+      ["Centang opsi pindah di bawah untuk memindahkan member ke jalur/sesi ini (slot lama dikosongkan otomatis).", "Check the move option below to transfer the member to this lane/session (old slot cleared automatically)."],
+      ["— Kosongkan Peringkat —", "— Clear Rank —"],
+      ["★ Center Posisi 1", "★ Center Position 1"],
+      ["★ Center di Tengah", "★ Center in Middle"],
+      ["★ Juara #1 · Center", "★ Champion #1 · Center"],
+      ["+ Event Baru", "+ New Event"],
+      ["+ Concert Baru", "+ New Concert"],
+      ["+ Lagu", "+ Song"],
+      ["+ Jalur", "+ Lane"],
+      ["+ Sesi", "+ Session"],
+      ["+ Tambah", "+ Add"],
+      ["+ Tambah Show", "+ Add Show"],
+      ["+ Tambah Tampil", "+ Add Appearance"],
+      ["+ Tambah Member", "+ Add Member"],
+      ["+ Tambah Riwayat", "+ Add History"],
+      ["+ Tambah Coupling Song", "+ Add Coupling Song"],
+      ["+ Tambah Single/Album", "+ Add Single/Album"],
+      ["+ Edisi Baru", "+ New Edition"],
+      ["+ Turnamen Baru", "+ New Tournament"],
+      ["+ Setlist Teater Baru", "+ New Theater Setlist"],
+      ["+ Buat Spreadsheet Baru", "+ Create New Spreadsheet"],
+      ["+ Buat Edisi Sousenkyo", "+ Create Sousenkyo Edition"],
+      ["+ Buat Turnamen Janken", "+ Create Janken Tournament"],
+      ["Hapus Sesi", "Delete Session"],
+      ["Hapus Show", "Delete Show"],
+      ["Hapus Tampil", "Delete Appearance"],
+      // Placeholders & Common Tooltips
+      ["Cari nama lengkap, panggilan, zodiak, atau team...", "Search full name, nickname, zodiac, or team..."],
+      ["Cari rilis, lagu, center, atau nama member...", "Search releases, songs, centers, or member names..."],
+      ["Cari nama panggilan, nama lengkap, atau team...", "Search nickname, full name, or team..."],
+      ["Cari setlist, lagu, atau center...", "Search setlists, songs, or centers..."],
+      ["Cari concert, lagu, VTR/ANC, atau venue...", "Search concerts, songs, VTR/ANC, or venue..."],
+      ["Cari events, lagu, atau venue...", "Search events, songs, or venue..."],
+      ["Cari sousenkyo, lagu, atau venue...", "Search sousenkyo, songs, or venue..."],
+      ["Cari janken, lagu, atau venue...", "Search janken, songs, or venue..."],
+      ["Cari member...", "Search member..."],
+      ["Cari nama member...", "Search member name..."],
+      ["Cari member", "Search member"],
+      ["Cari member teater", "Search theater member"],
+      ["Cari member line-up", "Search line-up member"],
+      ["Cari member di tabel senbatsu", "Search member in Senbatsu table"],
+      ["Cari member di timetable", "Search member in timetable"],
+      ["Cari member di timetable birthday", "Search member in birthday timetable"],
+      ["Cari member pada papan shuffle", "Search member on shuffle board"],
+      ["Cari member Sousenkyo", "Search Sousenkyo member"],
+      ["Cari setlist teater", "Search theater setlist"],
+      ["Cari tracklist", "Search tracklist"],
+      ["Cari events", "Search events"],
+      ["Cari birthday concert", "Search birthday concert"],
+      ["Judul lagu (auto-center dari Tracklist/Teater)...", "Song title (auto-center from Tracklist/Theater)..."],
+      ["Judul lagu utama", "Main song title"],
+      ["Judul lagu...", "Song title..."],
+      ["Judul Single", "Single Title"],
+      ["Judul Coupling Song *", "Coupling Song Title *"],
+      ["Ketik nama panggilan...", "Type nickname..."],
+      ["Kostum / Tema", "Costume / Theme"],
+      ["Catatan (mis: Shuffle)", "Note (e.g. Shuffle)"],
+      ["Buka semua rilis", "Expand all releases"],
+      ["Tutup semua rilis", "Collapse all releases"],
+      ["Buka semua setlist", "Expand all setlists"],
+      ["Tutup semua setlist", "Collapse all setlists"],
+      ["Buka semua concert", "Expand all concerts"],
+      ["Tutup semua concert", "Collapse all concerts"],
+      ["Analisa rotasi & pemerataan Center", "Analyze Center rotation & balance"],
+      ["Analisa rotasi & pemerataan Center Setlist", "Analyze Setlist Center rotation & balance"],
+      ["Salin teks tracklist rilis", "Copy release tracklist text"],
+      ["Salin teks setlist teater", "Copy theater setlist text"],
+      ["Salin teks setlist lengkap", "Copy full setlist text"],
+      ["Geser ke atas", "Move up"],
+      ["Geser ke bawah", "Move down"],
+      ["Geser kiri", "Move left"],
+      ["Geser kanan", "Move right"],
+      ["Geser urutan", "Reorder"],
+      ["Hapus baris", "Delete row"],
+      ["Hapus pemisah", "Delete divider"],
+      ["Hapus Center", "Remove Center"],
+      ["Hapus Coupling Song", "Delete Coupling Song"],
+      ["Hapus Setlist", "Delete Setlist"],
+      ["Edit Setlist", "Edit Setlist"],
+      ["Duplikasi Setlist", "Duplicate Setlist"],
+      ["Tutup dialog", "Close dialog"],
+      ["Tutup notifikasi", "Close notification"],
+      ["Bulan sebelumnya", "Previous month"],
+      ["Bulan berikutnya", "Next month"],
+      ["Filter bulan lahir", "Birth month filter"],
+      ["Filter generasi", "Generation filter"],
+      ["Filter team", "Team filter"],
+      ["Filter tim member", "Member team filter"],
+      ["Filter tipe show", "Show type filter"],
+      ["Filter kategori dan tim teater", "Theater category & team filter"],
+      ["Mode Tampilan Jadwal", "Schedule View Mode"],
+      ["Menu Utama", "Main Menu"],
+      ["Sub-menu Informasi member", "Member Info sub-menu"],
+      ["Sub-menu Events", "Events sub-menu"],
+      ["Sub-menu Birthday", "Birthday sub-menu"],
+      ["Kategori Teater", "Theater Category"],
+      ["Kategori Meet and Greet", "Meet and Greet Category"],
+      ["Kategori Birthday Meet and Greet", "Birthday Meet and Greet Category"],
+      ["Tanggal acuan global (umur, lama bergabung, rilis single, event, jadwal & lainnya)", "Global reference date (age, tenure, releases, events, schedules & more)"],
+      ["Tanggal acuan perhitungan umur & lama bergabung", "Reference date for age & tenure calculation"],
+      ["Kembalikan ke tanggal hari ini (realtime)", "Reset to today's date (realtime)"],
+      ["Reset tanggal acuan ke hari ini", "Reset reference date to today"],
+      ["Jumlah Partisipan", "Participant Count"],
+      ["Jumlah partisipan", "Participant count"],
+      ["Jumlah ikut Senbatsu Main Song", "Main Song Senbatsu appearances"],
+      ["Jumlah menjadi Center Coupling Song", "Coupling Song Center appearances"],
+      ["Total penampilan setlist dari akumulasi Jadwal", "Total setlist appearances from Schedule"],
+      ["Center dengan total group song terbanyak", "Center with the most group songs"],
+      ["Center dengan total group song terbanyak di setlist ini", "Center with the most group songs in this setlist"],
+      ["Sudah masuk Senbatsu Main Song", "Already in Main Song Senbatsu"],
+      ["Klik untuk atur Center & Partisipan", "Click to edit Center & Participants"],
+      ["Klik untuk edit waktu sesi", "Click to edit session time"],
+      ["Klik untuk pilih member", "Click to select member"],
+      ["Bisa pilih lebih dari 1 Center (W-Center). Pilih dari daftar atau ketik nama lalu Enter.", "You can select more than 1 Center (W-Center). Pick from list or type a name and press Enter."],
+      ["Tandai sebagai Lagu Unit", "Mark as Unit Song"],
+      ["Naikkan peringkat", "Move rank up"],
+      ["Turunkan peringkat", "Move rank down"],
+      ["Auto generate single", "Auto-generate single"],
+      ["Auto generate setlist teater", "Auto-generate theater setlist"],
+      ["Auto susun timetable", "Auto-build timetable"],
+      ["Auto susun timetable birthday", "Auto-build birthday timetable"],
+      ["Generate jadwal bulanan otomatis", "Auto-generate monthly schedule"],
+      ["Generate event baru", "Generate new event"],
+      ["Generate birthday concert baru", "Generate new birthday concert"],
+      ["Generate ke Single / Album", "Generate to Single / Album"],
+      ["Generate Sousenkyo ke Single", "Generate Sousenkyo to Single"],
+      ["Generate hasil Janken ke Single", "Generate Janken results to Single"],
+      ["Auto simulasi penuh Janken", "Auto-simulate full Janken"],
+      ["Shuffle otomatis", "Auto shuffle"],
+      ["Tampilkan tracklist", "Show tracklist"],
+      ["Sembunyikan tracklist", "Hide tracklist"],
+      // Full & Abbreviated Months + Days
+      ["Januari", "January"],
+      ["Februari", "February"],
+      ["Maret", "March"],
+      ["Mei", "May"],
+      ["Juni", "June"],
+      ["Juli", "July"],
+      ["Agustus", "August"],
+      ["Oktober", "October"],
+      ["Desember", "December"],
+      ["Agu", "Aug"],
+      ["Okt", "Oct"],
+      ["Des", "Dec"],
+      ["Senin", "Monday"],
+      ["Selasa", "Tuesday"],
+      ["Rabu", "Wednesday"],
+      ["Kamis", "Thursday"],
+      ["Jumat", "Friday"],
+      ["Sabtu", "Saturday"],
+      ["Minggu", "Sunday"]
+    ];
+    const I18N_ID_TO_EN = new Map(PORTAL_I18N_PAIRS);
+    const I18N_MONTH_EN = {
+      januari: "January", februari: "February", maret: "March", april: "April",
+      mei: "May", juni: "June", juli: "July", agustus: "August",
+      september: "September", oktober: "October", november: "November", desember: "December",
+      jan: "Jan", feb: "Feb", mar: "Mar", apr: "Apr",
+      jun: "Jun", jul: "Jul", agu: "Aug", sep: "Sep", okt: "Oct", nov: "Nov", des: "Dec"
+    };
+    const I18N_MONTH_RE = /\b(\d{1,2}\s+)?(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember|Agu|Okt|Des)(?=\s+\d{4}\b)/gi;
+
+    function translateExactPortalText(raw, targetLang) {
+      if (targetLang !== "en") return raw;
+      const m = String(raw || "").match(/^(\s*)([\s\S]*?)(\s*)$/);
+      if (!m) return raw;
+      const core = m[2];
+      if (!core) return raw;
+      if (I18N_ID_TO_EN.has(core)) {
+        return `${m[1]}${I18N_ID_TO_EN.get(core)}${m[3]}`;
+      }
+      // Common dynamic UI patterns (dates, age, tenure, counts, composite headers)
+      let out = core
+        // Indonesian dates like "12 Mei 2005", "3 Agu 2026", "Desember 2026"
+        .replace(I18N_MONTH_RE, (_, dayPart, mon) => {
+          const en = I18N_MONTH_EN[String(mon).toLowerCase()] || mon;
+          return `${dayPart || ""}${en}`;
+        })
+        // Member labels with reference date suffix
+        .replace(/^Umur \/ Zodiak \((.+)\)$/, "Age / Zodiac ($1)")
+        .replace(/^Lama Bergabung · per (.+)$/, "Tenure · as of $1")
+        .replace(/^Lama bergabung \(per (.+)\):$/, "Tenure (as of $1):")
+        .replace(/^Lama bergabung:$/, "Tenure:")
+        .replace(/^Umur \(per (.+)\):$/, "Age (as of $1):")
+        .replace(/^Umur:$/, "Age:")
+        .replace(/^per (.+)$/, "as of $1")
+        // Age & Tenure units (e.g. "2 thn 3 bln 4 hr", "21 th", "21 thn")
+        .replace(/\b(\d+)\s*thn\b/gi, "$1 yrs")
+        .replace(/\b(\d+)\s*th\b/gi, "$1 yrs")
+        .replace(/\b(\d+)\s*bln\b/gi, "$1 mos")
+        .replace(/\b(\d+)\s*hr\b/gi, "$1 d")
+        .replace(/\b(\d+)\s*dtk\b/gi, "$1 s")
+        .replace(/\b(\d+)\s*mnt\b/gi, "$1 min")
+        // Counts & composite UI labels
+        .replace(/^(\d+)\s+lagu\b/i, "$1 songs")
+        .replace(/·\s*(\d+)\s+lagu\b/gi, "· $1 songs")
+        .replace(/·\s*(\d+)\s+show\s+bln\s+ini\b/gi, "· $1 shows this mo")
+        .replace(/·\s*(\d+)\s+show\s+mos\s+ini\b/gi, "· $1 shows this mo")
+        .replace(/^Kapten\s+(Team\s+\S+|SUB48)$/i, "$1 Captain")
+        .replace(/^Senbatsu & Bloking \((\d+)\)$/i, "Senbatsu & Blocking ($1)")
+        .replace(/^Posisi (\d+):\s*/, "Position $1: ")
+        .replace(/^Ulang tahun:\s*/i, "Birthday: ")
+        .replace(/^Edit\s+(.+)$/, "Edit $1")
+        .replace(/^Hapus\s+(.+)$/, "Delete $1")
+        .replace(/^Sembunyikan\s+tracklist$/i, "Hide tracklist")
+        .replace(/^Tampilkan\s+tracklist$/i, "Show tracklist")
+        .replace(/^Member Aktif Belum Jadi Center \((\d+)\)$/, "Active Members Without Center ($1)")
+        .replace(/^Distribusi Center \((\d+) member\)$/, "Center Distribution ($1 members)")
+        .replace(/^Perlu suksesor Center \((\d+) lagu\):$/, "Needs Center successor ($1 songs):")
+        .replace(/^Analisa Rotasi Center · (.+)$/, "Center Rotation Analysis · $1")
+        .replace(/^Belum ada (\w+) yang sesuai$/, "No matching $1")
+        .replace(/^Pantau pemerataan posisi Center.+$/, "Track Center balance, Graduated Center alerts, & members without Center yet.")
+        .replace(/^(\d+) lagu belum memiliki Center\.$/, "$1 songs do not have a Center yet.")
+        .replace(/^Seimbang · Top (\d+%)$/, "Balanced · Top $1")
+        .replace(/^Dominasi (.+) \((\d+%)\)$/, "Concentrated: $1 ($2)");
+      if (out !== core) return `${m[1]}${out}${m[3]}`;
+      return raw;
+    }
+
+    function applyPortalLanguageDom(root = document.body) {
+      if (!root || langApplying) return;
+      langApplying = true;
+      try {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            const p = node.parentElement;
+            if (!p) return NodeFilter.FILTER_REJECT;
+            const tag = p.tagName;
+            if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "INPUT" || tag === "NOSCRIPT") {
+              return NodeFilter.FILTER_REJECT;
+            }
+            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_SKIP;
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        let node;
+        while ((node = walker.nextNode())) {
+          if (portalLang === "en") {
+            if (!origTextMap.has(node)) origTextMap.set(node, node.nodeValue);
+            const orig = origTextMap.get(node);
+            const next = translateExactPortalText(orig, "en");
+            if (node.nodeValue !== next) node.nodeValue = next;
+          } else if (origTextMap.has(node)) {
+            const orig = origTextMap.get(node);
+            if (node.nodeValue !== orig) node.nodeValue = orig;
+          }
+        }
+
+        const attrs = ["placeholder", "title", "aria-label"];
+        root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el => {
+          if (el.id === "btn-lang-toggle") return;
+          let saved = origAttrMap.get(el);
+          if (!saved) {
+            saved = {};
+            origAttrMap.set(el, saved);
+          }
+          attrs.forEach(a => {
+            const cur = el.getAttribute(a);
+            if (cur === null) return;
+            if (portalLang === "en") {
+              if (!(a in saved)) saved[a] = cur;
+              const next = translateExactPortalText(saved[a], "en");
+              if (cur !== next) el.setAttribute(a, next);
+            } else if (a in saved && cur !== saved[a]) {
+              el.setAttribute(a, saved[a]);
+            }
+          });
+        });
+
+        const btn = document.getElementById("btn-lang-toggle");
+        if (btn) {
+          btn.setAttribute("data-lang-state", portalLang);
+          btn.classList.toggle("text-[#008C58]", portalLang === "en");
+          btn.classList.toggle("ring-1", portalLang === "en");
+          btn.classList.toggle("ring-[#00A86B]/40", portalLang === "en");
+          btn.title = portalLang === "en"
+            ? "Language: English (click for Indonesia)"
+            : "Bahasa: Indonesia (klik untuk English)";
+        }
+        document.documentElement.lang = portalLang === "en" ? "en" : "id";
+      } finally {
+        langApplying = false;
+      }
+    }
+
+    function ensureLangObserver() {
+      if (langObserver || typeof MutationObserver === "undefined") return;
+      let timer = null;
+      langObserver = new MutationObserver(() => {
+        if (portalLang !== "en" || langApplying) return;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          applyPortalLanguageDom(document.body);
+        }, 60);
+      });
+      langObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    function togglePortalLanguage() {
+      portalLang = portalLang === "id" ? "en" : "id";
+      ensureLangObserver();
+      applyPortalLanguageDom(document.body);
+      showToast(
+        portalLang === "en" ? "Language switched to English." : "Bahasa dikembalikan ke Indonesia.",
+        "info"
+      );
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       syncCenterHistoryToMembers();
       renderViewToggle();
@@ -17218,6 +18105,7 @@
       if (sheetConfig.url && sheetConfig.autoSync) {
         syncFromGoogleSheet(true);
       }
+      ensureLangObserver();
     });
   </script>
   <script type="module" src="/src/gsheetsAuth.ts"></script>
