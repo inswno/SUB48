@@ -59,7 +59,7 @@
       --team-s: #2E8B57;
       --team-u: #F33A6A;
       --team-b: #111E6C;
-      --team-trainee: #A97B56;
+      --team-trainee: #D3D3D3;
       --team-grad: #687570;
 
       --glass-surface: rgba(255, 255, 255, 0.88);
@@ -280,9 +280,9 @@
       color: #17231D;
     }
     .center-trainee-badge {
-      background: #FBF6F0;
-      border: 1px solid #DFCBB6;
-      color: #846042;
+      background: #F2F2F2;
+      border: 1px solid #D3D3D3;
+      color: #4A4E52;
     }
     .sb-cap-k {
       width: 17px;
@@ -317,7 +317,7 @@
     }
     .sb-center-star.is-trainee {
       font-size: 13px;
-      color: #9A7656;
+      color: #A8A8A8;
     }
     .nickname-tile {
       background-image:
@@ -378,8 +378,8 @@
       box-shadow: 0 18px 34px -16px rgba(17, 30, 108, 0.46), 0 0 0 1px rgba(17, 30, 108, 0.24);
     }
     .member-card[data-team="Trainee"]:hover {
-      border-color: rgba(169, 123, 86, 0.62);
-      box-shadow: 0 18px 34px -16px rgba(169, 123, 86, 0.42), 0 0 0 1px rgba(169, 123, 86, 0.2);
+      border-color: #D3D3D3;
+      box-shadow: 0 18px 34px -16px rgba(211, 211, 211, 0.72), 0 0 0 1px rgba(211, 211, 211, 0.55);
     }
     .member-card[data-team="Graduated"]:hover {
       border-color: rgba(104, 117, 112, 0.5);
@@ -418,11 +418,11 @@
     .team-solid-b { background-color: #111E6C; color: #FFFFFF; }
 
     .team-chip-trainee {
-      background-color: rgba(251, 239, 228, 0.96);
-      color: #845938;
-      border: 1px solid rgba(169, 123, 86, 0.32);
+      background-color: rgba(211, 211, 211, 0.36);
+      color: #4A4E52;
+      border: 1px solid #D3D3D3;
     }
-    .team-solid-trainee { background-color: #A97B56; color: #FFFFFF; }
+    .team-solid-trainee { background-color: #D3D3D3; color: #26292B; }
 
     .team-chip-grad {
       background-color: #EEF2F0;
@@ -1040,14 +1040,16 @@
       background-color: rgba(226, 232, 230, 0.45);
     }
     .theater-status-active {
-      background: rgba(255, 255, 255, 0.24);
-      color: #FFFFFF;
-      border: 1px solid rgba(255, 255, 255, 0.42);
+      background: rgba(255, 255, 255, 0.94);
+      color: #111111;
+      border: 1px solid rgba(17, 17, 17, 0.16);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
     }
     .theater-status-inactive {
-      background: #232D29;
-      color: #F4F7F6;
-      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.94);
+      color: #DC2626;
+      border: 1px solid rgba(220, 38, 38, 0.28);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
     }
     /* Sub-menu BLOKING M01 Matrix Styles */
     .tb-matrix-wrap {
@@ -1852,11 +1854,11 @@
         <stop offset="100%" stop-color="#9EB4EB"/>
       </linearGradient>
 
-      <!-- Trainee · Warm Champagne Pearl Star (Rising) -->
+      <!-- Trainee · Light Grey Metallic Pearl Star (Rising) -->
       <linearGradient id="emb-t-sand" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#E8C7AA"/>
-        <stop offset="55%" stop-color="#A97B56"/>
-        <stop offset="100%" stop-color="#764F31"/>
+        <stop offset="0%" stop-color="#EEEEEE"/>
+        <stop offset="55%" stop-color="#D3D3D3"/>
+        <stop offset="100%" stop-color="#A8A8A8"/>
       </linearGradient>
 
       <!-- Graduated · Brushed Silver Laurel Star (Alumni) -->
@@ -2581,7 +2583,7 @@
           maxModels: 3
         }),
         "Trainee": Object.freeze({
-          color: "#A97B56",
+          color: "#D3D3D3",
           concept: "Rising",
           ishouRule: "Maksimal 2 model ishou seragam Trainee resmi yang senada",
           hairRule: "Wajib rambut lurus alami digerai (tanpa kuncir/kepang/styling macam-macam)",
@@ -2855,26 +2857,40 @@
     const THEATER_STORAGE_KEY = "sub48_theater_v1";
     const THEATER_CATEGORIES = ["SUB48", "Team S", "Team U", "Team B", "Trainee"];
 
+    function isOvertureTrack(tr) {
+      if (!tr || (tr.kind && tr.kind !== "song")) return false;
+      const code = String(tr.code || "").trim().toUpperCase();
+      if (code === "M00") return true;
+      const title = String(tr.title || "").trim().toLowerCase();
+      return /^overture\b/.test(title);
+    }
+
     function getTheaterCategoryStyle(cat) {
       if (cat === "Team S") return { hex: "#2E8B57", dark: "#1F613C", soft: "#EAF6EF", rgb: "46, 139, 87", unitText: "#1E5B9A", label: "Team S" };
       if (cat === "Team U") return { hex: "#F33A6A", dark: "#B91B46", soft: "#FDEEF3", rgb: "243, 58, 106", unitText: "#B91B46", label: "Team U" };
       if (cat === "Team B") return { hex: "#111E6C", dark: "#0B144A", soft: "#ECEFFA", rgb: "17, 30, 108", unitText: "#2349A8", label: "Team B" };
-      if (cat === "Trainee") return { hex: "#A97B56", dark: "#7D5636", soft: "#F8F0E8", rgb: "169, 123, 86", unitText: "#7D5636", label: "Trainee" };
+      if (cat === "Trainee") return { hex: "#D3D3D3", dark: "#4A4E52", soft: "#F3F3F3", rgb: "211, 211, 211", unitText: "#555A5E", label: "Trainee" };
       return { hex: "#00A86B", dark: "#0A6A46", soft: "#E6F7F0", rgb: "0, 168, 107", unitText: "#0E6B8A", label: "SUB48" };
     }
 
-    function createDefaultTheaterTracks() {
-      const mkSong = (code, title = "", isUnit = false, count = 16) => ({
-        id: `tr_${code.toLowerCase()}_${Math.random().toString(36).slice(2, 6)}`,
-        kind: "song",
-        code,
-        title,
-        isUnit,
-        centerMemberId: "",
-        centerName: "",
-        participantsCount: code === "M00" ? 0 : count,
-        blockingOrder: []
-      });
+    function createDefaultTheaterTracks(defaultGroupCount = "") {
+      const normalizedGroupCount = (defaultGroupCount === 12 || defaultGroupCount === 16 || defaultGroupCount === "12" || defaultGroupCount === "16")
+        ? Number(defaultGroupCount)
+        : "";
+      const mkSong = (code, title = "", isUnit = false, count = "") => {
+        const isOv = code === "M00" || /^overture\b/i.test(String(title || "").trim());
+        return {
+          id: `tr_${code.toLowerCase()}_${Math.random().toString(36).slice(2, 6)}`,
+          kind: "song",
+          code,
+          title,
+          isUnit: isOv ? false : Boolean(isUnit),
+          centerMemberId: "",
+          centerName: "",
+          participantsCount: isOv ? "" : (isUnit ? "" : (count !== undefined ? count : normalizedGroupCount)),
+          blockingOrder: []
+        };
+      };
       const mkDiv = (code) => ({
         id: `div_${code.toLowerCase()}_${Math.random().toString(36).slice(2, 6)}`,
         kind: "divider",
@@ -2882,34 +2898,34 @@
         title: code
       });
       return [
-        mkSong("M00", "Overture SUB48 ver.", false, 0),
-        mkSong("M01", "", false, 16),
-        mkSong("M02", "", false, 16),
-        mkSong("M03", "", false, 16),
-        mkSong("M04", "", false, 16),
+        mkSong("M00", "Overture SUB48 ver.", false, ""),
+        mkSong("M01", "", false, normalizedGroupCount),
+        mkSong("M02", "", false, normalizedGroupCount),
+        mkSong("M03", "", false, normalizedGroupCount),
+        mkSong("M04", "", false, normalizedGroupCount),
         mkDiv("MC"),
-        mkSong("M05", "", true, 3),
-        mkSong("M06", "", true, 3),
-        mkSong("M07", "", true, 3),
-        mkSong("M08", "", true, 3),
-        mkSong("M09", "", true, 4),
+        mkSong("M05", "", true, ""),
+        mkSong("M06", "", true, ""),
+        mkSong("M07", "", true, ""),
+        mkSong("M08", "", true, ""),
+        mkSong("M09", "", true, ""),
         mkDiv("MC"),
-        mkSong("M10", "", false, 16),
-        mkSong("M11", "", false, 16),
-        mkSong("M12", "", false, 16),
+        mkSong("M10", "", false, normalizedGroupCount),
+        mkSong("M11", "", false, normalizedGroupCount),
+        mkSong("M12", "", false, normalizedGroupCount),
         mkDiv("MC"),
-        mkSong("M13", "", false, 16),
+        mkSong("M13", "", false, normalizedGroupCount),
         mkDiv("ENC"),
-        mkSong("M14", "", false, 16),
-        mkSong("M15", "", false, 16),
-        mkSong("M16", "", false, 16)
+        mkSong("M14", "", false, normalizedGroupCount),
+        mkSong("M15", "", false, normalizedGroupCount),
+        mkSong("M16", "", false, normalizedGroupCount)
       ];
     }
 
     function getTheaterM01Track(sl) {
       const tracks = Array.isArray(sl?.tracks) ? sl.tracks : [];
       return tracks.find(t => t.kind === "song" && String(t.code || "").toUpperCase() === "M01")
-        || tracks.find(t => t.kind === "song" && String(t.code || "").toUpperCase() !== "M00")
+        || tracks.find(t => t.kind === "song" && !isOvertureTrack(t))
         || null;
     }
 
@@ -3011,7 +3027,7 @@
 
       theaterSetlists.forEach(sl => {
         if (sl.isInactive) return;
-        const groupSongs = (sl.tracks || []).filter(t => t.kind === "song" && !t.isUnit && String(t.code || "").toUpperCase() !== "M00");
+        const groupSongs = (sl.tracks || []).filter(t => t.kind === "song" && !t.isUnit && !isOvertureTrack(t));
         if (!groupSongs.length) return;
 
         const counts = new Map();
@@ -3081,17 +3097,23 @@
         };
       }
       const code = String(tr?.code || `M${String(idx).padStart(2, "0")}`).trim().toUpperCase();
-      const block = normalizeMemberIdList(tr?.blockingOrder);
-      const rawCount = Number(tr?.participantsCount);
+      const title = String(tr?.title || "").trim();
+      const isOv = isOvertureTrack({ kind: "song", code, title });
+      const block = isOv ? [] : normalizeMemberIdList(tr?.blockingOrder);
+      const rawStr = tr?.participantsCount === null || tr?.participantsCount === undefined ? "" : String(tr.participantsCount).trim();
+      const rawNum = rawStr !== "" ? Number(rawStr) : NaN;
+      const participantsCount = isOv
+        ? ""
+        : (Number.isFinite(rawNum) && rawNum > 0 ? rawNum : (block.length > 0 ? block.length : ""));
       return {
         id: tr?.id || `tr_${idx}_${Math.random().toString(36).slice(2, 6)}`,
         kind: "song",
         code,
-        title: String(tr?.title || "").trim(),
-        isUnit: Boolean(tr?.isUnit),
-        centerMemberId: String(tr?.centerMemberId || "").trim(),
-        centerName: String(tr?.centerName || "").trim(),
-        participantsCount: Number.isFinite(rawCount) && rawCount >= 0 ? rawCount : (block.length || 0),
+        title,
+        isUnit: isOv ? false : Boolean(tr?.isUnit),
+        centerMemberId: isOv ? "" : String(tr?.centerMemberId || "").trim(),
+        centerName: isOv ? "" : String(tr?.centerName || "").trim(),
+        participantsCount,
         blockingOrder: block
       };
     }
@@ -3696,7 +3718,7 @@
         case "Team B":
           return { chip: "team-chip-b", solid: "team-solid-b", hex: "#111E6C", rgb: "17, 30, 108", label: "Team B", concept: "Strong" };
         case "Trainee":
-          return { chip: "team-chip-trainee", solid: "team-solid-trainee", hex: "#A97B56", rgb: "169, 123, 86", label: "Trainee", concept: "Rising" };
+          return { chip: "team-chip-trainee", solid: "team-solid-trainee", hex: "#D3D3D3", rgb: "211, 211, 211", label: "Trainee", concept: "Rising" };
         default:
           return { chip: "team-chip-grad", solid: "team-solid-grad", hex: "#687570", rgb: "104, 117, 112", label: "Graduated", concept: "Alumni" };
       }
@@ -4231,7 +4253,7 @@
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
         <span class="inline-flex items-center gap-1">${getTeamIconSvg("Team B", "w-3.5 h-3.5")}Team B <strong class="text-[#111E6C]">${cB}</strong></span>
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
-        <span class="inline-flex items-center gap-1">${getTeamIconSvg("Trainee", "w-3.5 h-3.5")}Trainee <strong class="text-[#A97B56]">${cT}</strong></span>
+        <span class="inline-flex items-center gap-1">${getTeamIconSvg("Trainee", "w-3.5 h-3.5")}Trainee <strong class="text-[#7A7E82]">${cT}</strong></span>
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
         <span class="inline-flex items-center gap-1">Total <strong class="text-[#17231D]">${total}</strong>${inactive > 0 ? ` <span class="text-[10.5px] text-[#7A8C83]">(${inactive} nonaktif)</span>` : ''}</span>
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
@@ -5745,8 +5767,8 @@
             </div>
 
             <!-- Auto-Synced Center Setlist Status (computed automatically from active Theater setlists) -->
-            <div class="p-3.5 rounded-2xl ${m?.currentTeam === 'Trainee' ? 'bg-[#FBF6F0] border border-[#DFCBB6]' : 'bg-[#FFFBF0] border border-[#F0DCA1]'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div class="inline-flex items-center gap-2 text-xs font-semibold ${m?.currentTeam === 'Trainee' ? 'text-[#846042]' : 'text-[#6E4D00]'}">
+            <div class="p-3.5 rounded-2xl ${m?.currentTeam === 'Trainee' ? 'bg-[#F3F3F3] border border-[#D3D3D3]' : 'bg-[#FFFBF0] border border-[#F0DCA1]'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="inline-flex items-center gap-2 text-xs font-semibold ${m?.currentTeam === 'Trainee' ? 'text-[#4A4E52]' : 'text-[#6E4D00]'}">
                 ${m?.currentTeam === 'Trainee'
                   ? `<span class="text-sm leading-none shrink-0">☆</span>`
                   : getCenterHairpinSvg("w-4 h-4 shrink-0")}
@@ -5756,7 +5778,7 @@
                     : "Center Setlist Team (otomatis dari menu TEATER)"}
                 </span>
               </div>
-              <span class="text-[10.5px] ${m?.currentTeam === 'Trainee' ? 'text-[#9A7656]' : 'text-[#8C6200]'}">Otomatis sinkron dari center terbanyak group song setlist aktif</span>
+              <span class="text-[10.5px] ${m?.currentTeam === 'Trainee' ? 'text-[#686E72]' : 'text-[#8C6200]'}">Otomatis sinkron dari center terbanyak group song setlist aktif</span>
             </div>
 
             <!-- Team History / Shuffle Editor -->
@@ -6618,7 +6640,7 @@
           if (bt === "Team S") b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#2E8B57] text-white";
           else if (bt === "Team U") b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#F33A6A] text-white";
           else if (bt === "Team B") b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#111E6C] text-white";
-          else if (bt === "Trainee") b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#A97B56] text-white";
+          else if (bt === "Trainee") b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#D3D3D3] text-[#17231D]";
           else b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#17231D] text-white";
         } else {
           b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#EEF4F0] text-[#45564E] hover:bg-[#DCE8E1]";
@@ -8465,7 +8487,7 @@
           safeCell(s.id),
           safeCell(s.category),
           safeCell(s.title),
-          String(Array.isArray(s.tracks) ? s.tracks.length : 0),
+          String(Array.isArray(s.tracks) ? s.tracks.filter(t => t.kind === "song" && !isOvertureTrack(t)).length : 0),
           String(getTheaterSetlistShowCount(s.id))
         ]);
       });
@@ -8489,7 +8511,7 @@
       const mapGenericEventRows = (list, defaultLabel) => {
         const rows = [["ID", "Judul", "Tanggal", "Lokasi", "Jumlah Track / Sesi"]];
         (Array.isArray(list) ? list : []).forEach(ev => {
-          const itemCount = Array.isArray(ev.tracks) ? ev.tracks.length : (Array.isArray(ev.sessions) ? ev.sessions.length : (Array.isArray(ev.slots) ? ev.slots.length : 0));
+          const itemCount = Array.isArray(ev.tracks) ? ev.tracks.filter(t => t.kind === "song" && !isOvertureTrack(t)).length : (Array.isArray(ev.sessions) ? ev.sessions.length : (Array.isArray(ev.slots) ? ev.slots.length : 0));
           rows.push([
             safeCell(ev.id),
             safeCell(ev.title || ev.name || defaultLabel),
@@ -10673,24 +10695,26 @@
           <div class="flex justify-center">
           <article class="theater-card ${selected.isInactive ? 'is-inactive' : ''} rounded-[22px] overflow-hidden w-fit max-w-full">
             <!-- Curtain Header -->
-            <div class="theater-curtain-header px-3.5 py-2.5 text-white flex flex-wrap items-center justify-between gap-2" style="background-color:${st.hex};">
+            <div class="theater-curtain-header px-3.5 py-2.5 ${selected.category === 'Trainee' ? 'text-[#26292B]' : 'text-white'} flex flex-wrap items-center justify-between gap-2" style="background-color:${st.hex};">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="px-2 py-0.5 rounded-lg bg-white/20 backdrop-blur-sm font-display font-extrabold text-xs tracking-wide ring-1 ring-white/25 shrink-0">${escapeHtml(selected.code || selected.category)}</span>
+                <span class="px-2 py-0.5 rounded-lg ${selected.category === 'Trainee' ? 'bg-black/10 ring-black/15' : 'bg-white/20 ring-white/25'} backdrop-blur-sm font-display font-extrabold text-xs tracking-wide ring-1 shrink-0">${escapeHtml(selected.code || selected.category)}</span>
                 <div class="min-w-0">
                   <h2 class="font-display font-extrabold text-sm leading-tight truncate">${escapeHtml(selected.title)}</h2>
-                  <p class="text-[10.5px] text-white/90 truncate">${escapeHtml(m01Track ? `${m01Track.code} · ${m01Track.title || 'Tanpa Judul'}` : 'M01')} · Shonichi ${escapeHtml(formatCompactDateSlash(selected.premiereDate))}${selected.senshuurakuDate ? ` · Senshuuraku ${escapeHtml(formatCompactDateSlash(selected.senshuurakuDate))}` : ''}</p>
+                  <p class="text-[10.5px] ${selected.category === 'Trainee' ? 'text-[#3B4044]' : 'text-white/90'} truncate">${escapeHtml(m01Track ? `${m01Track.code} · ${m01Track.title || 'Tanpa Judul'}` : 'M01')} · Shonichi ${escapeHtml(formatCompactDateSlash(selected.premiereDate))}${selected.senshuurakuDate ? ` · Senshuuraku ${escapeHtml(formatCompactDateSlash(selected.senshuurakuDate))}` : ''}</p>
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider uppercase ${selected.isInactive ? 'theater-status-inactive' : 'theater-status-active'}">
-                  ${selected.isInactive ? 'NONAKTIF' : 'AKTIF'}
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full ${selected.isInactive ? 'theater-status-inactive' : 'theater-status-active'}" title="${selected.isInactive ? 'Nonaktif' : 'Aktif'}" aria-label="${selected.isInactive ? 'Nonaktif' : 'Aktif'}">
+                  ${selected.isInactive
+                    ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`
+                    : `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`}
                 </span>
                 ${winnerMember && !selected.isInactive ? `
                   <span class="px-2 py-0.5 rounded-full bg-[#FFF6CE] text-[#5C3D00] text-[9.5px] font-extrabold shadow-sm border border-white/70" title="Center dengan total group song terbanyak di setlist ini">
                     ★ ${escapeHtml(winnerMember.nickName || winnerMember.fullName)} (${winnerInfo.count})
                   </span>
                 ` : ''}
-                <button type="button" onclick="openTheaterSetlistModal('${selected.id}')" class="px-2 py-0.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[10px] font-bold cursor-pointer ring-1 ring-white/30">Edit</button>
+                <button type="button" onclick="openTheaterSetlistModal('${selected.id}')" class="px-2 py-0.5 rounded-lg ${selected.category === 'Trainee' ? 'bg-black/10 hover:bg-black/20 text-[#26292B] ring-black/15' : 'bg-white/20 hover:bg-white/30 text-white ring-white/30'} text-[10px] font-bold cursor-pointer ring-1">Edit</button>
               </div>
             </div>
 
@@ -10816,9 +10840,9 @@
             `<span>${escapeHtml(item.label)} <strong style="color:${item.color}">${escapeHtml(String(item.value))}</strong></span>`
           ).join('<span class="text-[#C7D6CE]" aria-hidden="true">·</span>');
         } else {
-          const totalSongs = catSetlists.reduce((sum, s) => sum + s.tracks.filter(t => t.kind === "song").length, 0);
-          const totalUnits = catSetlists.reduce((sum, s) => sum + s.tracks.filter(t => t.kind === "song" && t.isUnit).length, 0);
-          const totalBlocksDone = catSetlists.reduce((sum, s) => sum + s.tracks.filter(t => t.kind === "song" && (t.blockingOrder || []).length > 0).length, 0);
+          const totalSongs = catSetlists.reduce((sum, s) => sum + s.tracks.filter(t => t.kind === "song" && !isOvertureTrack(t)).length, 0);
+          const totalUnits = catSetlists.reduce((sum, s) => sum + s.tracks.filter(t => t.kind === "song" && !isOvertureTrack(t) && t.isUnit).length, 0);
+          const totalBlocksDone = catSetlists.reduce((sum, s) => sum + s.tracks.filter(t => t.kind === "song" && !isOvertureTrack(t) && (t.blockingOrder || []).length > 0).length, 0);
           const items = [
             { label: `Setlist ${activeCat}`, value: `${catSetlists.length} (${catActiveCount} aktif)`, color: catStyle.hex },
             { label: "Lagu", value: totalSongs, color: "#2E8B57" },
@@ -10871,7 +10895,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start animate-in">
           ${filtered.map(sl => {
             const st = getTheaterCategoryStyle(sl.category);
-            const songsOnly = sl.tracks.filter(t => t.kind === "song");
+            const songsOnly = sl.tracks.filter(t => t.kind === "song" && !isOvertureTrack(t));
             const showCount = getTheaterSetlistShowCount(sl.id);
             const winnerInfo = winners.bySetlist.get(sl.id);
             const winnerMem = winnerInfo
@@ -10888,38 +10912,40 @@
                   onclick="toggleTheaterCard('${sl.id}')"
                   onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTheaterCard('${sl.id}');}"
                   aria-expanded="${isExpanded}"
-                  class="theater-curtain-header px-3 py-2.5 text-white cursor-pointer select-none"
+                  class="theater-curtain-header px-3 py-2.5 ${sl.category === 'Trainee' ? 'text-[#26292B]' : 'text-white'} cursor-pointer select-none"
                   style="background-color:${st.hex};"
                 >
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="px-1.5 py-[1px] rounded-md bg-white/20 backdrop-blur-sm font-display font-extrabold text-[10px] tracking-wide shrink-0 ring-1 ring-white/25">
+                        <span class="px-1.5 py-[1px] rounded-md ${sl.category === 'Trainee' ? 'bg-black/10 ring-black/15' : 'bg-white/20 ring-white/25'} backdrop-blur-sm font-display font-extrabold text-[10px] tracking-wide shrink-0 ring-1">
                           ${escapeHtml(sl.code || sl.category)}
                         </span>
-                        <span class="px-1.5 py-[1px] rounded-full text-[8.5px] font-extrabold uppercase tracking-wider ${sl.isInactive ? 'theater-status-inactive' : 'theater-status-active'}">
-                          ${sl.isInactive ? 'Nonaktif' : 'Aktif'}
+                        <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full shrink-0 ${sl.isInactive ? 'theater-status-inactive' : 'theater-status-active'}" title="${sl.isInactive ? 'Nonaktif' : 'Aktif'}" aria-label="${sl.isInactive ? 'Nonaktif' : 'Aktif'}">
+                          ${sl.isInactive
+                            ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`
+                            : `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`}
                         </span>
-                        <span class="text-[9.5px] font-semibold text-white/90 tabular-nums">${escapeHtml(formatCompactDateSlash(sl.premiereDate))}</span>
+                        <span class="text-[9.5px] font-semibold ${sl.category === 'Trainee' ? 'text-[#3B4044]' : 'text-white/90'} tabular-nums">${escapeHtml(formatCompactDateSlash(sl.premiereDate))}</span>
                       </div>
-                      <h2 class="font-display font-extrabold text-sm leading-tight truncate mt-1 drop-shadow-sm" title="${escapeHtml(sl.title)}">
+                      <h2 class="font-display font-extrabold text-sm leading-tight truncate mt-1 ${sl.category === 'Trainee' ? '' : 'drop-shadow-sm'}" title="${escapeHtml(sl.title)}">
                         ${escapeHtml(sl.title)}
                       </h2>
-                      <p class="text-[9.5px] text-white/85 mt-0.5 tabular-nums truncate">
+                      <p class="text-[9.5px] ${sl.category === 'Trainee' ? 'text-[#4A4E52]' : 'text-white/85'} mt-0.5 tabular-nums truncate">
                         ${songsOnly.length} lagu · ${showCount} show${winnerMem && !sl.isInactive ? ` · ★ ${escapeHtml(winnerMem.nickName)}` : ''}
                       </p>
                     </div>
                     <div class="flex items-center gap-1 shrink-0 pt-0.5">
-                      <button type="button" onclick="event.stopPropagation();duplicateTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Duplikasi Setlist" aria-label="Duplikasi ${escapeHtml(sl.title)}">
+                      <button type="button" onclick="event.stopPropagation();duplicateTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg ${sl.category === 'Trainee' ? 'bg-black/10 hover:bg-black/20 text-[#26292B]' : 'bg-white/18 hover:bg-white/30 text-white'} flex items-center justify-center cursor-pointer transition-colors" title="Duplikasi Setlist" aria-label="Duplikasi ${escapeHtml(sl.title)}">
                         <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                       </button>
-                      <button type="button" onclick="event.stopPropagation();openTheaterSetlistModal('${sl.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Edit Setlist" aria-label="Edit ${escapeHtml(sl.title)}">
+                      <button type="button" onclick="event.stopPropagation();openTheaterSetlistModal('${sl.id}')" class="w-6 h-6 rounded-lg ${sl.category === 'Trainee' ? 'bg-black/10 hover:bg-black/20 text-[#26292B]' : 'bg-white/18 hover:bg-white/30 text-white'} flex items-center justify-center cursor-pointer transition-colors" title="Edit Setlist" aria-label="Edit ${escapeHtml(sl.title)}">
                         <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
                       </button>
-                      <button type="button" onclick="event.stopPropagation();deleteTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-[#B91B46] text-white flex items-center justify-center cursor-pointer transition-colors" title="Hapus Setlist" aria-label="Hapus ${escapeHtml(sl.title)}">
+                      <button type="button" onclick="event.stopPropagation();deleteTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg ${sl.category === 'Trainee' ? 'bg-black/10 hover:bg-[#B91B46] text-[#26292B] hover:text-white' : 'bg-white/18 hover:bg-[#B91B46] text-white'} flex items-center justify-center cursor-pointer transition-colors" title="Hapus Setlist" aria-label="Hapus ${escapeHtml(sl.title)}">
                         <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
                       </button>
-                      <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center transition-transform ${isExpanded ? 'rotate-180' : ''}" title="${isExpanded ? 'Sembunyikan' : 'Tampilkan'} setlist">
+                      <span class="w-6 h-6 rounded-lg ${sl.category === 'Trainee' ? 'bg-black/10 text-[#26292B]' : 'bg-white/15'} flex items-center justify-center transition-transform ${isExpanded ? 'rotate-180' : ''}" title="${isExpanded ? 'Sembunyikan' : 'Tampilkan'} setlist">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
                       </span>
                     </div>
@@ -10956,18 +10982,30 @@
                       const cStyle = cMember ? getTeamStyle(cMember.currentTeam) : null;
                       const cLabel = cMember ? (cMember.nickName || cMember.fullName) : (blockCount > 0 ? "" : (tr.centerName || ""));
                       const dispCount = blockCount > 0 ? blockCount : (Number(tr.participantsCount) || 0);
-                      const isOverture = tr.code === "M00";
+                      const isOverture = isOvertureTrack(tr);
+                      if (isOverture) {
+                        return `
+                          <div class="theater-track-row grid grid-cols-[44px_minmax(0,1fr)_82px_42px] items-center px-2.5 py-[5px] gap-0.5">
+                            <span class="text-center font-bold text-[10.5px] text-[#45564E]">${escapeHtml(tr.code)}</span>
+                            <span class="px-1.5 truncate font-semibold text-[#17231D]" title="${escapeHtml(tr.title || 'Overture')}">
+                              ${escapeHtml(tr.title || 'Overture')}
+                            </span>
+                            <div class="px-1"></div>
+                            <div class="px-1"></div>
+                          </div>
+                        `;
+                      }
 
                       return `
                         <div class="theater-track-row ${tr.isUnit ? 'is-unit' : ''} grid grid-cols-[44px_minmax(0,1fr)_82px_42px] items-center px-2.5 py-[5px] gap-0.5">
                           <span class="text-center font-bold text-[10.5px] ${tr.isUnit ? '' : 'text-[#45564E]'}" style="${tr.isUnit && !sl.isInactive ? `color:${st.unitText}` : ''}">${escapeHtml(tr.code)}</span>
-                          <span class="px-1.5 truncate font-semibold ${tr.isUnit ? '' : 'text-[#17231D]'}" style="${tr.isUnit && !sl.isInactive ? `color:${st.unitText}` : ''}" title="${escapeHtml(tr.title || (isOverture ? 'Overture' : 'Belum diberi judul'))}${tr.isUnit ? ' (Unit Song)' : ''}">
+                          <span class="px-1.5 truncate font-semibold ${tr.isUnit ? '' : 'text-[#17231D]'}" style="${tr.isUnit && !sl.isInactive ? `color:${st.unitText}` : ''}" title="${escapeHtml(tr.title || 'Belum diberi judul')}${tr.isUnit ? ' (Unit Song)' : ''}">
                             ${tr.title ? escapeHtml(tr.title) : `<span class="text-[#A4B3AB] italic font-normal">—</span>`}
                           </span>
                           <div class="px-1 truncate min-w-0 text-center flex justify-center">
                             ${cLabel ? (
                               cMember
-                                ? `<button type="button" onclick="openMemberDetailModal('${cMember.id}')" class="text-[10px] font-bold hover:underline cursor-pointer truncate max-w-full inline-flex items-center justify-center gap-1" style="color:${sl.isInactive ? '#5F6E67' : cStyle.hex}" title="${escapeHtml(cMember.fullName)}"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${sl.isInactive ? '#8C9993' : cStyle.hex}"></span><span class="truncate">${escapeHtml(cLabel)}</span></button>`
+                                ? `<button type="button" onclick="openMemberDetailModal('${cMember.id}')" class="text-[10px] font-bold hover:underline cursor-pointer truncate max-w-full inline-flex items-center justify-center gap-1" style="color:${sl.isInactive ? '#5F6E67' : (cMember.currentTeam === 'Trainee' ? '#6F7579' : cStyle.hex)}" title="${escapeHtml(cMember.fullName)}"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${sl.isInactive ? '#8C9993' : cStyle.hex}"></span><span class="truncate">${escapeHtml(cLabel)}</span></button>`
                                 : `<span class="text-[10px] font-semibold text-[#51625A] truncate block text-center" title="${escapeHtml(cLabel)}">${escapeHtml(cLabel)}</span>`
                             ) : `<span class="text-[10px] text-[#C0CCC6]">—</span>`}
                           </div>
@@ -10978,7 +11016,7 @@
                               class="theater-part-btn ${blockCount > 0 ? 'has-block' : 'no-block'}"
                               title="${blockCount > 0 ? `Bloking tersimpan (${blockCount} posisi) · Klik untuk ubah` : `Klik untuk entry bloking ${tr.code}`}"
                             >
-                              ${dispCount > 0 ? dispCount : (isOverture ? '—' : '+')}
+                              ${dispCount > 0 ? dispCount : '+'}
                             </button>
                           </div>
                         </div>
@@ -11034,6 +11072,71 @@
       }
     }
 
+    function getSelectedTheaterDefaultCount() {
+      const c12 = document.getElementById("theater-default-count-12")?.checked;
+      const c16 = document.getElementById("theater-default-count-16")?.checked;
+      if (c12) return "12";
+      if (c16) return "16";
+      return "";
+    }
+
+    function applyTheaterDefaultMemberCount(val, checked) {
+      const c12 = document.getElementById("theater-default-count-12");
+      const c16 = document.getElementById("theater-default-count-16");
+      if (checked) {
+        if (val === 12 && c16) c16.checked = false;
+        if (val === 16 && c12) c12.checked = false;
+      }
+      const nextVal = checked ? String(val) : "";
+      document.querySelectorAll('#theater-editor-tracks .theater-editor-row[data-row-kind="song"]').forEach(row => {
+        const code = row.querySelector('[data-field="code"]')?.value || "";
+        const title = row.querySelector('[data-field="title"]')?.value || "";
+        if (isOvertureTrack({ kind: "song", code, title })) return;
+        const isUnit = Boolean(row.querySelector('[data-field="isUnit"]')?.checked);
+        if (isUnit) return;
+        const countEl = row.querySelector('[data-field="participantsCount"]');
+        if (countEl) countEl.value = nextVal;
+      });
+    }
+
+    function handleTheaterUnitToggle(checkboxEl) {
+      const row = checkboxEl.closest(".theater-editor-row");
+      if (!row) return;
+      const countEl = row.querySelector('[data-field="participantsCount"]');
+      if (!countEl) return;
+      if (checkboxEl.checked) {
+        // Default Unit Song count empty if blank or matching 12/16 group default
+        const cur = String(countEl.value || "").trim();
+        if (cur === "" || cur === "12" || cur === "16") {
+          countEl.value = "";
+        }
+      } else {
+        const defVal = getSelectedTheaterDefaultCount();
+        countEl.value = defVal;
+      }
+    }
+
+    function syncTheaterRowOvertureMode(inputEl) {
+      const row = inputEl.closest(".theater-editor-row");
+      if (!row) return;
+      const code = row.querySelector('[data-field="code"]')?.value || "";
+      const title = row.querySelector('[data-field="title"]')?.value || "";
+      const isOv = isOvertureTrack({ kind: "song", code, title });
+      row.setAttribute("data-is-overture", isOv ? "1" : "0");
+      row.querySelectorAll(".tr-overture-hide").forEach(el => {
+        el.classList.toggle("invisible", isOv);
+        el.classList.toggle("pointer-events-none", isOv);
+      });
+      if (isOv) {
+        const unitCb = row.querySelector('[data-field="isUnit"]');
+        if (unitCb) unitCb.checked = false;
+        const cIn = row.querySelector('[data-field="centerInput"]');
+        if (cIn) cIn.value = "";
+        const cntIn = row.querySelector('[data-field="participantsCount"]');
+        if (cntIn) cntIn.value = "";
+      }
+    }
+
     function createTheaterEditorRowHtml(tr) {
       const moveBtns = `
         <div class="flex flex-col items-center justify-center shrink-0 leading-none">
@@ -11055,19 +11158,22 @@
           </div>
         `;
       }
-      const cVal = getCenterDisplayValue(tr.centerMemberId, tr.centerName);
-      const countVal = tr.participantsCount !== undefined ? tr.participantsCount : (tr.code === "M00" ? 0 : 16);
+      const isOv = isOvertureTrack(tr);
+      const ovHideClass = isOv ? "tr-overture-hide invisible pointer-events-none" : "tr-overture-hide";
+      const cVal = isOv ? "" : getCenterDisplayValue(tr.centerMemberId, tr.centerName);
+      const rawCnt = tr.participantsCount;
+      const countVal = isOv || rawCnt === undefined || rawCnt === null || rawCnt === "" || Number(rawCnt) === 0 ? "" : String(rawCnt);
       return `
-        <div class="theater-editor-row grid grid-cols-[22px_56px_minmax(0,1.4fr)_auto_minmax(0,1fr)_58px_24px] items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#DCE8E1]" data-row-kind="song" data-row-id="${escapeHtml(tr.id)}" data-blocking-json="${escapeHtml(JSON.stringify(tr.blockingOrder || []))}">
+        <div class="theater-editor-row grid grid-cols-[22px_56px_minmax(0,1.4fr)_auto_minmax(0,1fr)_58px_24px] items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#DCE8E1]" data-row-kind="song" data-is-overture="${isOv ? '1' : '0'}" data-row-id="${escapeHtml(tr.id)}" data-blocking-json="${escapeHtml(JSON.stringify(isOv ? [] : (tr.blockingOrder || [])))}">
           ${moveBtns}
-          <input data-field="code" type="text" value="${escapeHtml(tr.code)}" placeholder="M01" class="field-input !py-1 !px-1.5 !text-[11px] font-bold text-center uppercase tabular-nums" />
-          <input data-field="title" type="text" value="${escapeHtml(tr.title)}" placeholder="Judul lagu..." class="field-input !py-1 !px-2 !text-[11px]" />
-          <label class="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg bg-[#EEF4F9] text-[#215287] text-[10px] font-bold cursor-pointer select-none whitespace-nowrap" title="Tandai sebagai Lagu Unit">
-            <input data-field="isUnit" type="checkbox" ${tr.isUnit ? "checked" : ""} class="w-3.5 h-3.5 accent-[#215287]" />
+          <input data-field="code" type="text" value="${escapeHtml(tr.code)}" oninput="syncTheaterRowOvertureMode(this)" placeholder="M01" class="field-input !py-1 !px-1.5 !text-[11px] font-bold text-center uppercase tabular-nums" />
+          <input data-field="title" type="text" value="${escapeHtml(tr.title)}" oninput="syncTheaterRowOvertureMode(this)" placeholder="Judul lagu..." class="field-input !py-1 !px-2 !text-[11px]" />
+          <label class="${ovHideClass} inline-flex items-center gap-1 px-1.5 py-1 rounded-lg bg-[#EEF4F9] text-[#215287] text-[10px] font-bold cursor-pointer select-none whitespace-nowrap" title="Tandai sebagai Lagu Unit">
+            <input data-field="isUnit" type="checkbox" onchange="handleTheaterUnitToggle(this)" ${!isOv && tr.isUnit ? "checked" : ""} class="w-3.5 h-3.5 accent-[#215287]" />
             <span>Unit</span>
           </label>
-          <input data-field="centerInput" type="text" list="dl-theater-center" value="${escapeHtml(cVal)}" placeholder="Center..." class="field-input !py-1 !px-2 !text-[11px]" />
-          <input data-field="participantsCount" type="number" min="0" value="${escapeHtml(countVal)}" class="field-input no-spin !py-1 !px-1.5 !text-[11px] text-center tabular-nums" title="Jumlah Partisipan" />
+          <input data-field="centerInput" type="text" list="dl-theater-center" value="${escapeHtml(cVal)}" placeholder="Center..." class="${ovHideClass} field-input !py-1 !px-2 !text-[11px]" />
+          <input data-field="participantsCount" type="number" min="1" value="${escapeHtml(countVal)}" placeholder="" class="${ovHideClass} field-input no-spin !py-1 !px-1.5 !text-[11px] text-center tabular-nums" title="Jumlah Partisipan" />
           <button type="button" onclick="this.closest('.theater-editor-row').remove()" class="w-6 h-6 rounded-lg text-[#C71F4C] hover:bg-[#FFF0F4] font-bold cursor-pointer flex items-center justify-center" title="Hapus baris">×</button>
         </div>
       `;
@@ -11082,10 +11188,11 @@
       } else {
         const existingSongs = container.querySelectorAll('.theater-editor-row[data-row-kind="song"]').length;
         const nextCode = `M${String(existingSongs).padStart(2, "0")}`;
+        const defaultCount = getSelectedTheaterDefaultCount();
         const tr = {
           id: `tr_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
           kind: "song", code: nextCode, title: "", isUnit: false,
-          centerMemberId: "", centerName: "", participantsCount: 16, blockingOrder: []
+          centerMemberId: "", centerName: "", participantsCount: defaultCount, blockingOrder: []
         };
         container.insertAdjacentHTML("beforeend", createTheaterEditorRowHtml(tr));
       }
@@ -11098,8 +11205,8 @@
       const sourcePool = pool.length ? pool : members.filter(isActiveMember);
       const countCat = theaterSetlists.filter(s => s.category === cat).length + 1;
       const prefix = cat === "SUB48" ? "SUB" : cat.replace(/^Team\s+/i, "").slice(0, 1).toUpperCase();
-      const tracks = createDefaultTheaterTracks().map(tr => {
-        if (tr.kind === "song" && tr.code !== "M00" && sourcePool.length) {
+      const tracks = createDefaultTheaterTracks("").map(tr => {
+        if (tr.kind === "song" && !isOvertureTrack(tr) && sourcePool.length) {
           const picked = sourcePool[Math.floor(Math.random() * sourcePool.length)];
           return { ...tr, centerMemberId: picked.id, centerName: picked.nickName || picked.fullName };
         }
@@ -11121,7 +11228,7 @@
       const isEdit = Boolean(existing);
       const seed = existing || prefill || null;
       const defaultCat = seed ? seed.category : uiState.theaterCategory;
-      const tracks = seed && Array.isArray(seed.tracks) && seed.tracks.length ? seed.tracks : createDefaultTheaterTracks();
+      const tracks = seed && Array.isArray(seed.tracks) && seed.tracks.length ? seed.tracks : createDefaultTheaterTracks("");
       const defaultPremiereIso = isEdit
         ? formatDateToInputISO(seed?.premiereDate || "")
         : (formatDateToInputISO(seed?.premiereDate || "") || getEffectiveReferenceDateIso());
@@ -11170,6 +11277,17 @@
                   <p class="text-[10.5px] text-[#51625A]">Setelah disimpan, klik angka partisipan pada kartu setlist untuk mengatur bloking tiap lagu.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                  <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white border border-[#DCE8E1] text-[#355144] font-semibold" title="Otomatis isi kolom Jml untuk lagu grup (bukan Unit &amp; bukan Overture)">
+                    <span class="text-[10px] text-[#51625A]">Jml Member:</span>
+                    <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+                      <input id="theater-default-count-12" type="checkbox" onchange="applyTheaterDefaultMemberCount(12, this.checked)" class="w-3.5 h-3.5 accent-[#2E8B57]" />
+                      <span class="tabular-nums">12</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+                      <input id="theater-default-count-16" type="checkbox" onchange="applyTheaterDefaultMemberCount(16, this.checked)" class="w-3.5 h-3.5 accent-[#2E8B57]" />
+                      <span class="tabular-nums">16</span>
+                    </label>
+                  </div>
                   <button type="button" onclick="addTheaterEditorTrack('song')" class="px-2.5 py-1 rounded-lg bg-[#EAF8F0] text-[#216E43] font-semibold hover:bg-[#D8EFE2] cursor-pointer">+ Lagu</button>
                   <button type="button" onclick="addTheaterEditorTrack('divider', 'MC')" class="px-2.5 py-1 rounded-lg bg-[#E6F1FC] text-[#215287] font-semibold hover:bg-[#D1E5F8] cursor-pointer">+ MC</button>
                   <button type="button" onclick="addTheaterEditorTrack('divider', 'ENC')" class="px-2.5 py-1 rounded-lg bg-[#FCE8EF] text-[#B61D48] font-semibold hover:bg-[#F9D4E1] cursor-pointer">+ ENC</button>
@@ -11220,6 +11338,20 @@
         }
         const tCode = (el.querySelector('[data-field="code"]')?.value || `M${String(idx).padStart(2, "0")}`).trim().toUpperCase();
         const tTitle = (el.querySelector('[data-field="title"]')?.value || "").trim();
+        const isOv = isOvertureTrack({ kind: "song", code: tCode, title: tTitle });
+        if (isOv) {
+          return {
+            id: rowId,
+            kind: "song",
+            code: tCode,
+            title: tTitle,
+            isUnit: false,
+            centerMemberId: "",
+            centerName: "",
+            participantsCount: "",
+            blockingOrder: []
+          };
+        }
         const isUnit = Boolean(el.querySelector('[data-field="isUnit"]')?.checked);
         const centerRaw = (el.querySelector('[data-field="centerInput"]')?.value || "").trim();
         const resolved = resolveCenterFromInputValue(centerRaw);
@@ -11232,8 +11364,11 @@
         if (blockingOrder.length > 0 && resolved.centerMemberId) {
           blockingOrder = [resolved.centerMemberId, ...blockingOrder.filter(mid => mid !== resolved.centerMemberId)];
         }
-        const rawCount = Number(el.querySelector('[data-field="participantsCount"]')?.value);
-        const participantsCount = Number.isFinite(rawCount) && rawCount >= 0 ? rawCount : (blockingOrder.length || 0);
+        const rawCountStr = String(el.querySelector('[data-field="participantsCount"]')?.value ?? "").trim();
+        const rawCountNum = rawCountStr !== "" ? Number(rawCountStr) : NaN;
+        const participantsCount = Number.isFinite(rawCountNum) && rawCountNum > 0
+          ? rawCountNum
+          : (blockingOrder.length > 0 ? blockingOrder.length : "");
         return {
           id: rowId,
           kind: "song",
@@ -13187,7 +13322,7 @@
         title,
         centerMemberId: "",
         centerName: "",
-        participantsCount: code === "M00" ? 0 : count,
+        participantsCount: isOvertureTrack({ kind: "song", code, title }) ? "" : count,
         blockingOrder: []
       });
       const mkDiv = (code) => ({
@@ -13285,19 +13420,22 @@
         return { id: tr.id || uid("ediv"), kind: "divider", code, title: code };
       }
       const code = String(tr?.code || `M${String(idx).padStart(2, "0")}`).trim().toUpperCase();
-      const block = normalizeMemberIdList(tr?.blockingOrder);
-      const rawCount = Number(tr?.participantsCount);
-      const trCenters = normalizeMultiCenterFields(tr);
+      const title = String(tr?.title || "").trim();
+      const isOv = isOvertureTrack({ kind: "song", code, title });
+      const block = isOv ? [] : normalizeMemberIdList(tr?.blockingOrder);
+      const rawStr = tr?.participantsCount === null || tr?.participantsCount === undefined ? "" : String(tr.participantsCount).trim();
+      const rawNum = rawStr !== "" ? Number(rawStr) : NaN;
+      const trCenters = isOv ? { centerMemberId: "", centerName: "", centerMemberIds: [], centerNames: [] } : normalizeMultiCenterFields(tr);
       return {
         id: tr?.id || uid("etr"),
         kind: "song",
         code,
-        title: String(tr?.title || "").trim(),
+        title,
         centerMemberId: trCenters.centerMemberId,
         centerName: trCenters.centerName,
         centerMemberIds: trCenters.centerMemberIds,
         centerNames: trCenters.centerNames,
-        participantsCount: Number.isFinite(rawCount) && rawCount >= 0 ? rawCount : (block.length || 0),
+        participantsCount: isOv ? "" : (Number.isFinite(rawNum) && rawNum > 0 ? rawNum : (block.length > 0 ? block.length : "")),
         blockingOrder: block
       };
     }
@@ -13628,7 +13766,7 @@
         if (!q) return true;
         return [ev.title, ev.code, ev.venue, ...(ev.tracks || []).map(t => t.title)].some(v => String(v || "").toLowerCase().includes(q));
       });
-      const totalSongs = catEvents.reduce((sum, ev) => sum + (ev.tracks || []).filter(t => t.kind === "song" && t.code !== "M00").length, 0);
+      const totalSongs = catEvents.reduce((sum, ev) => sum + (ev.tracks || []).filter(t => t.kind === "song" && !isOvertureTrack(t)).length, 0);
 
       if (metricsInline) {
         metricsInline.innerHTML = `
@@ -13895,9 +14033,10 @@
           const tag = String(tr.code || "").toUpperCase() === "VTR" ? "VTR" : "ANC";
           lines.push(`[${tag}] ${tr.title || (tag === "VTR" ? "Video / VTR" : "Announcement")}`);
         } else {
+          const isOv = isOvertureTrack(tr);
           const centers = getSongCentersResolved(tr).map(c => c.name).filter(Boolean);
-          const centerNote = (tr.code !== "M00" && centers.length) ? ` (Center: ${centers.join("-")})` : "";
-          lines.push(`${tr.code}. ${tr.title || (tr.code === "M00" ? "Overture" : "-")}${centerNote}`);
+          const centerNote = (!isOv && centers.length) ? ` (Center: ${centers.join("-")})` : "";
+          lines.push(`${tr.code}. ${tr.title || (isOv ? "Overture" : "-")}${centerNote}`);
         }
       });
       copyTextToClipboardSafe(lines.join("\n"), `Setlist "${ev.title}" berhasil disalin!`);
@@ -13915,12 +14054,13 @@
         if (tr.kind === "divider") {
           lines.push(`--- ${tr.code} ---`);
         } else {
+          const isOv = isOvertureTrack(tr);
           const validBlocking = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(mid => members.some(mm => mm.id === mid)) : [];
           const cMember = validBlocking.length ? members.find(mm => mm.id === validBlocking[0]) : findMemberByRef(tr.centerMemberId, tr.centerName);
           const cLabel = cMember ? (cMember.nickName || cMember.fullName) : (tr.centerName || "");
-          const centerNote = (tr.code !== "M00" && cLabel) ? ` (Center: ${cLabel})` : "";
-          const unitNote = tr.isUnit ? " [Unit]" : "";
-          lines.push(`${tr.code}. ${tr.title || "-"}${unitNote}${centerNote}`);
+          const centerNote = (!isOv && cLabel) ? ` (Center: ${cLabel})` : "";
+          const unitNote = (!isOv && tr.isUnit) ? " [Unit]" : "";
+          lines.push(`${tr.code}. ${tr.title || (isOv ? "Overture" : "-")}${unitNote}${centerNote}`);
         }
       });
       copyTextToClipboardSafe(lines.join("\n"), `Setlist "${sl.title}" berhasil disalin!`);
@@ -13959,7 +14099,7 @@
 
       const scanEvent = (ev) => {
         (ev?.tracks || []).forEach(tr => {
-          if (tr.kind !== "song" || tr.code === "M00") return;
+          if (tr.kind !== "song" || isOvertureTrack(tr)) return;
           totalSongs++;
           const resolved = getSongCentersResolved(tr);
           if (resolved.length) resolved.forEach(c => bump(c.memberId));
@@ -13979,7 +14119,7 @@
         scopeLabel = `Setlist Teater (${cat} Aktif)`;
         theaterSetlists.filter(s => s.category === cat && !s.isInactive).forEach(sl => {
           (sl.tracks || []).forEach(tr => {
-            if (tr.kind !== "song" || tr.code === "M00") return;
+            if (tr.kind !== "song" || isOvertureTrack(tr)) return;
             totalSongs++;
             const validB = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(mid => members.some(mm => mm.id === mid)) : [];
             const cM = validB.length ? members.find(mm => mm.id === validB[0]) : findMemberByRef(tr.centerMemberId, tr.centerName);
@@ -14051,20 +14191,20 @@
         const cat = uiState.theaterCategory || "SUB48";
         theaterSetlists.filter(s => s.category === cat && !s.isInactive).forEach(sl => {
           (sl.tracks || []).forEach(tr => {
-            if (tr.kind !== "song" || tr.code === "M00") return;
+            if (tr.kind !== "song" || isOvertureTrack(tr)) return;
             inspectAlertSong(tr.title, tr.code, getSongCentersResolved(tr), false);
           });
         });
       } else if (scope === "birthday") {
         const targetList = targetEventId ? birthdayEventsList.filter(x => x.id === targetEventId) : birthdayEventsList;
         targetList.forEach(ev => (ev.tracks || []).forEach(tr => {
-          if (tr.kind !== "song" || tr.code === "M00") return;
+          if (tr.kind !== "song" || isOvertureTrack(tr)) return;
           inspectAlertSong(tr.title, tr.code, getSongCentersResolved(tr), true);
         }));
       } else {
         const targetList = targetEventId ? eventsList.filter(x => x.id === targetEventId) : eventsList.filter(ev => ev.category === (uiState.eventsSubMenu || "events"));
         targetList.forEach(ev => (ev.tracks || []).forEach(tr => {
-          if (tr.kind !== "song" || tr.code === "M00") return;
+          if (tr.kind !== "song" || isOvertureTrack(tr)) return;
           inspectAlertSong(tr.title, tr.code, getSongCentersResolved(tr), true);
         }));
       }
@@ -14168,7 +14308,7 @@
       return `
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start">
           ${list.map(ev => {
-            const songsOnly = (ev.tracks || []).filter(t => t.kind === "song" && t.code !== "M00");
+            const songsOnly = (ev.tracks || []).filter(t => t.kind === "song" && !isOvertureTrack(t));
             const ancCount = (ev.tracks || []).filter(t => t.kind === "anc").length;
             const vtrCount = (ev.tracks || []).filter(t => t.kind === "anc" && String(t.code || "").toUpperCase() === "VTR").length;
             const onlyAncCount = ancCount - vtrCount;
@@ -14258,16 +14398,24 @@
                           }).join(`<span class="text-[#7A8A82] font-bold">-</span>`)
                         : `<span class="text-[#7A8C83]">—</span>`;
                       const cTitle = cEntries.map(ce => ce.fullName || ce.name).join("-");
-                      const isOverture = tr.code === "M00";
+                      const isOverture = isOvertureTrack(tr);
+                      if (isOverture) {
+                        return `
+                          <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_42px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors">
+                            <span class="text-center text-[10.5px] font-bold text-[#5A6F64]">${escapeHtml(tr.code)}</span>
+                            <span class="px-1.5 font-medium text-[#17231D] truncate">${escapeHtml(tr.title || "Overture")}</span>
+                            <div class="px-1"></div>
+                            <div class="px-1"></div>
+                          </div>
+                        `;
+                      }
                       return `
                         <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_42px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors">
                           <span class="text-center text-[10.5px] font-bold text-[#5A6F64]">${escapeHtml(tr.code)}</span>
-                          <span class="px-1.5 font-medium text-[#17231D] truncate">${escapeHtml(tr.title || (isOverture ? "Overture" : "—"))}</span>
-                          <div class="px-1 text-[10.5px] font-semibold text-center truncate" title="${escapeHtml(cTitle)}">${isOverture ? "" : cHtml}</div>
+                          <span class="px-1.5 font-medium text-[#17231D] truncate">${escapeHtml(tr.title || "—")}</span>
+                          <div class="px-1 text-[10.5px] font-semibold text-center truncate" title="${escapeHtml(cTitle)}">${cHtml}</div>
                           <div class="flex justify-center">
-                            ${isOverture
-                              ? `<span class="text-[#B4C2BA]">—</span>`
-                              : `<button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[28px] px-1.5 py-0.5 rounded-lg text-[10.5px] font-bold cursor-pointer transition-colors ${validIds.length ? (srcArg === 'birthday' ? 'bg-[#FDEEF3] text-[#8C1642] hover:bg-[#FADBE7]' : 'bg-[#EAF6EF] text-[#1D6A40] hover:bg-[#D7EFE1]') : 'bg-[#F1F5F3] text-[#5D7267] hover:bg-[#E4EDE8]'}" title="Klik untuk atur Center &amp; Partisipan">${count}</button>`}
+                            <button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[28px] px-1.5 py-0.5 rounded-lg text-[10.5px] font-bold cursor-pointer transition-colors ${validIds.length ? (srcArg === 'birthday' ? 'bg-[#FDEEF3] text-[#8C1642] hover:bg-[#FADBE7]' : 'bg-[#EAF6EF] text-[#1D6A40] hover:bg-[#D7EFE1]') : 'bg-[#F1F5F3] text-[#5D7267] hover:bg-[#E4EDE8]'}" title="Klik untuk atur Center &amp; Partisipan">${count || '+'}</button>
                           </div>
                         </div>
                       `;
@@ -14398,7 +14546,7 @@
         if (!q) return true;
         return [ev.title, ev.code, ev.venue, ...(ev.tracks || []).map(t => t.title)].some(v => String(v || "").toLowerCase().includes(q));
       });
-      const totalSongs = birthdayEventsList.reduce((sum, ev) => sum + (ev.tracks || []).filter(t => t.kind === "song" && t.code !== "M00").length, 0);
+      const totalSongs = birthdayEventsList.reduce((sum, ev) => sum + (ev.tracks || []).filter(t => t.kind === "song" && !isOvertureTrack(t)).length, 0);
       const totalAnc = birthdayEventsList.reduce((sum, ev) => sum + (ev.tracks || []).filter(t => t.kind === "anc").length, 0);
 
       if (metricsInline) {
@@ -14475,7 +14623,7 @@
       });
       (theaterSetlists || []).forEach(sl => {
         (sl?.tracks || []).forEach(tr => {
-          if (tr?.kind === "song" && tr.code !== "M00") addTitle(tr.title);
+          if (tr?.kind === "song" && !isOvertureTrack(tr)) addTitle(tr.title);
         });
       });
       titles.sort((a, b) => a.localeCompare(b, "id", { sensitivity: "base" }));
@@ -14504,7 +14652,7 @@
       const sortedSetlists = [...(theaterSetlists || [])].sort((a, b) => Number(Boolean(a.isInactive)) - Number(Boolean(b.isInactive)));
       sortedSetlists.forEach(sl => {
         (sl?.tracks || []).forEach(tr => {
-          if (tr?.kind !== "song" || tr.code === "M00" || !tr.title) return;
+          if (tr?.kind !== "song" || isOvertureTrack(tr) || !tr.title) return;
           let entries = getSongCentersResolved(tr);
           if (!entries.length && Array.isArray(tr.blockingOrder) && tr.blockingOrder.length) {
             const firstM = members.find(mm => mm.id === tr.blockingOrder[0]);
@@ -14607,6 +14755,27 @@
       showToast("Center asli berhasil diterapkan (bisa diubah kapan saja).", "success");
     }
 
+    function syncEventRowOvertureMode(inputEl) {
+      const row = inputEl.closest(".ev-ed-row");
+      if (!row || row.dataset.kind !== "song") return;
+      const code = row.querySelector('[data-field="code"]')?.value || "";
+      const title = row.querySelector('[data-field="title"]')?.value || "";
+      const isOv = isOvertureTrack({ kind: "song", code, title });
+      row.setAttribute("data-is-overture", isOv ? "1" : "0");
+      row.querySelectorAll(".ev-overture-hide").forEach(el => {
+        el.classList.toggle("invisible", isOv);
+        el.classList.toggle("pointer-events-none", isOv);
+      });
+      if (isOv) {
+        const cntEl = row.querySelector('[data-field="count"]');
+        if (cntEl) cntEl.value = "";
+        const chipsWrap = row.querySelector("[data-role='mc-chips']");
+        if (chipsWrap) chipsWrap.innerHTML = "";
+        const cIn = row.querySelector("[data-field='centerInput']");
+        if (cIn) cIn.value = "";
+      }
+    }
+
     function createEventEditorRowHtml(tr) {
       const moveBtns = `
         <div class="flex flex-col items-center justify-center shrink-0 leading-none">
@@ -14641,21 +14810,25 @@
           </div>
         `;
       }
+      const isOv = isOvertureTrack(tr);
+      const ovHideClass = isOv ? "ev-overture-hide invisible pointer-events-none" : "ev-overture-hide";
       const validIds = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(id => members.some(mm => mm.id === id)) : [];
-      let centerEntries = getSongCentersResolved(tr);
-      if (!centerEntries.length && validIds.length) {
+      let centerEntries = isOv ? [] : getSongCentersResolved(tr);
+      if (!isOv && !centerEntries.length && validIds.length) {
         const fb = members.find(mm => mm.id === validIds[0]);
         if (fb) centerEntries = [{ member: fb, memberId: fb.id, name: fb.fullName, fullName: fb.fullName }];
       }
+      const rawCnt = tr.participantsCount;
+      const countVal = isOv || rawCnt === undefined || rawCnt === null || rawCnt === "" || Number(rawCnt) === 0 ? "" : String(rawCnt);
       return `
-        <div class="ev-ed-row flex flex-wrap sm:flex-nowrap items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#E2ECE6]" data-kind="song" data-id="${escapeHtml(tr.id)}">
+        <div class="ev-ed-row flex flex-wrap sm:flex-nowrap items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#E2ECE6]" data-kind="song" data-is-overture="${isOv ? '1' : '0'}" data-id="${escapeHtml(tr.id)}">
           ${moveBtns}
-          <input data-field="code" value="${escapeHtml(tr.code)}" class="w-16 text-[11px] font-bold text-center border border-[#D4E2DA] rounded-lg px-1.5 py-1 uppercase tabular-nums shrink-0" placeholder="M01" />
-          <input data-field="title" list="dl-event-song-titles" value="${escapeHtml(tr.title)}" oninput="handleEventSongTitleAutoCenter(this, false)" onchange="handleEventSongTitleAutoCenter(this, true)" class="flex-1 text-[11.5px] border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-[110px]" placeholder="Judul lagu (auto-center dari Tracklist/Teater)..." />
-          <div class="w-full sm:w-52 shrink-0">
+          <input data-field="code" value="${escapeHtml(tr.code)}" oninput="syncEventRowOvertureMode(this)" class="w-16 text-[11px] font-bold text-center border border-[#D4E2DA] rounded-lg px-1.5 py-1 uppercase tabular-nums shrink-0" placeholder="M01" />
+          <input data-field="title" list="dl-event-song-titles" value="${escapeHtml(tr.title)}" oninput="syncEventRowOvertureMode(this);handleEventSongTitleAutoCenter(this, false)" onchange="syncEventRowOvertureMode(this);handleEventSongTitleAutoCenter(this, true)" class="flex-1 text-[11.5px] border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-[110px]" placeholder="Judul lagu (auto-center dari Tracklist/Teater)..." />
+          <div class="${ovHideClass} w-full sm:w-52 shrink-0">
             ${buildMultiCenterWidgetHtml({ scope: "event", listId: "dl-event-center", entries: centerEntries, placeholder: "+ Center...", compact: true })}
           </div>
-          <input data-field="count" type="number" min="0" value="${escapeHtml(tr.participantsCount ?? 16)}" class="no-spin w-12 text-[11px] text-center border border-[#D4E2DA] rounded-lg px-1 py-1 tabular-nums shrink-0" title="Jumlah partisipan" />
+          <input data-field="count" type="number" min="1" value="${escapeHtml(countVal)}" placeholder="" class="${ovHideClass} no-spin w-12 text-[11px] text-center border border-[#D4E2DA] rounded-lg px-1 py-1 tabular-nums shrink-0" title="Jumlah partisipan" />
           <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
         </div>
       `;
@@ -14817,7 +14990,22 @@
         const prev = oldMap.get(id);
         const code = row.querySelector('[data-field="code"]')?.value || `M${String(idx).padStart(2, "0")}`;
         const title = row.querySelector('[data-field="title"]')?.value || "";
-        const cnt = Number(row.querySelector('[data-field="count"]')?.value);
+        if (isOvertureTrack({ kind: "song", code, title })) {
+          return normalizeEventTrack({
+            id,
+            kind: "song",
+            code,
+            title,
+            participantsCount: "",
+            centerMemberId: "",
+            centerName: "",
+            centerMemberIds: [],
+            centerNames: [],
+            blockingOrder: []
+          }, idx);
+        }
+        const rawCntStr = String(row.querySelector('[data-field="count"]')?.value ?? "").trim();
+        const cnt = rawCntStr !== "" ? Number(rawCntStr) : NaN;
         const cWidget = row.querySelector(".multi-center-widget[data-center-scope='event']");
         const cData = readMultiCenterWidget(cWidget, "main");
         let blockingOrder = prev?.blockingOrder ? [...prev.blockingOrder] : [];
@@ -14826,7 +15014,7 @@
           kind: "song",
           code,
           title,
-          participantsCount: Number.isFinite(cnt) ? cnt : 0,
+          participantsCount: Number.isFinite(cnt) && cnt > 0 ? cnt : "",
           centerMemberId: cData.centerMemberId,
           centerName: cData.centerName,
           centerMemberIds: cData.centerMemberIds,
