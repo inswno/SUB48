@@ -13213,6 +13213,8 @@
       const respectRest = opts.respectRest !== false;
       const fallbackAllTeams = Boolean(opts.fallbackAllTeams);
       const conflictSetlist = opts.conflictSetlist || null;
+      const conflictDate = String(opts.conflictDate || "").trim();
+      const conflictTime = String(opts.conflictTime || "").trim();
       const bMap = conflictSetlist ? getSetlistMemberBlockingMap(conflictSetlist) : null;
       const usedBlockingPos = new Set();
       const picked = [];
@@ -13224,6 +13226,10 @@
         if (!info || !info.allPos.length) return false;
         return info.allPos.some(p => usedBlockingPos.has(p));
       };
+      const hasEventConflict = (mid) => {
+        if (!conflictDate || !conflictTime) return false;
+        return findMemberMngConflictsForTheater(mid, conflictDate, conflictTime).length > 0;
+      };
       const markBlockingUsed = (mid) => {
         if (!bMap) return;
         const info = bMap.get(mid);
@@ -13234,6 +13240,7 @@
       const isEligible = (m) => {
         if (!m || !isActiveMember(m)) return false;
         if (respectRest && !isMemberTheaterAvailable(m.id)) return false;
+        if (hasEventConflict(m.id)) return false;
         return true;
       };
       const addIfValid = (id) => {
@@ -13308,6 +13315,8 @@
       const allowedSet = new Set(allowedTeams);
       const respectRest = opts.respectRest !== false;
       const pinnedIds = Array.isArray(opts.pinnedMemberIds) ? opts.pinnedMemberIds : [];
+      const conflictDate = String(opts.conflictDate || "").trim();
+      const conflictTime = String(opts.conflictTime || "").trim();
       const bMap = setlist ? getSetlistMemberBlockingMap(setlist) : null;
       const usedBlockingPos = new Set();
       const picked = [];
@@ -13318,6 +13327,10 @@
         const info = bMap.get(mid);
         if (!info || !info.allPos.length) return false;
         return info.allPos.some(p => usedBlockingPos.has(p));
+      };
+      const hasEventConflict = (mid) => {
+        if (!conflictDate || !conflictTime) return false;
+        return findMemberMngConflictsForTheater(mid, conflictDate, conflictTime).length > 0;
       };
       const markBlockingUsed = (mid) => {
         if (!bMap) return;
@@ -13331,6 +13344,7 @@
         const m = members.find(x => x.id === mid && isActiveMember(x));
         if (!m) return;
         if (respectRest && !isMemberTheaterAvailable(m.id)) return;
+        if (hasEventConflict(m.id)) return;
         if (requireTeam && !allowedSet.has(m.currentTeam)) return;
         if (hasBlockingConflict(mid)) return;
         seen.add(mid);
@@ -13361,7 +13375,9 @@
           appearanceCounts: opts.appearanceCounts,
           respectRest,
           fallbackAllTeams: opts.fallbackAllTeams !== false,
-          conflictSetlist: setlist
+          conflictSetlist: setlist,
+          conflictDate,
+          conflictTime
         });
         return bal;
       }
@@ -13847,12 +13863,21 @@
       renderScheduleModalTimeConflictState();
     }
 
+    let _schHasTimeConflict = false;
+    function syncScheduleModalSubmitState(hasBlockingOrEventConflict = false) {
+      const submitBtn = document.getElementById("sch-submit-btn");
+      if (!submitBtn) return;
+      const shouldDisable = Boolean(_schHasTimeConflict || hasBlockingOrEventConflict);
+      submitBtn.disabled = shouldDisable;
+      submitBtn.classList.toggle("opacity-50", shouldDisable);
+      submitBtn.classList.toggle("cursor-not-allowed", shouldDisable);
+    }
+
     function renderScheduleModalTimeConflictState() {
       const formEl = document.getElementById("sch-modal-form");
       const dateEl = document.getElementById("sch-date-input");
       const timeEl = document.getElementById("sch-time-input");
       const hintEl = document.getElementById("sch-time-conflict-hint");
-      const submitBtn = document.getElementById("sch-submit-btn");
       if (!dateEl || !timeEl || !hintEl) return;
 
       const editId = formEl ? String(formEl.getAttribute("data-edit-id") || "") : "";
@@ -13865,6 +13890,9 @@
             .filter(s => s && s.id !== editId && String(s.date || "").trim() === dateVal)
             .sort((a, b) => (parseShowTimeToMinutes(a.time) || 0) - (parseShowTimeToMinutes(b.time) || 0))
         : [];
+      const sameDayEventsCount = dateVal && timeVal
+        ? members.filter(m => isActiveMember(m) && findMemberMngConflictsForTheater(m.id, dateVal, timeVal).length > 0).length
+        : 0;
 
       if (conflicts.length > 0) {
         const listTxt = conflicts
@@ -13873,24 +13901,23 @@
         hintEl.className = "text-[10.5px] font-semibold text-[#B91B46] bg-[#FFF1F5] border border-[#F3B2C2] rounded-xl px-2.5 py-1.5 tabular-nums";
         hintEl.textContent = `⚠ Slot jam bentrok (durasi show 3 jam): ${rangeStr} bertabrakan dengan ${listTxt}. Pilih jam lain atau ubah tanggal.`;
         timeEl.classList.add("border-[#E11D48]", "bg-[#FFF5F7]");
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.classList.add("opacity-50", "cursor-not-allowed");
-        }
+        _schHasTimeConflict = true;
       } else {
         hintEl.className = "text-[10.5px] text-[#556B60] tabular-nums";
         const otherSlots = sameDayShows.length
           ? ` · Terisi di tgl ini: ${sameDayShows.map(s => `${formatShowTimeRange(s.time)} (${getScheduleDisplayTitle(s)})`).join(", ")}`
           : "";
+        const evBusyNote = sameDayEventsCount > 0
+          ? ` · ${sameDayEventsCount} member sibuk event (dikunci otomatis)`
+          : "";
         hintEl.textContent = rangeStr
-          ? `Estimasi show: ${rangeStr} (durasi 3 jam)${otherSlots}`
+          ? `Estimasi show: ${rangeStr} (durasi 3 jam)${otherSlots}${evBusyNote}`
           : "Setiap show teater berdurasi 3 jam.";
         timeEl.classList.remove("border-[#E11D48]", "bg-[#FFF5F7]");
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.classList.remove("opacity-50", "cursor-not-allowed");
-        }
+        _schHasTimeConflict = false;
       }
+      renderScheduleModalTeamToggles();
+      renderScheduleModalBlockingStates();
     }
 
     function renderScheduleModalTeamToggles() {
@@ -13898,11 +13925,18 @@
       const hint = document.getElementById("sch-team-selection-hint");
       if (!wrap) return;
       const allSelected = schModalSelectedTeams.length === THEATER_ACTIVE_TEAMS.length;
+      const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
+      const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
+      const isFreeMember = (m) => {
+        if (!isActiveMember(m) || !isMemberTheaterAvailable(m.id)) return false;
+        if (dateVal && timeVal && findMemberMngConflictsForTheater(m.id, dateVal, timeVal).length > 0) return false;
+        return true;
+      };
 
       wrap.innerHTML = THEATER_ACTIVE_TEAMS.map(teamName => {
         const st = getTheaterCategoryStyle(teamName);
         const active = schModalSelectedTeams.includes(teamName);
-        const availCount = members.filter(m => isActiveMember(m) && m.currentTeam === teamName && isMemberTheaterAvailable(m.id)).length;
+        const availCount = members.filter(m => m.currentTeam === teamName && isFreeMember(m)).length;
         return `
           <button
             type="button"
@@ -13930,8 +13964,8 @@
           : (schModalSelectedTeams.length === THEATER_ACTIVE_TEAMS.length
             ? "Mode Semua Tim (SUB48)"
             : `Mode Gabungan: ${schModalSelectedTeams.join(" + ")}`);
-        const availPool = members.filter(m => isActiveMember(m) && schModalSelectedTeams.includes(m.currentTeam) && isMemberTheaterAvailable(m.id)).length;
-        hint.textContent = `${modeTxt} · ${availPool} member tersedia (tidak cuti)`;
+        const availPool = members.filter(m => schModalSelectedTeams.includes(m.currentTeam) && isFreeMember(m)).length;
+        hint.textContent = `${modeTxt} · ${availPool} member tersedia (bebas cuti & bebas bentrok event)`;
       }
     }
 
@@ -13988,11 +14022,18 @@
       if (preset.pinnedMemberIds && preset.pinnedMemberIds.length > 0) {
         const slId = document.getElementById("sch-setlist-select")?.value || "";
         const sl = theaterSetlists.find(s => s.id === slId) || null;
+        const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
+        const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
         const bMap = sl ? getSetlistMemberBlockingMap(sl) : null;
         const usedPos = new Set();
         const pinSet = new Set();
         let skippedPins = 0;
+        let skippedEvPins = 0;
         preset.pinnedMemberIds.forEach(mid => {
+          if (dateVal && timeVal && findMemberMngConflictsForTheater(mid, dateVal, timeVal).length > 0) {
+            skippedEvPins++;
+            return;
+          }
           const info = bMap ? bMap.get(mid) : null;
           if (info && info.allPos.some(p => usedPos.has(p))) {
             skippedPins++;
@@ -14005,7 +14046,10 @@
           cb.checked = pinSet.has(cb.value);
         });
         updateScheduleModalLineupCount();
-        showToast(`Preset "${preset.name}" diterapkan (${pinSet.size} member tetap dicentang${skippedPins > 0 ? `, ${skippedPins} dilewati karena bloking sama` : ''}).`, skippedPins > 0 ? "warning" : "success");
+        const notes = [];
+        if (skippedPins > 0) notes.push(`${skippedPins} bloking sama`);
+        if (skippedEvPins > 0) notes.push(`${skippedEvPins} bentrok event`);
+        showToast(`Preset "${preset.name}" diterapkan (${pinSet.size} member tetap dicentang${notes.length ? `, dilewati: ${notes.join(", ")}` : ''}).`, notes.length ? "warning" : "success");
       } else {
         updateScheduleModalLineupCount();
         showToast(`Preset tim "${preset.name}" diterapkan.`, "info");
@@ -14091,11 +14135,16 @@
         }
       }
 
+      const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
+      const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
+      const checkedEventConflicts = [];
+
       document.querySelectorAll("#sch-lineup-grid .sch-lineup-item").forEach(lbl => {
         const cb = lbl.querySelector('input[name="lineupIds"]');
         const badge = lbl.querySelector(".sch-blk-badge");
         if (!cb) return;
         const info = bMap.get(cb.value);
+        const evConflicts = (dateVal && timeVal) ? findMemberMngConflictsForTheater(cb.value, dateVal, timeVal) : [];
         lbl.classList.remove("border-[#E11D48]", "bg-[#FFF1F5]", "opacity-60", "border-dashed", "border-[#D6B0B8]", "bg-[#FAF4F6]", "cursor-not-allowed");
         lbl.classList.add("border-[#E2ECE6]", "bg-white", "cursor-pointer");
         cb.disabled = false;
@@ -14104,6 +14153,30 @@
           badge.textContent = "";
         }
         lbl.removeAttribute("title");
+
+        if (evConflicts.length > 0) {
+          const c0 = evConflicts[0];
+          const modeShort = c0.mode === "Online Talking" ? "OT" : c0.mode;
+          const mem = members.find(x => x.id === cb.value);
+          const mName = mem ? (mem.nickName || mem.fullName) : cb.value;
+          const tipTxt = `Tidak bisa tampil teater (${formatShowTimeRange(timeVal)}) karena terjadwal ${c0.menuLabel} ${c0.mode} · ${c0.laneLabel} ${c0.sessionLabel} (${c0.sessionTime}) di tanggal yang sama.`;
+          if (cb.checked) {
+            checkedEventConflicts.push({ name: mName, detail: `${modeShort} ${c0.sessionTime}` });
+            lbl.classList.remove("border-[#E2ECE6]", "bg-white");
+            lbl.classList.add("border-[#E11D48]", "bg-[#FFF1F5]");
+          } else {
+            cb.disabled = true;
+            lbl.classList.remove("border-[#E2ECE6]", "bg-white", "cursor-pointer");
+            lbl.classList.add("opacity-60", "border-dashed", "border-[#D6B0B8]", "bg-[#FAF4F6]", "cursor-not-allowed");
+          }
+          if (badge) {
+            badge.className = "sch-blk-badge text-[9px] font-extrabold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums bg-[#FFE1E8] text-[#B91B46] border border-[#F3B2C2]";
+            badge.textContent = `Bentrok ${modeShort}`;
+          }
+          lbl.title = tipTxt;
+          return;
+        }
+
         if (!info) return;
 
         const sortMeta = getScheduleMemberBlockingSortMeta(info, preferredKey);
@@ -14152,18 +14225,26 @@
         }
       });
 
+      syncScheduleModalSubmitState(conflictPosList.length > 0 || checkedEventConflicts.length > 0);
+
       const hint = document.getElementById("sch-blocking-lock-hint");
       if (hint) {
+        const warns = [];
+        if (checkedEventConflicts.length > 0) {
+          warns.push(`Bentrok event (3 jam): ${checkedEventConflicts.map(c => `${c.name} (${c.detail})`).join(" · ")}`);
+        }
         if (conflictPosList.length > 0) {
-          const summary = conflictPosList.map(c => `Blok ${c.pos} (${c.holders.map(h => h.name).join(" & ")})`).join(" · ");
-          hint.innerHTML = `<span class="text-[#B91B46] font-bold">⚠ Bentrok bloking: ${escapeHtml(summary)}</span> — lepaskan salah satu sebelum menyimpan.`;
+          warns.push(`Bentrok bloking: ${conflictPosList.map(c => `Blok ${c.pos} (${c.holders.map(h => h.name).join(" & ")})`).join(" · ")}`);
+        }
+        if (warns.length > 0) {
+          hint.innerHTML = `<span class="text-[#B91B46] font-bold">⚠ ${escapeHtml(warns.join(" | "))}</span> — lepaskan sebelum menyimpan.`;
         } else {
           const defTrack = sl ? getTheaterDefaultBlockingTrack(sl) : null;
           const refLabel = defTrack ? `acuan ${escapeHtml(defTrack.code)}` : "belum ada acuan";
           if (!preferredKey) {
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking (S → B1 → B2) · Kunci anti-bentrok aktif (${refLabel}).`;
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking (S → B1 → B2) · Anti-bentrok bloking & event aktif (${refLabel}).`;
           } else {
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Urut <strong>${escapeHtml(getM01SlotLabel(preferredKey))}</strong> · Kunci anti-bentrok aktif (${refLabel}).`;
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Urut <strong>${escapeHtml(getM01SlotLabel(preferredKey))}</strong> · Anti-bentrok bloking & event aktif (${refLabel}).`;
           }
         }
       }
@@ -14221,6 +14302,8 @@
         ? getTheaterSetlistTargetCount(sl)
         : (preset?.targetCount || (sl ? getTheaterSetlistTargetCount(sl) : 16));
       const appCounts = getMonthAppearanceCounts(uiState.scheduleYear, uiState.scheduleMonth);
+      const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
+      const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
       let autoIds;
       if (mode === "m01") {
         const selectedKey = normalizeLineupTypeKey(document.getElementById("sch-blocking-lineup-type")?.value) || "sonichi";
@@ -14236,18 +14319,30 @@
         // Strict isolation: ONLY pull from the exact chosen lineup column (never mix Sonichi with Backup!)
         const rawIds = getLineupOrderFromRows(rows, selectedKey, lockedMax);
         const activeIds = rawIds.filter(id => members.some(m => m.id === id && isActiveMember(m)));
-        if (!activeIds.length) {
-          showToast(`Slot ${getM01SlotLabel(selectedKey)} pada setlist "${sl.title}" masih kosong. Isi di menu Teater → Bloking.`, "warning");
+        const freeIds = (dateVal && timeVal)
+          ? activeIds.filter(id => findMemberMngConflictsForTheater(id, dateVal, timeVal).length === 0)
+          : activeIds;
+        if (!freeIds.length) {
+          showToast(
+            activeIds.length
+              ? `Semua member di slot ${getM01SlotLabel(selectedKey)} sedang bentrok jadwal event di ${dateVal} (${formatShowTimeRange(timeVal)}).`
+              : `Slot ${getM01SlotLabel(selectedKey)} pada setlist "${sl.title}" masih kosong. Isi di menu Teater → Bloking.`,
+            "warning"
+          );
           return;
         }
-        autoIds = new Set(activeIds);
+        autoIds = new Set(freeIds);
         document.querySelectorAll('#sch-lineup-grid input[name="lineupIds"]').forEach(cb => {
           cb.checked = autoIds.has(cb.value);
         });
         applyScheduleModalTeamFilter();
         updateScheduleModalLineupCount();
-        const skipped = rawIds.length - activeIds.length;
-        showToast(`Line-up ${getM01SlotLabel(selectedKey)} dimuat (${activeIds.length}/${targetCount} member${skipped > 0 ? `, ${skipped} grad dilewati` : ''}) tanpa silang data.`, "success");
+        const skippedGrad = rawIds.length - activeIds.length;
+        const skippedEv = activeIds.length - freeIds.length;
+        const skipParts = [];
+        if (skippedGrad > 0) skipParts.push(`${skippedGrad} grad`);
+        if (skippedEv > 0) skipParts.push(`${skippedEv} bentrok event`);
+        showToast(`Line-up ${getM01SlotLabel(selectedKey)} dimuat (${freeIds.length}/${targetCount} member${skipParts.length ? `, dilewati: ${skipParts.join(", ")}` : ''}) tanpa silang data.`, skippedEv > 0 ? "warning" : "success");
         return;
       }
       autoIds = new Set(
@@ -14255,7 +14350,9 @@
           pinnedMemberIds: preset?.pinnedMemberIds || [],
           appearanceCounts: appCounts,
           fallbackAllTeams: false,
-          conflictSetlist: sl
+          conflictSetlist: sl,
+          conflictDate: dateVal,
+          conflictTime: timeVal
         })
       );
       document.querySelectorAll('#sch-lineup-grid input[name="lineupIds"]').forEach(cb => {
@@ -14263,13 +14360,15 @@
       });
       applyScheduleModalTeamFilter();
       updateScheduleModalLineupCount();
-      showToast(`Auto line-up ${autoIds.size}/${targetCount} member diterapkan untuk ${schModalSelectedTeams.join(" + ")} (tanpa bentrok bloking).`, "success");
+      showToast(`Auto line-up ${autoIds.size}/${targetCount} member tersedia diterapkan untuk ${schModalSelectedTeams.join(" + ")} (tanpa bentrok bloking & event).`, "success");
     }
 
     function selectAllScheduleModalVisibleTeams() {
       const selSet = new Set(schModalSelectedTeams);
       const slId = document.getElementById("sch-setlist-select")?.value || "";
       const sl = theaterSetlists.find(s => s.id === slId) || null;
+      const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
+      const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
       const bMap = sl ? getSetlistMemberBlockingMap(sl) : null;
       const usedPos = new Set();
       document.querySelectorAll('#sch-lineup-grid input[name="lineupIds"]:checked').forEach(cb => {
@@ -14278,11 +14377,16 @@
       });
       let cnt = 0;
       let skipped = 0;
+      let skippedEv = 0;
       document.querySelectorAll('#sch-lineup-grid .sch-lineup-item').forEach(lbl => {
         const team = lbl.getAttribute("data-team") || "";
         const cb = lbl.querySelector('input[name="lineupIds"]');
         if (!cb || cb.checked) return;
         if (selSet.has(team) && isMemberTheaterAvailable(cb.value)) {
+          if (dateVal && timeVal && findMemberMngConflictsForTheater(cb.value, dateVal, timeVal).length > 0) {
+            skippedEv++;
+            return;
+          }
           const info = bMap ? bMap.get(cb.value) : null;
           if (info && info.allPos.some(p => usedPos.has(p))) {
             skipped++;
@@ -14294,7 +14398,10 @@
         }
       });
       updateScheduleModalLineupCount();
-      showToast(`${cnt} member tersedia dari tim terpilih dicentang${skipped > 0 ? ` (${skipped} dilewati karena bloking sama)` : ''}.`, "info");
+      const skipNotes = [];
+      if (skipped > 0) skipNotes.push(`${skipped} bloking sama`);
+      if (skippedEv > 0) skipNotes.push(`${skippedEv} bentrok event`);
+      showToast(`${cnt} member tersedia dari tim terpilih dicentang${skipNotes.length ? ` (dilewati: ${skipNotes.join(", ")})` : ''}.`, "info");
     }
 
     function clearScheduleModalLineup() {
@@ -14322,6 +14429,21 @@
       if (conflicts.length > 0) {
         const detail = conflicts.map(c => `Blok ${c.pos}: ${c.members.map(m => `${m.name} (${m.short})`).join(" & ")}`).join(" | ");
         showToast(`Tidak dapat disimpan! Bloking sama tidak boleh show bersama (${detail}).`, "error");
+        renderScheduleModalBlockingStates();
+        return;
+      }
+      const eventConflicts = [];
+      lineupMemberIds.forEach(mid => {
+        const hits = findMemberMngConflictsForTheater(mid, dateVal, timeVal);
+        if (hits.length > 0) {
+          const mObj = members.find(x => x.id === mid);
+          const name = mObj ? (mObj.nickName || mObj.fullName) : mid;
+          const h = hits[0];
+          eventConflicts.push(`${name} (${h.mode} ${h.sessionTime})`);
+        }
+      });
+      if (eventConflicts.length > 0) {
+        showToast(`Tidak dapat disimpan! Jadwal ganda Teater (${formatShowTimeRange(timeVal)}) & Event: ${eventConflicts.join(", ")}.`, "error");
         renderScheduleModalBlockingStates();
         return;
       }
@@ -14402,15 +14524,25 @@
         const lockedMax = defTrack ? getM01BlockingMaxRows(defTrack) : targetCount;
         const rawIds = getLineupOrderFromRows(rows, lockedType, lockedMax);
         const activeIds = rawIds.filter(id => members.some(m => m.id === id && isActiveMember(m)));
-        if (!activeIds.length) {
-          showToast(`Slot ${getM01SlotLabel(lockedType)} pada "${sl.title}" masih kosong. Isi di menu Teater → Bloking.`, "warning");
+        const freeIds = activeIds.filter(id => findMemberMngConflictsForTheater(id, item.date, item.time).length === 0);
+        if (!freeIds.length) {
+          showToast(
+            activeIds.length
+              ? `Semua member di slot ${getM01SlotLabel(lockedType)} bentrok jadwal event pada ${item.date} (${formatShowTimeRange(item.time)}).`
+              : `Slot ${getM01SlotLabel(lockedType)} pada "${sl.title}" masih kosong. Isi di menu Teater → Bloking.`,
+            "warning"
+          );
           return;
         }
-        item.lineupMemberIds = activeIds;
+        item.lineupMemberIds = freeIds;
         saveTheaterSchedules();
         renderSchedule();
-        const skipped = rawIds.length - activeIds.length;
-        showToast(`Line-up ${getM01SlotLabel(lockedType)} dimuat (${activeIds.length}/${targetCount} member${skipped > 0 ? `, ${skipped} grad dilewati` : ''}) tanpa silang data.`, "success");
+        const skippedGrad = rawIds.length - activeIds.length;
+        const skippedEv = activeIds.length - freeIds.length;
+        const notes = [];
+        if (skippedGrad > 0) notes.push(`${skippedGrad} grad`);
+        if (skippedEv > 0) notes.push(`${skippedEv} bentrok event`);
+        showToast(`Line-up ${getM01SlotLabel(lockedType)} dimuat (${freeIds.length}/${targetCount} member${notes.length ? `, dilewati: ${notes.join(", ")}` : ''}) tanpa silang data.`, skippedEv > 0 ? "warning" : "success");
         return;
       }
       const teams = normalizePerformingTeams(item.performingTeams, getScheduleDisplayCat(item));
@@ -14423,10 +14555,15 @@
         pinnedMemberIds: preset?.pinnedMemberIds || [],
         appearanceCounts: appCounts,
         fallbackAllTeams: false,
-        conflictSetlist: sl
+        conflictSetlist: sl,
+        conflictDate: item.date,
+        conflictTime: item.time
       });
       if (!item.lineupMemberIds.length && sl) {
-        item.lineupMemberIds = computeAutoLineupForSetlist(sl, effTarget, teams);
+        item.lineupMemberIds = computeAutoLineupForSetlist(sl, effTarget, teams, {
+          conflictDate: item.date,
+          conflictTime: item.time
+        });
       }
       saveTheaterSchedules();
       renderSchedule();
@@ -14842,7 +14979,9 @@
               pinnedMemberIds: pinnedIds,
               appearanceCounts: runningCounts,
               fallbackAllTeams: false,
-              conflictSetlist: sl
+              conflictSetlist: sl,
+              conflictDate: iso,
+              conflictTime: time
             })
           : [];
         lineupMemberIds.forEach(id => runningCounts.set(id, (runningCounts.get(id) || 0) + 1));
@@ -15047,7 +15186,8 @@
         centerMemberId: "",
         centerName: "",
         participantsCount: isOvertureTrack({ kind: "song", code, title }) ? "" : count,
-        blockingOrder: []
+        blockingOrder: [],
+        _isDefaultCount: !isOvertureTrack({ kind: "song", code, title }) && !String(title || "").trim()
       });
       const mkDiv = (code) => ({
         id: `ediv_${code.toLowerCase()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -15730,17 +15870,20 @@
                                 const matchQ = !q || [mObj.fullName, mObj.nickName, mObj.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
                                 const dimmed = !matchTeam || !matchQ;
                                 const isSold = slot.status === "Sold Out";
+                                const thConflicts = findMemberTheaterConflicts(mObj.id, day.date, ses.time);
+                                const hasThConflict = thConflicts.length > 0;
+                                const thTip = hasThConflict ? ` · ⚠ BENTROK TEATER ${thConflicts[0].timeRange} (${thConflicts[0].eventTitle})` : "";
                                 return `
                                   <td class="p-1.5">
                                     <button
                                       type="button"
                                       onclick="openMngSlotModal('${selected.id}', ${li}, '${escapeHtml(ses.id)}', '${srcArg}')"
-                                      class="mng-slot-btn ${isSold ? 'is-soldout' : ''} ${dimmed ? 'opacity-25' : ''}"
+                                      class="mng-slot-btn ${isSold ? 'is-soldout' : ''} ${dimmed ? 'opacity-25' : ''} ${hasThConflict ? 'ring-2 ring-[#E11D48]' : ''}"
                                       style="background-color:${st.hex};"
-                                      title="${escapeHtml(`${mObj.fullName} (${mObj.currentTeam}) · ${slot.status}${slot.note ? ' · ' + slot.note : ''}`)}"
+                                      title="${escapeHtml(`${mObj.fullName} (${mObj.currentTeam}) · ${slot.status}${slot.note ? ' · ' + slot.note : ''}${thTip}`)}"
                                     >
                                       <span class="font-display font-bold text-[11.5px] leading-tight truncate">${escapeHtml(mObj.nickName || mObj.fullName)}</span>
-                                      <span class="text-[9.5px] opacity-90 leading-tight truncate">${escapeHtml(slot.status)}${slot.note ? ' · ' + escapeHtml(slot.note) : ''}</span>
+                                      <span class="text-[9.5px] opacity-90 leading-tight truncate">${hasThConflict ? '⚠ Bentrok Teater' : `${escapeHtml(slot.status)}${slot.note ? ' · ' + escapeHtml(slot.note) : ''}`}</span>
                                     </button>
                                   </td>
                                 `;
@@ -15821,17 +15964,20 @@
                       const matchQ = !q || [mObj.fullName, mObj.nickName, mObj.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
                       const dimmed = !matchTeam || !matchQ;
                       const isSold = slot.status === "Sold Out";
+                      const thConflicts = findMemberTheaterConflicts(mObj.id, selected.date, ses.time);
+                      const hasThConflict = thConflicts.length > 0;
+                      const thTip = hasThConflict ? ` · ⚠ BENTROK TEATER ${thConflicts[0].timeRange} (${thConflicts[0].eventTitle})` : "";
                       return `
                         <td class="p-1.5">
                           <button
                             type="button"
                             onclick="openMngSlotModal('${selected.id}', ${li}, '${escapeHtml(ses.id)}', '${srcArg}')"
-                            class="mng-slot-btn ${isSold ? 'is-soldout' : ''} ${dimmed ? 'opacity-25' : ''}"
+                            class="mng-slot-btn ${isSold ? 'is-soldout' : ''} ${dimmed ? 'opacity-25' : ''} ${hasThConflict ? 'ring-2 ring-[#E11D48]' : ''}"
                             style="background-color:${st.hex};"
-                            title="${escapeHtml(`${mObj.fullName} (${mObj.currentTeam}) · ${slot.status}${slot.note ? ' · ' + slot.note : ''}`)}"
+                            title="${escapeHtml(`${mObj.fullName} (${mObj.currentTeam}) · ${slot.status}${slot.note ? ' · ' + slot.note : ''}${thTip}`)}"
                           >
                             <span class="font-display font-bold text-[11.5px] leading-tight truncate">${escapeHtml(mObj.nickName || mObj.fullName)}</span>
-                            <span class="text-[9.5px] opacity-90 leading-tight truncate">${escapeHtml(slot.status)}${slot.note ? ' · ' + escapeHtml(slot.note) : ''}</span>
+                            <span class="text-[9.5px] opacity-90 leading-tight truncate">${hasThConflict ? '⚠ Bentrok Teater' : `${escapeHtml(slot.status)}${slot.note ? ' · ' + escapeHtml(slot.note) : ''}`}</span>
                           </button>
                         </td>
                       `;
@@ -16585,41 +16731,76 @@
 
     function buildEventSongTitlesDatalistHtml(listId = "dl-event-song-titles") {
       const seen = new Set();
-      const titles = [];
-      const addTitle = (t) => {
+      const items = [];
+      const addTitle = (t, meta = "") => {
         const clean = String(t || "").trim();
         const k = clean.toLowerCase();
         if (!clean || k === "overture" || seen.has(k)) return;
         seen.add(k);
-        titles.push(clean);
+        items.push({ title: clean, meta });
+      };
+      const posInt = (v) => {
+        const n = parseInt(v, 10);
+        return Number.isFinite(n) && n > 0 ? n : 0;
       };
       (releases || []).forEach(rel => {
-        if (rel?.mainSong?.title) addTitle(rel.mainSong.title);
-        (rel?.couplingSongs || []).forEach(cs => addTitle(cs?.title));
+        if (rel?.mainSong?.title) {
+          const mIds = Array.isArray(rel.mainSong.memberIds) ? rel.mainSong.memberIds.filter(Boolean) : [];
+          const bIds = Array.isArray(rel.mainSong.blockingOrder) ? rel.mainSong.blockingOrder.filter(Boolean) : [];
+          const cnt = mIds.length || bIds.length || posInt(rel.mainSong.participantsCount);
+          addTitle(rel.mainSong.title, cnt ? `Tracklist · ${cnt} member` : "Tracklist");
+        }
+        (rel?.couplingSongs || []).forEach(cs => {
+          if (!cs?.title) return;
+          const cIds = Array.isArray(cs.memberIds) ? cs.memberIds.filter(Boolean) : [];
+          const cnt = cIds.length || posInt(cs.participantsCount);
+          addTitle(cs.title, cnt ? `Tracklist · ${cnt} member` : "Tracklist");
+        });
       });
       (theaterSetlists || []).forEach(sl => {
         (sl?.tracks || []).forEach(tr => {
-          if (tr?.kind === "song" && !isOvertureTrack(tr)) addTitle(tr.title);
+          if (tr?.kind !== "song" || isOvertureTrack(tr)) return;
+          const cnt = posInt(tr.participantsCount) || (Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(Boolean).length : 0);
+          addTitle(tr.title, cnt ? `Teater · ${cnt} member` : "Teater");
         });
       });
-      titles.sort((a, b) => a.localeCompare(b, "id", { sensitivity: "base" }));
-      return `<datalist id="${escapeHtml(listId)}">${titles.map(t => `<option value="${escapeHtml(t)}"></option>`).join("")}</datalist>`;
+      items.sort((a, b) => a.title.localeCompare(b.title, "id", { sensitivity: "base" }));
+      return `<datalist id="${escapeHtml(listId)}">${items.map(it => `<option value="${escapeHtml(it.title)}">${escapeHtml(it.meta)}</option>`).join("")}</datalist>`;
     }
 
     function lookupOriginalSongCenters(rawTitle) {
       const keyExact = normalizeSongLookupKey(rawTitle, false);
       if (!keyExact || keyExact === "overture") return null;
       const keyLoose = normalizeSongLookupKey(rawTitle, true);
+      const posInt = (v) => {
+        const n = parseInt(v, 10);
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      };
 
       const tracklistCandidates = [];
       // Priority 1: Tracklist (Main Song & Coupling Songs)
       (releases || []).forEach(rel => {
         if (rel?.mainSong?.title) {
-          tracklistCandidates.push({ title: rel.mainSong.title, sourceLabel: `Tracklist · ${rel.title}`, entries: getSongCentersResolved(rel.mainSong) });
+          const mIds = Array.isArray(rel.mainSong.memberIds) ? rel.mainSong.memberIds.filter(Boolean) : [];
+          const bIds = Array.isArray(rel.mainSong.blockingOrder) ? rel.mainSong.blockingOrder.filter(Boolean) : [];
+          const cnt = mIds.length || bIds.length || posInt(rel.mainSong.participantsCount);
+          tracklistCandidates.push({
+            title: rel.mainSong.title,
+            sourceLabel: `Tracklist · ${rel.title}`,
+            entries: getSongCentersResolved(rel.mainSong),
+            participantsCount: cnt
+          });
         }
         (rel?.couplingSongs || []).forEach(cs => {
           if (cs?.title) {
-            tracklistCandidates.push({ title: cs.title, sourceLabel: `Tracklist · ${rel.title}`, entries: getSongCentersResolved(cs) });
+            const cIds = Array.isArray(cs.memberIds) ? cs.memberIds.filter(Boolean) : [];
+            const cnt = cIds.length || posInt(cs.participantsCount);
+            tracklistCandidates.push({
+              title: cs.title,
+              sourceLabel: `Tracklist · ${rel.title}`,
+              entries: getSongCentersResolved(cs),
+              participantsCount: cnt
+            });
           }
         });
       });
@@ -16634,18 +16815,48 @@
             const firstM = members.find(mm => mm.id === tr.blockingOrder[0]);
             if (firstM) entries = [{ member: firstM, memberId: firstM.id, name: firstM.nickName || firstM.fullName, fullName: firstM.fullName }];
           }
-          theaterCandidates.push({ title: tr.title, sourceLabel: `Teater · ${sl.title}`, entries });
+          let cnt = posInt(tr.participantsCount) || (Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(Boolean).length : 0);
+          if (!cnt) {
+            try {
+              const rows = getTrackBlockingRows(sl, tr);
+              const filled = rows.filter(r => String(r?.sonichi || "").trim()).length;
+              if (filled > 0) cnt = filled;
+            } catch {}
+          }
+          if (!cnt && !tr.isUnit) {
+            const target = posInt(getTheaterSetlistTargetCount(sl));
+            if (target > 0) cnt = target;
+          }
+          theaterCandidates.push({
+            title: tr.title,
+            sourceLabel: `Teater · ${sl.title}`,
+            entries,
+            participantsCount: cnt
+          });
         });
       });
 
       const pickMatch = (list) => list.find(c => normalizeSongLookupKey(c.title, false) === keyExact)
         || (keyLoose ? list.find(c => normalizeSongLookupKey(c.title, true) === keyLoose) : null);
-      let matched = pickMatch(tracklistCandidates) || pickMatch(theaterCandidates);
-      if (!matched || !matched.entries.length) return null;
+      const trackMatch = pickMatch(tracklistCandidates);
+      const theaterMatch = pickMatch(theaterCandidates);
+      const matched = trackMatch || theaterMatch;
+      if (!matched) return null;
+
+      // Cross-fallback: if primary match is missing centers or participant count, borrow from secondary match
+      const centerSource = (matched.entries && matched.entries.length)
+        ? matched
+        : ((theaterMatch && theaterMatch.entries && theaterMatch.entries.length) ? theaterMatch : matched);
+      const countSource = matched.participantsCount > 0
+        ? matched
+        : ((theaterMatch && theaterMatch.participantsCount > 0) ? theaterMatch : ((trackMatch && trackMatch.participantsCount > 0) ? trackMatch : matched));
+
+      const participantsCount = posInt(countSource.participantsCount);
+      if (!centerSource.entries.length && !participantsCount) return null;
 
       const activeCenters = [];
       const gradCenters = [];
-      matched.entries.forEach(entry => {
+      centerSource.entries.forEach(entry => {
         const mem = entry.member || findMemberByRef(entry.memberId, entry.name);
         if (mem) {
           if (isActiveMember(mem)) {
@@ -16661,8 +16872,10 @@
       return {
         matchedTitle: matched.title,
         sourceLabel: matched.sourceLabel,
+        countSourceLabel: countSource.sourceLabel,
         activeCenters,
-        gradCenters
+        gradCenters,
+        participantsCount
       };
     }
 
@@ -16670,19 +16883,18 @@
       const row = titleInput?.closest(".ev-ed-row");
       if (!row || row.dataset.kind !== "song") return;
       const widget = row.querySelector(".multi-center-widget[data-center-scope='event']");
-      if (!widget) return;
-
-      const existingChips = widget.querySelectorAll(".mc-chip").length;
-      const wasAutoFilled = widget.getAttribute("data-center-autofilled") === "1";
-      // Never overwrite manually edited centers
-      if (existingChips > 0 && !wasAutoFilled) return;
+      const countInput = row.querySelector('[data-field="count"]');
 
       const rawTitle = String(titleInput.value || "").trim();
       if (!rawTitle) {
-        if (wasAutoFilled) {
+        if (widget && widget.getAttribute("data-center-autofilled") === "1") {
           const chipsWrap = widget.querySelector("[data-role='mc-chips']");
           if (chipsWrap) chipsWrap.innerHTML = "";
           widget.removeAttribute("data-center-autofilled");
+        }
+        if (countInput && countInput.getAttribute("data-count-autofilled") === "1") {
+          countInput.value = "";
+          countInput.removeAttribute("data-count-autofilled");
         }
         return;
       }
@@ -16692,27 +16904,57 @@
       // On typing (not blur/change), only trigger on exact match to avoid premature fills while typing
       if (!isBlurOrChange && normalizeSongLookupKey(rawTitle, false) !== normalizeSongLookupKey(found.matchedTitle, false)) return;
 
-      const chipsWrap = widget.querySelector("[data-role='mc-chips']");
-      if (!chipsWrap) return;
-      chipsWrap.innerHTML = "";
+      let filledCenter = false;
+      let filledCount = false;
 
-      if (found.activeCenters.length) {
-        found.activeCenters.forEach(c => {
-          addMultiCenterEntryToWidget(widget, {
-            member: c.member || null,
-            centerMemberId: c.memberId,
-            centerName: c.fullName || c.name,
-            _isAutoFill: true
-          }, "event");
-        });
-        widget.setAttribute("data-center-autofilled", "1");
-        if (isBlurOrChange) {
-          const gradNote = found.gradCenters.length ? ` (${found.gradCenters.map(g => g.name).join("-")} Graduated dilewati)` : "";
-          showToast(`Center otomatis dari ${found.sourceLabel}: ${found.activeCenters.map(c => c.name).join("-")}${gradNote}.`, "info");
+      // 1. Auto-fill Center(s) — never overwrite manually edited centers
+      if (widget) {
+        const existingChips = widget.querySelectorAll(".mc-chip").length;
+        const wasCenterAuto = widget.getAttribute("data-center-autofilled") === "1";
+        if (existingChips === 0 || wasCenterAuto) {
+          const chipsWrap = widget.querySelector("[data-role='mc-chips']");
+          if (chipsWrap) {
+            chipsWrap.innerHTML = "";
+            if (found.activeCenters.length) {
+              found.activeCenters.forEach(c => {
+                addMultiCenterEntryToWidget(widget, {
+                  member: c.member || null,
+                  centerMemberId: c.memberId,
+                  centerName: c.fullName || c.name,
+                  _isAutoFill: true
+                }, "event");
+              });
+              widget.setAttribute("data-center-autofilled", "1");
+              filledCenter = true;
+            } else {
+              widget.removeAttribute("data-center-autofilled");
+            }
+          }
         }
-      } else {
-        widget.removeAttribute("data-center-autofilled");
-        if (isBlurOrChange && found.gradCenters.length) {
+      }
+
+      // 2. Auto-fill Participant Count (Jml) — never overwrite manually typed counts
+      if (countInput && found.participantsCount > 0) {
+        const curVal = String(countInput.value || "").trim();
+        const canOverwriteCount = curVal === ""
+          || countInput.getAttribute("data-count-autofilled") === "1"
+          || countInput.getAttribute("data-count-is-default") === "1";
+        if (canOverwriteCount) {
+          countInput.value = String(found.participantsCount);
+          countInput.setAttribute("data-count-autofilled", "1");
+          countInput.removeAttribute("data-count-is-default");
+          filledCount = true;
+        }
+      }
+
+      if (isBlurOrChange) {
+        const parts = [];
+        if (filledCenter) parts.push(`Center ${found.activeCenters.map(c => c.name).join("-")}`);
+        if (filledCount) parts.push(`${found.participantsCount} member`);
+        const gradNote = found.gradCenters.length ? ` (${found.gradCenters.map(g => g.name).join("-")} Graduated dilewati)` : "";
+        if (parts.length > 0) {
+          showToast(`Otomatis dari ${found.sourceLabel}: ${parts.join(" · ")}${gradNote}.`, "info");
+        } else if (found.gradCenters.length && !found.activeCenters.length) {
           showToast(`Center asli "${found.matchedTitle}" (${found.gradCenters.map(g => g.name).join("-")}) sudah Graduated — dikosongkan agar bisa dipilih manual.`, "warning");
         }
       }
@@ -16751,7 +16993,13 @@
       });
       if (isOv) {
         const cntEl = row.querySelector('[data-field="count"]');
-        if (cntEl) cntEl.value = "";
+        if (cntEl) {
+          cntEl.value = "";
+          cntEl.removeAttribute("data-count-autofilled");
+          cntEl.removeAttribute("data-count-is-default");
+        }
+        const widget = row.querySelector(".multi-center-widget[data-center-scope='event']");
+        if (widget) widget.removeAttribute("data-center-autofilled");
         const chipsWrap = row.querySelector("[data-role='mc-chips']");
         if (chipsWrap) chipsWrap.innerHTML = "";
         const cIn = row.querySelector("[data-field='centerInput']");
@@ -16811,7 +17059,7 @@
           <div class="${ovHideClass} w-full sm:w-52 shrink-0">
             ${buildMultiCenterWidgetHtml({ scope: "event", listId: "dl-event-center", entries: centerEntries, placeholder: "+ Center...", compact: true })}
           </div>
-          <input data-field="count" type="number" min="1" value="${escapeHtml(countVal)}" placeholder="" class="${ovHideClass} no-spin w-12 text-[11px] text-center border border-[#D4E2DA] rounded-lg px-1 py-1 tabular-nums shrink-0" title="Jumlah partisipan" />
+          <input data-field="count" type="number" min="1" value="${escapeHtml(countVal)}" placeholder="" ${tr._isDefaultCount ? 'data-count-is-default="1"' : ''} oninput="this.removeAttribute('data-count-autofilled');this.removeAttribute('data-count-is-default')" class="${ovHideClass} no-spin w-12 text-[11px] text-center border border-[#D4E2DA] rounded-lg px-1 py-1 tabular-nums shrink-0" title="Jumlah partisipan (otomatis dari Tracklist/Teater)" />
           <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
         </div>
       `;
@@ -16943,7 +17191,7 @@
         ? { id: uid("eanc"), kind: "anc", code: "ANC", title: "" }
         : (kind === "divider"
           ? { id: uid("ediv"), kind: "divider", code: "MC", title: "MC" }
-          : { id: uid("etr"), kind: "song", code: `M${String(songCount).padStart(2, "0")}`, title: "", centerMemberId: "", centerName: "", participantsCount: 16 });
+          : { id: uid("etr"), kind: "song", code: `M${String(songCount).padStart(2, "0")}`, title: "", centerMemberId: "", centerName: "", participantsCount: 16, _isDefaultCount: true });
       box.insertAdjacentHTML("beforeend", createEventEditorRowHtml(tr));
       box.scrollTop = box.scrollHeight;
     }
@@ -17429,6 +17677,106 @@
       return Boolean(norm(timeA)) && norm(timeA) === norm(timeB);
     }
 
+    function doTheaterAndMngTimesOverlap(theaterStartTime, mngSessionTime, durationMin = THEATER_SHOW_DURATION_MINUTES) {
+      const thStart = parseShowTimeToMinutes(theaterStartTime);
+      if (thStart === null) return false;
+      const thEnd = thStart + durationMin;
+      let evRange = parseMngTimeRange(mngSessionTime);
+      if (!evRange) {
+        const s = parseShowTimeToMinutes(mngSessionTime);
+        if (s === null) return false;
+        evRange = { start: s, end: s + 60 };
+      }
+      return thStart < evRange.end && evRange.start < thEnd;
+    }
+
+    function findMemberTheaterConflicts(memberId, dateStr, sessionTime, durationMin = THEATER_SHOW_DURATION_MINUTES) {
+      const conflicts = [];
+      const targetDate = String(dateStr || "").trim();
+      if (!memberId || !targetDate || !sessionTime) return conflicts;
+      for (const s of theaterSchedules) {
+        if (!s || String(s.date || "").trim() !== targetDate) continue;
+        if (!Array.isArray(s.lineupMemberIds) || !s.lineupMemberIds.includes(memberId)) continue;
+        if (!doTheaterAndMngTimesOverlap(s.time, sessionTime, durationMin)) continue;
+        conflicts.push({
+          source: "theater",
+          menuLabel: "Teater",
+          scheduleId: s.id,
+          eventTitle: getScheduleDisplayTitle(s),
+          showType: s.showType || "Reguler",
+          date: s.date,
+          time: s.time,
+          timeRange: formatShowTimeRange(s.time, durationMin)
+        });
+      }
+      return conflicts;
+    }
+
+    function findMemberMngConflictsForTheater(memberId, dateStr, theaterStartTime, durationMin = THEATER_SHOW_DURATION_MINUTES) {
+      const conflicts = [];
+      const targetDate = String(dateStr || "").trim();
+      if (!memberId || !targetDate || !theaterStartTime) return conflicts;
+      const pools = [
+        { menuLabel: "Events", source: "events", list: mngEvents },
+        { menuLabel: "Birthday", source: "birthday", list: birthdayMngEvents }
+      ];
+      for (const pool of pools) {
+        for (const ev of pool.list) {
+          const sesEntries = getMngEventSessionsWithDates(ev);
+          const sesDateMap = new Map(sesEntries.map(x => [x.ses.id, { ses: x.ses, date: x.date }]));
+          for (const [k, slot] of Object.entries(ev.slots || {})) {
+            if (!slot || slot.memberId !== memberId) continue;
+            const sepIdx = k.indexOf("|");
+            const laneIdx = sepIdx >= 0 ? Number(k.slice(0, sepIdx)) : -1;
+            const slotSesId = sepIdx >= 0 ? k.slice(sepIdx + 1) : "";
+            const info = sesDateMap.get(slotSesId);
+            if (!info || String(info.date || "").trim() !== targetDate) continue;
+            if (!doTheaterAndMngTimesOverlap(theaterStartTime, info.ses.time, durationMin)) continue;
+            conflicts.push({
+              source: pool.source,
+              menuLabel: pool.menuLabel,
+              eventId: ev.id,
+              eventTitle: ev.title,
+              mode: ev.mode,
+              slotKey: k,
+              laneIdx,
+              laneLabel: ev.lanes?.[laneIdx] || `Jalur ${laneIdx + 1}`,
+              sessionId: info.ses.id,
+              sessionLabel: info.ses.label,
+              sessionTime: info.ses.time,
+              date: info.date
+            });
+          }
+        }
+      }
+      return conflicts;
+    }
+
+    function findMngEventRescheduleConflicts(ev, candidateDateBySesId, candidateTimeBySesId) {
+      const hits = [];
+      for (const [k, slot] of Object.entries(ev.slots || {})) {
+        if (!slot || !slot.memberId) continue;
+        const sepIdx = k.indexOf("|");
+        const laneIdx = sepIdx >= 0 ? Number(k.slice(0, sepIdx)) : -1;
+        const sesId = sepIdx >= 0 ? k.slice(sepIdx + 1) : "";
+        const targetDate = candidateDateBySesId.get(sesId);
+        const targetTime = candidateTimeBySesId.get(sesId);
+        if (!targetDate || !targetTime) continue;
+        const mObj = members.find(m => m.id === slot.memberId);
+        const mName = mObj ? (mObj.nickName || mObj.fullName) : slot.memberId;
+        const th = findMemberTheaterConflicts(slot.memberId, targetDate, targetTime);
+        if (th.length > 0) {
+          hits.push(`${mName} (Teater ${th[0].timeRange})`);
+          continue;
+        }
+        const evHits = findMngMemberConflicts(slot.memberId, targetDate, targetTime, ev.id, k);
+        if (evHits.length > 0) {
+          hits.push(`${mName} (${evHits[0].mode} ${evHits[0].laneLabel} ${evHits[0].sessionLabel})`);
+        }
+      }
+      return hits;
+    }
+
     function findMngMemberConflicts(memberId, dateStr, sessionTime, excludeEventId, excludeSlotKey) {
       const conflicts = [];
       if (!memberId || !dateStr || !sessionTime) return conflicts;
@@ -17564,9 +17912,25 @@
         const ev = list.find(x => x.id === editId);
         if (ev) {
           const prevMode = ev.mode;
+          const prevDate = ev.date;
+          const newDate = String(fd.get("date") || ev.date).trim();
+          // Guard: prevent moving event date onto dates where assigned members have Theater or other Event conflicts
+          if (newDate && newDate !== prevDate) {
+            const sesDateMap = new Map();
+            const sesTimeMap = new Map();
+            if (isMultiDayOtEvent(ev) && ev.days[0]) {
+              (ev.days[0].sessions || []).forEach(s => { sesDateMap.set(s.id, newDate); sesTimeMap.set(s.id, s.time); });
+            } else {
+              (ev.sessions || []).forEach(s => { sesDateMap.set(s.id, newDate); sesTimeMap.set(s.id, s.time); });
+            }
+            const resHits = findMngEventRescheduleConflicts(ev, sesDateMap, sesTimeMap);
+            if (resHits.length > 0) {
+              showToast(`Tanggal tidak dapat diubah! Jadwal bentrok untuk: ${resHits.slice(0, 4).join(", ")}${resHits.length > 4 ? ` (+${resHits.length - 4})` : ""}.`, "error");
+              return;
+            }
+          }
           ev.mode = mode;
           ev.title = String(fd.get("title") || ev.title).trim();
-          const newDate = String(fd.get("date") || ev.date);
           ev.date = newDate;
           ev.venue = String(fd.get("venue") || "").trim();
           if (mode === "Online Talking") {
@@ -17678,7 +18042,19 @@
       if (!ev || !isMultiDayOtEvent(ev)) return;
       const day = ev.days.find(d => d.id === dayId);
       if (!day) return;
-      day.date = String(newDate || "").trim();
+      const trimmedDate = String(newDate || "").trim();
+      if (trimmedDate && trimmedDate !== day.date) {
+        const sesDateMap = new Map();
+        const sesTimeMap = new Map();
+        (day.sessions || []).forEach(s => { sesDateMap.set(s.id, trimmedDate); sesTimeMap.set(s.id, s.time); });
+        const resHits = findMngEventRescheduleConflicts(ev, sesDateMap, sesTimeMap);
+        if (resHits.length > 0) {
+          showToast(`Tanggal hari tidak dapat diubah! Jadwal bentrok untuk: ${resHits.slice(0, 4).join(", ")}${resHits.length > 4 ? ` (+${resHits.length - 4})` : ""}.`, "error");
+          store.render();
+          return;
+        }
+      }
+      day.date = trimmedDate;
       syncMngOtMirrors(ev);
       store.save();
       store.render();
@@ -17766,8 +18142,17 @@
       const ses = day ? (day.sessions || []).find(s => s.id === sesId) : null;
       if (!ses) return;
       const fd = new FormData(e.target);
-      ses.label = String(fd.get("label") || ses.label).trim();
-      ses.time = String(fd.get("time") || ses.time).trim();
+      const nextLabel = String(fd.get("label") || ses.label).trim();
+      const nextTime = String(fd.get("time") || ses.time).trim();
+      const sesDateMap = new Map([[ses.id, day.date]]);
+      const sesTimeMap = new Map([[ses.id, nextTime]]);
+      const resHits = findMngEventRescheduleConflicts(ev, sesDateMap, sesTimeMap);
+      if (resHits.length > 0) {
+        showToast(`Jam sesi tidak dapat diubah! Jadwal bentrok untuk: ${resHits.slice(0, 4).join(", ")}${resHits.length > 4 ? ` (+${resHits.length - 4})` : ""}.`, "error");
+        return;
+      }
+      ses.label = nextLabel;
+      ses.time = nextTime;
       syncMngOtMirrors(ev);
       store.save();
       closeModal();
@@ -17879,8 +18264,18 @@
       const ev = store.getList().find(x => x.id === evId);
       if (!ev || !ev.sessions[sesIdx]) return;
       const fd = new FormData(e.target);
-      ev.sessions[sesIdx].label = String(fd.get("label") || ev.sessions[sesIdx].label).trim();
-      ev.sessions[sesIdx].time = String(fd.get("time") || ev.sessions[sesIdx].time).trim();
+      const ses = ev.sessions[sesIdx];
+      const nextLabel = String(fd.get("label") || ses.label).trim();
+      const nextTime = String(fd.get("time") || ses.time).trim();
+      const sesDateMap = new Map([[ses.id, ev.date]]);
+      const sesTimeMap = new Map([[ses.id, nextTime]]);
+      const resHits = findMngEventRescheduleConflicts(ev, sesDateMap, sesTimeMap);
+      if (resHits.length > 0) {
+        showToast(`Jam sesi tidak dapat diubah! Jadwal bentrok untuk: ${resHits.slice(0, 4).join(", ")}${resHits.length > 4 ? ` (+${resHits.length - 4})` : ""}.`, "error");
+        return;
+      }
+      ses.label = nextLabel;
+      ses.time = nextTime;
       store.save();
       closeModal();
       store.render();
@@ -17904,23 +18299,46 @@
       const sel = document.getElementById("mng-slot-member-select");
       const hint = document.getElementById("mng-slot-conflict-hint");
       const moveWrap = document.getElementById("mng-slot-move-wrap");
+      const submitBtn = document.getElementById("mng-slot-submit-btn");
       if (!sel || !hint || !moveWrap) return;
       const opt = sel.options[sel.selectedIndex];
+      const theaterConflictText = opt ? (opt.getAttribute("data-theater-conflict") || "") : "";
       const conflictText = opt ? (opt.getAttribute("data-conflict") || "") : "";
       const otherText = opt ? (opt.getAttribute("data-other") || "") : "";
-      if (conflictText) {
+      if (theaterConflictText) {
+        hint.className = "rounded-xl border border-[#F3B2C2] bg-[#FFF1F5] px-3 py-2 text-[11px] text-[#B91B46] space-y-1";
+        hint.innerHTML = `<p><strong>⚠ Tidak dapat dipilih (Bentrok Teater 3 jam):</strong> ${escapeHtml(theaterConflictText)}</p><p class="text-[10.5px] opacity-90">Member wajib kosong dari jadwal show teater selama 3 jam penuh.</p>`;
+        hint.classList.remove("hidden");
+        moveWrap.classList.add("hidden");
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add("opacity-50", "cursor-not-allowed");
+        }
+      } else if (conflictText) {
         hint.className = "rounded-xl border border-[#F0DCA1] bg-[#FFF8E8] px-3 py-2 text-[11px] text-[#7A4B00] space-y-1";
         hint.innerHTML = `<p><strong>Bentrok waktu:</strong> ${escapeHtml(conflictText)}</p><p class="text-[10.5px] opacity-90">Centang opsi pindah di bawah untuk memindahkan member ke jalur/sesi ini (slot lama dikosongkan otomatis).</p>`;
         hint.classList.remove("hidden");
         moveWrap.classList.remove("hidden");
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        }
       } else if (otherText) {
         hint.className = "rounded-xl border border-[#CBE6D6] bg-[#F2FBF6] px-3 py-2 text-[11px] text-[#1D6A40]";
         hint.innerHTML = `<strong>Aman diisi:</strong> Member juga terjadwal di sesi lain pada hari yang sama (${escapeHtml(otherText)}) dengan waktu berbeda.`;
         hint.classList.remove("hidden");
         moveWrap.classList.add("hidden");
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        }
       } else {
         hint.classList.add("hidden");
         moveWrap.classList.add("hidden");
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        }
       }
     }
 
@@ -17937,7 +18355,7 @@
       const sesDate = getMngSessionDate(ev, sesId);
       openModal(
         `${ev.lanes[laneIdx] || 'Jalur'} · ${ses.label} (${ses.time})${sesDate && isMultiDayOtEvent(ev) ? ` · ${formatShortDateID(sesDate)}` : ""}`,
-        "Member boleh mengisi 2+ sesi di hari yang sama selama jamnya tidak bentrok. Member yang bentrok tetap dapat dipindahkan ke jalur/sesi ini.",
+        "Member yang sedang tampil Teater (durasi 3 jam) atau bentrok sesi lain di hari yang sama dikunci otomatis agar tidak double jadwal.",
         `
           <form onsubmit="handleSaveMngSlot(event, '${evId}', ${laneIdx}, '${escapeHtml(sesId)}', '${store.source}')" class="space-y-4">
             <div>
@@ -17945,14 +18363,19 @@
               <select id="mng-slot-member-select" name="memberId" onchange="updateMngSlotConflictHint()" class="field-input cursor-pointer">
                 <option value="">— Kosongkan Slot —</option>
                 ${activeMembers.map(m => {
+                  const thConflicts = findMemberTheaterConflicts(m.id, sesDate, ses.time);
                   const conflicts = findMngMemberConflicts(m.id, sesDate, ses.time, ev.id, key);
                   const others = findMngMemberOtherSameDaySessions(m.id, sesDate, ses.time, ev.id, key);
+                  const theaterSummary = thConflicts.map(t => `${t.eventTitle} (${t.timeRange})`).join("; ");
                   const conflictSummary = conflicts.map(c => `${c.menuLabel} ${c.mode} ${c.laneLabel} ${c.sessionLabel} (${c.sessionTime})`).join("; ");
                   const otherSummary = others.map(o => `${o.sessionLabel} ${o.sessionTime}`).join(", ");
-                  const labelExtra = conflicts.length
-                    ? ` [Bentrok: ${conflicts[0].laneLabel} ${conflicts[0].sessionLabel}]`
-                    : (others.length ? ` [Sesi lain: ${others.map(o => o.sessionLabel).join(", ")}]` : "");
-                  return `<option value="${escapeHtml(m.id)}" data-conflict="${escapeHtml(conflictSummary)}" data-other="${escapeHtml(otherSummary)}" ${cur.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)})${escapeHtml(labelExtra)}</option>`;
+                  const isLockedByTheater = thConflicts.length > 0 && cur.memberId !== m.id;
+                  const labelExtra = thConflicts.length
+                    ? ` [Teater: ${thConflicts[0].timeRange} · ${thConflicts[0].eventTitle}]`
+                    : (conflicts.length
+                      ? ` [Bentrok: ${conflicts[0].laneLabel} ${conflicts[0].sessionLabel}]`
+                      : (others.length ? ` [Sesi lain: ${others.map(o => o.sessionLabel).join(", ")}]` : ""));
+                  return `<option value="${escapeHtml(m.id)}" data-theater-conflict="${escapeHtml(theaterSummary)}" data-conflict="${escapeHtml(conflictSummary)}" data-other="${escapeHtml(otherSummary)}" ${isLockedByTheater ? 'disabled' : ''} ${cur.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)})${escapeHtml(labelExtra)}</option>`;
                 }).join("")}
               </select>
             </div>
@@ -17977,7 +18400,7 @@
             </div>
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E1EAE5]">
               <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
-              <button type="submit" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Slot</button>
+              <button id="mng-slot-submit-btn" type="submit" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Slot</button>
             </div>
           </form>
         `,
@@ -18002,6 +18425,13 @@
         delete ev.slots[key];
       } else {
         const sesDate = getMngSessionDate(ev, sesId);
+        const thConflicts = findMemberTheaterConflicts(memberId, sesDate, ses.time);
+        if (thConflicts.length > 0) {
+          const t = thConflicts[0];
+          const mObj = members.find(m => m.id === memberId);
+          showToast(`${mObj ? (mObj.nickName || mObj.fullName) : "Member"} tidak bisa ikut ${ev.mode} (${ses.time}) karena tampil Teater ${t.timeRange} (${t.eventTitle}).`, "error");
+          return;
+        }
         const conflicts = findMngMemberConflicts(memberId, sesDate, ses.time, ev.id, key);
         let movedCount = 0;
         let touchedOtherStore = false;
@@ -18050,32 +18480,50 @@
         return;
       }
       if (!ev.slots) ev.slots = {};
-      let filled = 0;
-      let cursor = 0;
 
+      // Count how many slots each member already has in this event so auto-fill picks the least-busy free members fairly
+      const assignedCounts = new Map();
+      Object.values(ev.slots).forEach(s => {
+        if (s && s.memberId) assignedCounts.set(s.memberId, (assignedCounts.get(s.memberId) || 0) + 1);
+      });
+
+      let filled = 0;
+      let unfilled = 0;
       for (const item of getMngEventSessionsWithDates(ev)) {
         const { ses, date: sesDate } = item;
         for (let li = 0; li < ev.lanes.length; li++) {
           const key = `${li}|${ses.id}`;
           if (ev.slots[key]?.memberId) continue;
-          let chosen = null;
-          for (let tries = 0; tries < pool.length; tries++) {
-            const candidate = pool[(cursor + tries) % pool.length];
-            if (!findMngMemberConflict(candidate.id, sesDate, ses.time, ev.id, key)) {
-              chosen = candidate;
-              cursor = (cursor + tries + 1) % pool.length;
-              break;
-            }
-          }
+          const freeCandidates = pool
+            .filter(m => {
+              if (findMngMemberConflict(m.id, sesDate, ses.time, ev.id, key)) return false;
+              if (findMemberTheaterConflicts(m.id, sesDate, ses.time).length > 0) return false;
+              return true;
+            })
+            .sort((a, b) => {
+              const ca = assignedCounts.get(a.id) || 0;
+              const cb = assignedCounts.get(b.id) || 0;
+              if (ca !== cb) return ca - cb;
+              return (a.nickName || a.fullName).localeCompare(b.nickName || b.fullName, "id");
+            });
+          const chosen = freeCandidates[0] || null;
           if (chosen) {
             ev.slots[key] = { memberId: chosen.id, status: "Tersedia", note: "" };
+            assignedCounts.set(chosen.id, (assignedCounts.get(chosen.id) || 0) + 1);
             filled++;
+          } else {
+            unfilled++;
           }
         }
       }
       store.save();
       store.render();
-      showToast(filled > 0 ? `${filled} slot timetable otomatis terisi tanpa bentrok.` : "Semua slot sudah terisi atau tidak ada member tersedia.", filled > 0 ? "success" : "info");
+      showToast(
+        filled > 0
+          ? `${filled} slot terisi otomatis dari member yang kosong & bebas jadwal Teater/Event${unfilled > 0 ? ` (${unfilled} slot dibiarkan kosong karena tidak ada member available)` : ""}.`
+          : (unfilled > 0 ? `Tidak ada member kosong & bebas bentrok Teater/Event untuk ${unfilled} slot.` : "Semua slot sudah terisi."),
+        filled > 0 ? "success" : "info"
+      );
     }
 
     function copyMngTimetable(evId, source = "events") {
