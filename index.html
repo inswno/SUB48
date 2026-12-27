@@ -3118,6 +3118,80 @@
       return conflicts;
     }
 
+    const THEATER_SHOW_DURATION_MINUTES = 180; // Durasi show teater standar 3 jam
+
+    function parseShowTimeToMinutes(timeStr) {
+      const m = String(timeStr || "").trim().match(/^(\d{1,2}):(\d{2})/);
+      if (!m) return null;
+      const hh = Number(m[1]);
+      const mm = Number(m[2]);
+      if (!Number.isFinite(hh) || !Number.isFinite(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+      return hh * 60 + mm;
+    }
+
+    function formatMinutesToHHMM(totalMin) {
+      const normalized = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+      const hh = Math.floor(normalized / 60);
+      const mm = normalized % 60;
+      return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+    }
+
+    function formatShowTimeRange(startTime, durationMin = THEATER_SHOW_DURATION_MINUTES) {
+      const start = parseShowTimeToMinutes(startTime);
+      if (start === null) return String(startTime || "");
+      return `${formatMinutesToHHMM(start)}–${formatMinutesToHHMM(start + durationMin)}`;
+    }
+
+    function findScheduleTimeConflicts(dateStr, startTime, excludeScheduleId = "", durationMin = THEATER_SHOW_DURATION_MINUTES) {
+      const targetDate = String(dateStr || "").trim();
+      const startA = parseShowTimeToMinutes(startTime);
+      if (!targetDate || startA === null) return [];
+      const endA = startA + durationMin;
+      return theaterSchedules.filter(s => {
+        if (!s || (excludeScheduleId && s.id === excludeScheduleId)) return false;
+        if (String(s.date || "").trim() !== targetDate) return false;
+        const startB = parseShowTimeToMinutes(s.time);
+        if (startB === null) return false;
+        const endB = startB + durationMin;
+        return startA < endB && startB < endA;
+      }).sort((a, b) => (parseShowTimeToMinutes(a.time) || 0) - (parseShowTimeToMinutes(b.time) || 0));
+    }
+
+    function getScheduleMemberBlockingSortMeta(info, preferredKey = "") {
+      if (!info || !Array.isArray(info.entries) || !info.entries.length) {
+        return { group: 99, pos: 9999, displayEntry: null };
+      }
+      if (preferredKey) {
+        const matched = info.entries
+          .filter(en => en.key === preferredKey)
+          .sort((a, b) => a.pos - b.pos)[0];
+        if (matched) {
+          return {
+            group: 0,
+            pos: matched.pos,
+            displayEntry: {
+              pos: matched.pos,
+              key: matched.key,
+              short: matched.short,
+              label: matched.label,
+              isCenter: matched.pos === 1,
+              trackCode: info.trackCode
+            }
+          };
+        }
+        return {
+          group: 1 + getLineupTypeSortRank(info.key),
+          pos: info.pos,
+          displayEntry: info
+        };
+      }
+      return {
+        group: getLineupTypeSortRank(info.key),
+        pos: info.pos,
+        displayEntry: info
+      };
+    }
+
     function getActiveTheaterBlockingTrack(sl) {
       const songs = getTheaterBlockingSongs(sl);
       if (!songs.length) return null;
@@ -6873,7 +6947,7 @@
       }
 
       viewport.innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start animate-in">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 items-start animate-in">
           ${filtered.map((rel, relIdx) => {
             const isAlbum = rel.type === "Album";
             const mainCenterEntries = getSongCentersResolved(rel.mainSong);
@@ -13646,22 +13720,25 @@
         item ? "Edit Jadwal Show Teater" : "Tambah Jadwal Show Teater",
         "Pilih setlist, tim penampil (per tim atau gabungan tim), dan susunan member.",
         `
-          <form onsubmit="handleSaveSchedule(event, '${escapeHtml(item ? item.id : '')}')" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal</label>
-                <input type="date" name="date" required value="${escapeHtml(dateVal)}" class="field-input tabular-nums" />
+          <form id="sch-modal-form" data-edit-id="${escapeHtml(item ? item.id : '')}" onsubmit="handleSaveSchedule(event, '${escapeHtml(item ? item.id : '')}')" class="space-y-4">
+            <div class="space-y-1.5">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal</label>
+                  <input id="sch-date-input" type="date" name="date" required value="${escapeHtml(dateVal)}" onchange="renderScheduleModalTimeConflictState()" class="field-input tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Jam Mulai <span class="text-[10px] font-normal text-[#63746B]">(3 jam)</span></label>
+                  <input id="sch-time-input" type="time" name="time" required value="${escapeHtml(timeVal)}" oninput="renderScheduleModalTimeConflictState()" onchange="renderScheduleModalTimeConflictState()" class="field-input tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tipe Show</label>
+                  <select name="showType" class="field-input cursor-pointer">
+                    ${SHOW_TYPES.map(t => `<option value="${t}" ${showTypeVal === t ? "selected" : ""}>${t}</option>`).join("")}
+                  </select>
+                </div>
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Jam Mulai</label>
-                <input type="time" name="time" required value="${escapeHtml(timeVal)}" class="field-input tabular-nums" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tipe Show</label>
-                <select name="showType" class="field-input cursor-pointer">
-                  ${SHOW_TYPES.map(t => `<option value="${t}" ${showTypeVal === t ? "selected" : ""}>${t}</option>`).join("")}
-                </select>
-              </div>
+              <p id="sch-time-conflict-hint" class="text-[10.5px] text-[#556B60] tabular-nums"></p>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -13755,7 +13832,7 @@
               </div>
               <div class="flex items-center gap-2">
                 <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
-                <button type="submit" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Jadwal</button>
+                <button id="sch-submit-btn" type="submit" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Jadwal</button>
               </div>
             </div>
           </form>
@@ -13767,6 +13844,53 @@
       refreshScheduleBlockingTypeOptions(blockingTypeVal);
       applyScheduleModalTeamFilter();
       updateScheduleModalLineupCount();
+      renderScheduleModalTimeConflictState();
+    }
+
+    function renderScheduleModalTimeConflictState() {
+      const formEl = document.getElementById("sch-modal-form");
+      const dateEl = document.getElementById("sch-date-input");
+      const timeEl = document.getElementById("sch-time-input");
+      const hintEl = document.getElementById("sch-time-conflict-hint");
+      const submitBtn = document.getElementById("sch-submit-btn");
+      if (!dateEl || !timeEl || !hintEl) return;
+
+      const editId = formEl ? String(formEl.getAttribute("data-edit-id") || "") : "";
+      const dateVal = String(dateEl.value || "").trim();
+      const timeVal = String(timeEl.value || "").trim();
+      const rangeStr = formatShowTimeRange(timeVal);
+      const conflicts = findScheduleTimeConflicts(dateVal, timeVal, editId);
+      const sameDayShows = dateVal
+        ? theaterSchedules
+            .filter(s => s && s.id !== editId && String(s.date || "").trim() === dateVal)
+            .sort((a, b) => (parseShowTimeToMinutes(a.time) || 0) - (parseShowTimeToMinutes(b.time) || 0))
+        : [];
+
+      if (conflicts.length > 0) {
+        const listTxt = conflicts
+          .map(c => `${formatShowTimeRange(c.time)} · ${getScheduleDisplayTitle(c)}`)
+          .join(", ");
+        hintEl.className = "text-[10.5px] font-semibold text-[#B91B46] bg-[#FFF1F5] border border-[#F3B2C2] rounded-xl px-2.5 py-1.5 tabular-nums";
+        hintEl.textContent = `⚠ Slot jam bentrok (durasi show 3 jam): ${rangeStr} bertabrakan dengan ${listTxt}. Pilih jam lain atau ubah tanggal.`;
+        timeEl.classList.add("border-[#E11D48]", "bg-[#FFF5F7]");
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add("opacity-50", "cursor-not-allowed");
+        }
+      } else {
+        hintEl.className = "text-[10.5px] text-[#556B60] tabular-nums";
+        const otherSlots = sameDayShows.length
+          ? ` · Terisi di tgl ini: ${sameDayShows.map(s => `${formatShowTimeRange(s.time)} (${getScheduleDisplayTitle(s)})`).join(", ")}`
+          : "";
+        hintEl.textContent = rangeStr
+          ? `Estimasi show: ${rangeStr} (durasi 3 jam)${otherSlots}`
+          : "Setiap show teater berdurasi 3 jam.";
+        timeEl.classList.remove("border-[#E11D48]", "bg-[#FFF5F7]");
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        }
+      }
     }
 
     function renderScheduleModalTeamToggles() {
@@ -13945,6 +14069,28 @@
       conflictPosList.sort((a, b) => a.pos - b.pos);
       const conflictPosSet = new Set(conflictPosList.map(c => c.pos));
 
+      const sel = document.getElementById("sch-blocking-lineup-type");
+      const preferredKey = normalizeLineupTypeKey(sel?.value || "");
+
+      // Sort line-up cards by blocking order (active type first -> S > B1 > B2 -> position -> name)
+      const gridEl = document.getElementById("sch-lineup-grid");
+      if (gridEl) {
+        const items = [...gridEl.querySelectorAll(".sch-lineup-item")];
+        const sortedItems = [...items].sort((a, b) => {
+          const cbA = a.querySelector('input[name="lineupIds"]');
+          const cbB = b.querySelector('input[name="lineupIds"]');
+          const mA = getScheduleMemberBlockingSortMeta(cbA ? bMap.get(cbA.value) : null, preferredKey);
+          const mB = getScheduleMemberBlockingSortMeta(cbB ? bMap.get(cbB.value) : null, preferredKey);
+          if (mA.group !== mB.group) return mA.group - mB.group;
+          if (mA.pos !== mB.pos) return mA.pos - mB.pos;
+          return (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "", "id");
+        });
+        const orderChanged = sortedItems.some((el, i) => el !== items[i]);
+        if (orderChanged) {
+          sortedItems.forEach(el => gridEl.appendChild(el));
+        }
+      }
+
       document.querySelectorAll("#sch-lineup-grid .sch-lineup-item").forEach(lbl => {
         const cb = lbl.querySelector('input[name="lineupIds"]');
         const badge = lbl.querySelector(".sch-blk-badge");
@@ -13960,12 +14106,14 @@
         lbl.removeAttribute("title");
         if (!info) return;
 
-        const baseCls = info.key === "sonichi"
+        const sortMeta = getScheduleMemberBlockingSortMeta(info, preferredKey);
+        const disp = sortMeta.displayEntry || info;
+        const baseCls = disp.key === "sonichi"
           ? "bg-[#E7F7EF] text-[#0C6442] border border-[#B4DEC8]"
-          : (info.key === "backup1"
+          : (disp.key === "backup1"
             ? "bg-[#EDF5FC] text-[#1D5687] border border-[#B7D5EE]"
             : "bg-[#FFF6DF] text-[#8A5A00] border border-[#ECD18A]");
-        const baseText = `B${info.pos}${info.isCenter && info.pos === 1 ? "★" : ""}·${info.short}`;
+        const baseText = `B${disp.pos}${disp.isCenter && disp.pos === 1 ? "★" : ""}·${disp.short}`;
 
         if (cb.checked) {
           const hitPos = info.allPos.find(p => conflictPosSet.has(p));
@@ -13981,7 +14129,7 @@
           } else if (badge) {
             badge.className = `sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums ${baseCls}`;
             badge.textContent = baseText;
-            lbl.title = `Default Bloking ${info.trackCode}: Blok ${info.pos} (${info.label})`;
+            lbl.title = `Default Bloking ${info.trackCode}: Blok ${disp.pos} (${disp.label})`;
           }
         } else {
           const blockedPos = info.allPos.find(p => occupiedPos.has(p));
@@ -13999,7 +14147,7 @@
           } else if (badge) {
             badge.className = `sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums ${baseCls}`;
             badge.textContent = baseText;
-            lbl.title = `Default Bloking ${info.trackCode}: Blok ${info.pos} (${info.label})`;
+            lbl.title = `Default Bloking ${info.trackCode}: Blok ${disp.pos} (${disp.label})`;
           }
         }
       });
@@ -14010,14 +14158,12 @@
           const summary = conflictPosList.map(c => `Blok ${c.pos} (${c.holders.map(h => h.name).join(" & ")})`).join(" · ");
           hint.innerHTML = `<span class="text-[#B91B46] font-bold">⚠ Bentrok bloking: ${escapeHtml(summary)}</span> — lepaskan salah satu sebelum menyimpan.`;
         } else {
-          const sel = document.getElementById("sch-blocking-lineup-type");
-          const key = normalizeLineupTypeKey(sel?.value || "");
           const defTrack = sl ? getTheaterDefaultBlockingTrack(sl) : null;
           const refLabel = defTrack ? `acuan ${escapeHtml(defTrack.code)}` : "belum ada acuan";
-          if (!key) {
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Kunci anti-bentrok aktif (${refLabel}) — member di nomor bloking sama tidak dapat tampil bersama.`;
+          if (!preferredKey) {
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking (S → B1 → B2) · Kunci anti-bentrok aktif (${refLabel}).`;
           } else {
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Jenis aktif: <strong>${escapeHtml(getM01SlotLabel(key))}</strong> · Kunci anti-bentrok aktif (${refLabel}).`;
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Urut <strong>${escapeHtml(getM01SlotLabel(preferredKey))}</strong> · Kunci anti-bentrok aktif (${refLabel}).`;
           }
         }
       }
@@ -14163,6 +14309,15 @@
       const setlistId = String(fd.get("setlistId") || "");
       const sl = theaterSetlists.find(s => s.id === setlistId);
       const lineupMemberIds = fd.getAll("lineupIds").map(String);
+      const dateVal = String(fd.get("date") || "").trim();
+      const timeVal = String(fd.get("time") || "19:00").trim();
+      const timeConflicts = findScheduleTimeConflicts(dateVal, timeVal, editId);
+      if (timeConflicts.length > 0) {
+        const detail = timeConflicts.map(c => `${formatShowTimeRange(c.time)} (${getScheduleDisplayTitle(c)})`).join(", ");
+        showToast(`Slot jam bentrok! Show teater berdurasi 3 jam — ${formatShowTimeRange(timeVal)} bertabrakan dengan ${detail}.`, "error");
+        renderScheduleModalTimeConflictState();
+        return;
+      }
       const conflicts = findScheduleBlockingConflicts(sl, lineupMemberIds);
       if (conflicts.length > 0) {
         const detail = conflicts.map(c => `Blok ${c.pos}: ${c.members.map(m => `${m.name} (${m.short})`).join(" & ")}`).join(" | ");
@@ -14172,8 +14327,8 @@
       }
       const record = normalizeScheduleItem({
         id: editId || uid("sch"),
-        date: String(fd.get("date") || ""),
-        time: String(fd.get("time") || "19:00"),
+        date: dateVal,
+        time: timeVal,
         setlistId,
         category: sl ? sl.category : "SUB48",
         performingTeams: [...schModalSelectedTeams],
@@ -14655,15 +14810,17 @@
         theaterSchedules = theaterSchedules.filter(s => !String(s.date).startsWith(monthPrefix));
       }
 
-      const existingKeys = new Set(theaterSchedules.map(s => `${s.date}|${s.time}`));
       const runningCounts = getMonthAppearanceCounts(y, m);
       const daysInMonth = new Date(y, m + 1, 0).getDate();
+      let skippedTimeConflicts = 0;
       const created = [];
       let rot = 0;
 
       const addSlot = (iso, time, note) => {
-        const k = `${iso}|${time}`;
-        if (existingKeys.has(k)) return;
+        if (findScheduleTimeConflicts(iso, time).length > 0) {
+          skippedTimeConflicts++;
+          return;
+        }
         const sl = pool[rot % pool.length];
         rot++;
         let performingTeams = normalizePerformingTeams(null, sl.category);
@@ -14706,7 +14863,6 @@
         });
         theaterSchedules.push(rec);
         created.push(rec);
-        existingKeys.add(k);
       };
 
       for (let d = 1; d <= daysInMonth; d++) {
@@ -14749,7 +14905,7 @@
       saveTheaterSchedules();
       closeModal();
       renderSchedule();
-      showToast(`${created.length} jadwal show otomatis dibuat untuk ${SCHEDULE_MONTHS_ID[m]} ${y}.`, "success");
+      showToast(`${created.length} jadwal show otomatis dibuat untuk ${SCHEDULE_MONTHS_ID[m]} ${y}${skippedTimeConflicts > 0 ? ` (${skippedTimeConflicts} slot dilewati karena bentrok durasi 3 jam)` : ""}.`, "success");
     }
 
     function quickScheduleSeitansai(memberId) {
@@ -14782,11 +14938,28 @@
         const sl = theaterSetlists.find(s => !s.isInactive && s.category === mObj.currentTeam) || theaterSetlists.find(s => !s.isInactive) || theaterSetlists[0];
         if (!sl) return;
         const maxDay = new Date(y, mo + 1, 0).getDate();
-        const iso = toISODateLocal(new Date(y, mo, Math.min(bDay, maxDay)));
+        const startDay = Math.min(bDay, maxDay);
+        const preferredTimes = ["19:00", "16:00", "14:00", "13:00", "10:00"];
+        let chosenIso = "";
+        let chosenTime = "";
+        for (let offset = 0; offset < maxDay; offset++) {
+          const dayNum = ((startDay - 1 + offset) % maxDay) + 1;
+          const isoTry = toISODateLocal(new Date(y, mo, dayNum));
+          const freeTime = preferredTimes.find(t => findScheduleTimeConflicts(isoTry, t).length === 0);
+          if (freeTime) {
+            chosenIso = isoTry;
+            chosenTime = freeTime;
+            break;
+          }
+        }
+        if (!chosenIso) {
+          showToast(`Tidak ada slot kosong (durasi 3 jam) untuk Seitansai ${mObj.nickName || mObj.fullName} di ${SCHEDULE_MONTHS_ID[mo]} ${y}.`, "warning");
+          return;
+        }
         theaterSchedules.push(normalizeScheduleItem({
           id: uid("sch"),
-          date: iso,
-          time: "19:00",
+          date: chosenIso,
+          time: chosenTime,
           setlistId: sl.id,
           category: sl.category,
           setlistTitle: sl.title,
@@ -14797,7 +14970,7 @@
         }));
         saveTheaterSchedules();
         renderSchedule();
-        showToast(`Show Seitansai baru dibuat untuk ${mObj.nickName || mObj.fullName}.`, "success");
+        showToast(`Show Seitansai baru dibuat untuk ${mObj.nickName || mObj.fullName} (${formatShortDateID(chosenIso)} · ${formatShowTimeRange(chosenTime)}).`, "success");
       }
     }
 
@@ -15025,19 +15198,102 @@
     function normalizeMngEvent(ev, idx = 0) {
       const mode = MNG_MODES.includes(ev?.mode) ? ev.mode : "2SHOT";
       const lanes = Array.isArray(ev?.lanes) && ev.lanes.length ? ev.lanes.map(String) : ["Jalur 1", "Jalur 2", "Jalur 3"];
-      const sessions = Array.isArray(ev?.sessions) && ev.sessions.length
+      const rawSessions = Array.isArray(ev?.sessions) && ev.sessions.length
         ? ev.sessions.map((s, si) => ({ id: s?.id || `ses${si + 1}`, label: String(s?.label || `Sesi ${si + 1}`), time: String(s?.time || "10:00 - 11:00") }))
         : [{ id: "ses1", label: "Sesi 1", time: "10:00 - 11:00" }];
-      return {
+      const base = {
         id: ev?.id || `mng_${Date.now()}_${idx}`,
         mode,
         title: String(ev?.title || `${mode} Baru`).trim(),
         date: String(ev?.date || "").trim(),
         venue: String(ev?.venue || "").trim(),
         lanes,
-        sessions,
+        sessions: rawSessions,
         slots: (ev?.slots && typeof ev.slots === "object") ? ev.slots : {}
       };
+      if (mode === "Online Talking") {
+        const seenSesIds = new Set();
+        const rawDays = Array.isArray(ev?.days) && ev.days.length
+          ? ev.days
+          : [{ id: "day1", date: base.date, sessions: rawSessions }];
+        const days = rawDays.map((d, di) => {
+          const dSesRaw = Array.isArray(d?.sessions) && d.sessions.length
+            ? d.sessions
+            : [{ id: `d${di + 1}_ses1`, label: "Sesi 1", time: "10:00 - 11:00" }];
+          const dSessions = dSesRaw.map((s, si) => {
+            let sid = String(s?.id || `d${di + 1}_ses${si + 1}`);
+            if (seenSesIds.has(sid)) sid = `d${di + 1}_${sid}_${si + 1}`;
+            seenSesIds.add(sid);
+            return {
+              id: sid,
+              label: String(s?.label || `Sesi ${si + 1}`),
+              time: String(s?.time || "10:00 - 11:00")
+            };
+          });
+          return {
+            id: String(d?.id || `day${di + 1}`),
+            date: String(d?.date || "").trim(),
+            sessions: dSessions
+          };
+        });
+        base.days = days;
+        base.date = days[0]?.date || base.date;
+        base.sessions = days.flatMap(d => d.sessions);
+      }
+      return base;
+    }
+
+    function isMultiDayOtEvent(ev) {
+      return Boolean(ev && ev.mode === "Online Talking" && Array.isArray(ev.days) && ev.days.length > 0);
+    }
+
+    function syncMngOtMirrors(ev) {
+      if (!isMultiDayOtEvent(ev)) return;
+      ev.days.sort((a, b) => {
+        const da = parseFlexibleDate(a.date);
+        const db = parseFlexibleDate(b.date);
+        const ta = da ? da.getTime() : Number.POSITIVE_INFINITY;
+        const tb = db ? db.getTime() : Number.POSITIVE_INFINITY;
+        if (ta !== tb) return ta - tb;
+        return String(a.id || "").localeCompare(String(b.id || ""));
+      });
+      ev.date = ev.days[0]?.date || ev.date || "";
+      ev.sessions = ev.days.flatMap(d => d.sessions || []);
+    }
+
+    function getMngEventSessionsWithDates(ev) {
+      if (!ev) return [];
+      if (isMultiDayOtEvent(ev)) {
+        const out = [];
+        ev.days.forEach(d => {
+          (d.sessions || []).forEach(ses => {
+            out.push({ ses, date: d.date || ev.date || "", dayId: d.id });
+          });
+        });
+        return out;
+      }
+      return (ev.sessions || []).map(ses => ({ ses, date: ev.date || "", dayId: "" }));
+    }
+
+    function getMngSessionDate(ev, sesId) {
+      if (!ev) return "";
+      if (isMultiDayOtEvent(ev)) {
+        for (const d of ev.days) {
+          if ((d.sessions || []).some(s => s.id === sesId)) return d.date || ev.date || "";
+        }
+      }
+      return ev.date || "";
+    }
+
+    function formatMngEventDateLabel(ev) {
+      if (!ev) return "";
+      if (isMultiDayOtEvent(ev)) {
+        const dates = ev.days.map(d => d.date).filter(Boolean).sort();
+        if (!dates.length) return "";
+        if (dates.length === 1) return formatShortDateID(dates[0]);
+        return `${formatShortDateID(dates[0]).replace(/^.+,\s*/, "")} – ${formatShortDateID(dates[dates.length - 1]).replace(/^.+,\s*/, "")} (${ev.days.length} hari)`;
+      }
+      return ev.date ? formatShortDateID(ev.date) : "";
     }
 
     function loadMngData() {
@@ -15237,6 +15493,7 @@
         const totalSold = selected ? Object.values(selected.slots || {}).filter(v => v && v.memberId && v.status === "Sold Out").length : 0;
         if (metricsInline) {
           metricsInline.innerHTML = selected ? `
+            ${isMultiDayOtEvent(selected) ? `<span><strong class="text-[#17231D]">${selected.days.length}</strong> hari</span><span aria-hidden="true">·</span>` : ""}
             <span><strong class="text-[#17231D]">${selected.sessions.length}</strong> sesi</span>
             <span aria-hidden="true">·</span>
             <span><strong class="text-[#17231D]">${totalFilled}</strong> slot terisi</span>
@@ -15255,7 +15512,10 @@
               </div>
               ${modeEvents.length > 0 ? `
                 <select onchange="uiState.mngSelectedEventId=this.value;renderEvents()" class="field-input !py-1.5 !text-xs w-auto min-w-[200px] cursor-pointer" aria-label="Pilih acara Meet and Greet">
-                  ${modeEvents.map(ev => `<option value="${escapeHtml(ev.id)}" ${selected && selected.id === ev.id ? 'selected' : ''}>${escapeHtml(ev.title)}${ev.date ? ' · ' + escapeHtml(ev.date) : ''}</option>`).join("")}
+                  ${modeEvents.map(ev => {
+                    const dl = formatMngEventDateLabel(ev);
+                    return `<option value="${escapeHtml(ev.id)}" ${selected && selected.id === ev.id ? 'selected' : ''}>${escapeHtml(ev.title)}${dl ? ' · ' + escapeHtml(dl) : ''}</option>`;
+                  }).join("")}
                 </select>
               ` : ""}
             </div>
@@ -15316,10 +15576,19 @@
 
       const catEvents = eventsList.filter(e => e.category === sub);
       const q = uiState.eventsSearch.trim().toLowerCase();
-      const filteredEvents = catEvents.filter(ev => {
-        if (!q) return true;
-        return [ev.title, ev.code, ev.venue, ...(ev.tracks || []).map(t => t.title)].some(v => String(v || "").toLowerCase().includes(q));
-      });
+      const filteredEvents = catEvents
+        .filter(ev => {
+          if (!q) return true;
+          return [ev.title, ev.code, ev.venue, ...(ev.tracks || []).map(t => t.title)].some(v => String(v || "").toLowerCase().includes(q));
+        })
+        .sort((a, b) => {
+          const da = parseFlexibleDate(a.date);
+          const db = parseFlexibleDate(b.date);
+          const ta = da ? da.getTime() : Number.NEGATIVE_INFINITY;
+          const tb = db ? db.getTime() : Number.NEGATIVE_INFINITY;
+          if (ta !== tb) return tb - ta;
+          return String(b.id || "").localeCompare(String(a.id || ""));
+        });
       const totalSongs = catEvents.reduce((sum, ev) => sum + (ev.tracks || []).filter(t => t.kind === "song" && !isOvertureTrack(t)).length, 0);
 
       if (metricsInline) {
@@ -15364,6 +15633,131 @@
       const srcArg = source === "birthday" ? "birthday" : "events";
       const filledSlots = Object.values(selected.slots || {}).filter(s => s && s.memberId);
       const allFilledSoldOut = filledSlots.length > 0 && filledSlots.every(s => s.status === "Sold Out");
+
+      // Multi-day JKT48 VC-style layout exclusively for Online Talking (2SHOT & MnG untouched!)
+      if (isMultiDayOtEvent(selected)) {
+        const hdrBg = srcArg === "birthday" ? "bg-[#C92A63]" : "bg-[#00A86B]";
+        const dateRangeTxt = formatMngEventDateLabel(selected) || "Tanggal belum diatur";
+        return `
+          <div class="glass-shell rounded-[22px] p-4 space-y-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E7EFEA]">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2 text-xs text-[#566C61]">
+                  <span class="font-bold text-[#17231D]">Online Talking</span>
+                  <span aria-hidden="true">·</span>
+                  <span class="tabular-nums">${escapeHtml(dateRangeTxt)}</span>
+                  ${selected.venue ? `<span aria-hidden="true">·</span><span>${escapeHtml(selected.venue)}</span>` : ""}
+                </div>
+                <h2 class="font-display font-bold text-lg text-[#17231D] mt-0.5 truncate">${escapeHtml(selected.title)}</h2>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+                <button type="button" onclick="addMngOtDay('${selected.id}', '${srcArg}')" class="btn-primary px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap">+ Hari</button>
+                <button type="button" onclick="addMngLane('${selected.id}', '${srcArg}')" class="btn-soft px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap">+ Room</button>
+                <button type="button" onclick="setAllMngSlotsSoldOut('${selected.id}', '${srcArg}')" ${filledSlots.length ? "" : "disabled"} class="px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap transition-colors ${filledSlots.length ? (allFilledSoldOut ? 'bg-[#EAF6EF] text-[#1D6A40] border border-[#CFE4D8] hover:bg-[#D7EFE1]' : 'bg-[#FFF0F4] text-[#B91B46] border border-[#F5CEDB] hover:bg-[#FDE0E9]') : 'bg-[#F2F5F3] text-[#9BA9A2] cursor-not-allowed'}" title="${allFilledSoldOut ? 'Ubah semua slot terisi kembali ke Tersedia' : 'Ubah semua slot terisi menjadi Sold Out'}">${allFilledSoldOut ? 'Reset Tersedia' : 'Semua Sold Out'}</button>
+                <button type="button" onclick="openMngEventModal('${selected.id}', '${srcArg}')" class="px-2.5 py-1.5 rounded-lg font-semibold text-[#216E43] hover:bg-[#EAF6EF] cursor-pointer">Edit</button>
+                <button type="button" onclick="deleteMngEvent('${selected.id}', '${srcArg}')" class="px-2.5 py-1.5 rounded-lg font-semibold text-[#B91B46] hover:bg-[#FDEEF3] cursor-pointer">Hapus</button>
+              </div>
+            </div>
+
+            <div class="space-y-3.5">
+              ${selected.days.map((day, di) => {
+                const daySes = Array.isArray(day.sessions) ? day.sessions : [];
+                const dayFilled = daySes.reduce((sum, ses) => {
+                  return sum + selected.lanes.filter((_, li) => (selected.slots || {})[`${li}|${ses.id}`]?.memberId).length;
+                }, 0);
+                return `
+                  <div class="rounded-2xl border border-[#DCE8E1] bg-white overflow-hidden">
+                    <div class="${hdrBg} text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <span class="font-display font-extrabold text-xs uppercase tracking-wide whitespace-nowrap">${escapeHtml(day.date ? formatShortDateID(day.date) : `Hari ${di + 1}`)}</span>
+                        <input
+                          type="date"
+                          value="${escapeHtml(day.date || "")}"
+                          onchange="updateMngOtDayDate('${selected.id}', '${escapeHtml(day.id)}', this.value, '${srcArg}')"
+                          aria-label="Ubah tanggal hari ${di + 1}"
+                          title="Ubah tanggal hari ini"
+                          class="text-[10.5px] font-semibold tabular-nums px-1.5 py-0.5 rounded-lg bg-white/20 text-white border border-white/30 cursor-pointer [color-scheme:dark]"
+                        />
+                        <span class="text-[10.5px] opacity-90 tabular-nums">· ${daySes.length} sesi · ${dayFilled} terisi</span>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0 text-[11px]">
+                        <button type="button" onclick="addMngOtSession('${selected.id}', '${escapeHtml(day.id)}', '${srcArg}')" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 font-semibold cursor-pointer whitespace-nowrap">+ Sesi</button>
+                        ${selected.days.length > 1
+                          ? `<button type="button" onclick="removeMngOtDay('${selected.id}', '${escapeHtml(day.id)}', '${srcArg}')" class="w-6 h-6 rounded-lg bg-white/15 hover:bg-[#B91B46] font-bold flex items-center justify-center cursor-pointer" title="Hapus hari ini" aria-label="Hapus hari ini">×</button>`
+                          : ""}
+                      </div>
+                    </div>
+
+                    <div class="mng-table-wrap">
+                      <table class="mng-table text-xs tabular-nums">
+                        <colgroup>
+                          <col style="width:128px" />
+                          ${selected.lanes.map(() => `<col style="width:126px" />`).join("")}
+                        </colgroup>
+                        <thead>
+                          <tr class="${srcArg === 'birthday' ? 'bg-[#FDF4F7]' : 'bg-[#F5FAF7]'}">
+                            <th class="mng-sticky-lane py-2 px-2 text-[10px] uppercase tracking-wide text-left">Sesi / Waktu</th>
+                            ${selected.lanes.map((lane, li) => `
+                              <th class="py-2 px-2 text-center">
+                                <div class="flex items-center justify-center gap-1">
+                                  <span class="text-[10.5px] font-bold text-[#17231D] truncate">${escapeHtml(lane)}</span>
+                                  ${selected.lanes.length > 1
+                                    ? `<button type="button" onclick="removeMngLane('${selected.id}', ${li}, '${srcArg}')" class="w-4 h-4 rounded flex items-center justify-center text-[#B91B46] hover:bg-[#FDEEF3] text-[12px] font-bold leading-none shrink-0 cursor-pointer" title="Hapus ${escapeHtml(lane)}" aria-label="Hapus ${escapeHtml(lane)}">×</button>`
+                                    : ""}
+                                </div>
+                              </th>
+                            `).join("")}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${daySes.map(ses => `
+                            <tr>
+                              <td class="mng-sticky-lane py-1.5 px-2 text-left">
+                                <button type="button" onclick="openMngOtSessionEditModal('${selected.id}', '${escapeHtml(day.id)}', '${escapeHtml(ses.id)}', '${srcArg}')" class="w-full text-left cursor-pointer ${srcArg === 'birthday' ? 'hover:text-[#C92A63]' : 'hover:text-[#00A86B]'} transition-colors" title="Klik untuk edit nama/jam sesi">
+                                  <div class="font-display font-bold text-[11px] text-[#17231D] leading-tight">${escapeHtml(ses.label)}</div>
+                                  <div class="text-[10px] font-medium text-[#5A6F64] leading-tight">${escapeHtml(ses.time)}</div>
+                                </button>
+                              </td>
+                              ${selected.lanes.map((_, li) => {
+                                const key = `${li}|${ses.id}`;
+                                const slot = (selected.slots || {})[key];
+                                const mObj = slot?.memberId ? members.find(m => m.id === slot.memberId) : null;
+                                if (!mObj) {
+                                  return `<td class="p-1.5"><button type="button" onclick="openMngSlotModal('${selected.id}', ${li}, '${escapeHtml(ses.id)}', '${srcArg}')" class="mng-empty-btn">+ Isi</button></td>`;
+                                }
+                                const st = getTeamStyle(mObj.currentTeam);
+                                const matchTeam = tf === "all" || mObj.currentTeam === tf;
+                                const matchQ = !q || [mObj.fullName, mObj.nickName, mObj.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
+                                const dimmed = !matchTeam || !matchQ;
+                                const isSold = slot.status === "Sold Out";
+                                return `
+                                  <td class="p-1.5">
+                                    <button
+                                      type="button"
+                                      onclick="openMngSlotModal('${selected.id}', ${li}, '${escapeHtml(ses.id)}', '${srcArg}')"
+                                      class="mng-slot-btn ${isSold ? 'is-soldout' : ''} ${dimmed ? 'opacity-25' : ''}"
+                                      style="background-color:${st.hex};"
+                                      title="${escapeHtml(`${mObj.fullName} (${mObj.currentTeam}) · ${slot.status}${slot.note ? ' · ' + slot.note : ''}`)}"
+                                    >
+                                      <span class="font-display font-bold text-[11.5px] leading-tight truncate">${escapeHtml(mObj.nickName || mObj.fullName)}</span>
+                                      <span class="text-[9.5px] opacity-90 leading-tight truncate">${escapeHtml(slot.status)}${slot.note ? ' · ' + escapeHtml(slot.note) : ''}</span>
+                                    </button>
+                                  </td>
+                                `;
+                              }).join("")}
+                            </tr>
+                          `).join("")}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+
       return `
         <div class="glass-shell rounded-[22px] p-4 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E7EFEA]">
@@ -15870,16 +16264,14 @@
 
     function renderConcertCardsGridHtml(list, stCat, source = "events") {
       const srcArg = source === "birthday" ? "birthday" : "events";
-      return `
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start">
-          ${list.map(ev => {
-            const songsOnly = (ev.tracks || []).filter(t => t.kind === "song" && !isOvertureTrack(t));
-            const ancCount = (ev.tracks || []).filter(t => t.kind === "anc").length;
-            const vtrCount = (ev.tracks || []).filter(t => t.kind === "anc" && String(t.code || "").toUpperCase() === "VTR").length;
-            const onlyAncCount = ancCount - vtrCount;
-            const isExpanded = Array.isArray(uiState.expandedEventIds) && uiState.expandedEventIds.includes(ev.id);
-            const dateCompact = ev.date ? formatShortDateID(ev.date).replace(/^.+,\s*/, '') : '';
-            return `
+      const renderCard = (ev) => {
+        const songsOnly = (ev.tracks || []).filter(t => t.kind === "song" && !isOvertureTrack(t));
+        const ancCount = (ev.tracks || []).filter(t => t.kind === "anc").length;
+        const vtrCount = (ev.tracks || []).filter(t => t.kind === "anc" && String(t.code || "").toUpperCase() === "VTR").length;
+        const onlyAncCount = ancCount - vtrCount;
+        const isExpanded = Array.isArray(uiState.expandedEventIds) && uiState.expandedEventIds.includes(ev.id);
+        const dateCompact = ev.date ? formatShortDateID(ev.date).replace(/^.+,\s*/, '') : '';
+        return `
               <article class="event-card rounded-[20px] overflow-hidden flex flex-col min-w-0">
                 <div
                   role="button"
@@ -16003,7 +16395,16 @@
                 ` : ``}
               </article>
             `;
-          }).join("")}
+      };
+      const cols = [[], [], []];
+      list.forEach((ev, idx) => cols[idx % 3].push(ev));
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start">
+          ${cols.filter(c => c.length > 0).map(col => `
+            <div class="flex flex-col gap-3.5 min-w-0">
+              ${col.map(renderCard).join("")}
+            </div>
+          `).join("")}
         </div>
       `;
     }
@@ -16047,6 +16448,7 @@
         const totalSold = selected ? Object.values(selected.slots || {}).filter(v => v && v.memberId && v.status === "Sold Out").length : 0;
         if (metricsInline) {
           metricsInline.innerHTML = selected ? `
+            ${isMultiDayOtEvent(selected) ? `<span><strong class="text-[#17231D]">${selected.days.length}</strong> hari</span><span aria-hidden="true">·</span>` : ""}
             <span><strong class="text-[#17231D]">${selected.sessions.length}</strong> sesi</span>
             <span aria-hidden="true">·</span>
             <span><strong class="text-[#17231D]">${totalFilled}</strong> slot terisi</span>
@@ -16065,7 +16467,10 @@
               </div>
               ${modeEvents.length > 0 ? `
                 <select onchange="uiState.birthdayMngSelectedEventId=this.value;renderBirthday()" class="field-input !py-1.5 !text-xs w-auto min-w-[200px] cursor-pointer" aria-label="Pilih acara Birthday Meet and Greet">
-                  ${modeEvents.map(ev => `<option value="${escapeHtml(ev.id)}" ${selected && selected.id === ev.id ? 'selected' : ''}>${escapeHtml(ev.title)}${ev.date ? ' · ' + escapeHtml(ev.date) : ''}</option>`).join("")}
+                  ${modeEvents.map(ev => {
+                    const dl = formatMngEventDateLabel(ev);
+                    return `<option value="${escapeHtml(ev.id)}" ${selected && selected.id === ev.id ? 'selected' : ''}>${escapeHtml(ev.title)}${dl ? ' · ' + escapeHtml(dl) : ''}</option>`;
+                  }).join("")}
                 </select>
               ` : ""}
             </div>
@@ -17033,17 +17438,17 @@
       ];
       for (const pool of pools) {
         for (const ev of pool.list) {
-          if (ev.date !== dateStr) continue;
-          const sesMap = new Map((ev.sessions || []).map(s => [s.id, s]));
+          const sesEntries = getMngEventSessionsWithDates(ev);
+          const sesDateMap = new Map(sesEntries.map(x => [x.ses.id, { ses: x.ses, date: x.date }]));
           for (const [k, slot] of Object.entries(ev.slots || {})) {
             if (!slot || slot.memberId !== memberId) continue;
             if (ev.id === excludeEventId && k === excludeSlotKey) continue;
             const sepIdx = k.indexOf("|");
             const laneIdx = sepIdx >= 0 ? Number(k.slice(0, sepIdx)) : -1;
             const slotSesId = sepIdx >= 0 ? k.slice(sepIdx + 1) : "";
-            const ses = sesMap.get(slotSesId);
-            if (!ses) continue;
-            if (!doMngTimesOverlap(ses.time, sessionTime)) continue;
+            const info = sesDateMap.get(slotSesId);
+            if (!info || info.date !== dateStr) continue;
+            if (!doMngTimesOverlap(info.ses.time, sessionTime)) continue;
             conflicts.push({
               menuLabel: pool.menuLabel,
               poolSource: pool.source,
@@ -17053,9 +17458,9 @@
               slotKey: k,
               laneIdx,
               laneLabel: ev.lanes?.[laneIdx] || `Jalur ${laneIdx + 1}`,
-              sessionId: ses.id,
-              sessionLabel: ses.label,
-              sessionTime: ses.time
+              sessionId: info.ses.id,
+              sessionLabel: info.ses.label,
+              sessionTime: info.ses.time
             });
           }
         }
@@ -17077,22 +17482,22 @@
       ];
       for (const pool of pools) {
         for (const ev of pool.list) {
-          if (ev.date !== dateStr) continue;
-          const sesMap = new Map((ev.sessions || []).map(s => [s.id, s]));
+          const sesEntries = getMngEventSessionsWithDates(ev);
+          const sesDateMap = new Map(sesEntries.map(x => [x.ses.id, { ses: x.ses, date: x.date }]));
           for (const [k, slot] of Object.entries(ev.slots || {})) {
             if (!slot || slot.memberId !== memberId) continue;
             if (ev.id === excludeEventId && k === excludeSlotKey) continue;
             const sepIdx = k.indexOf("|");
             const laneIdx = sepIdx >= 0 ? Number(k.slice(0, sepIdx)) : -1;
             const slotSesId = sepIdx >= 0 ? k.slice(sepIdx + 1) : "";
-            const ses = sesMap.get(slotSesId);
-            if (!ses || doMngTimesOverlap(ses.time, sessionTime)) continue;
+            const info = sesDateMap.get(slotSesId);
+            if (!info || info.date !== dateStr || doMngTimesOverlap(info.ses.time, sessionTime)) continue;
             others.push({
               menuLabel: pool.menuLabel,
               mode: ev.mode,
               laneLabel: ev.lanes?.[laneIdx] || `Jalur ${laneIdx + 1}`,
-              sessionLabel: ses.label,
-              sessionTime: ses.time
+              sessionLabel: info.ses.label,
+              sessionTime: info.ses.time
             });
           }
         }
@@ -17118,8 +17523,9 @@
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal</label>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">${mode === "Online Talking" ? "Tanggal Hari Pertama" : "Tanggal"}</label>
                 <input type="date" name="date" required value="${escapeHtml(ev?.date || getEffectiveReferenceDateIso())}" class="field-input tabular-nums" />
+                ${mode === "Online Talking" ? `<p class="text-[10px] text-[#556B60] mt-1">Hari lainnya bisa langsung ditambah dengan tombol <strong>+ Hari</strong>.</p>` : ""}
               </div>
             </div>
             <div>
@@ -17157,10 +17563,22 @@
       if (editId) {
         const ev = list.find(x => x.id === editId);
         if (ev) {
+          const prevMode = ev.mode;
           ev.mode = mode;
           ev.title = String(fd.get("title") || ev.title).trim();
-          ev.date = String(fd.get("date") || ev.date);
+          const newDate = String(fd.get("date") || ev.date);
+          ev.date = newDate;
           ev.venue = String(fd.get("venue") || "").trim();
+          if (mode === "Online Talking") {
+            if (!isMultiDayOtEvent(ev)) {
+              ev.days = [{ id: "day1", date: newDate, sessions: [...(ev.sessions || [])] }];
+            } else if (prevMode === "Online Talking" && ev.days[0]) {
+              ev.days[0].date = newDate;
+            }
+            syncMngOtMirrors(ev);
+          } else {
+            delete ev.days;
+          }
           store.setMode(mode);
           store.setSelectedId(ev.id);
         }
@@ -17225,6 +17643,151 @@
       store.save();
       store.render();
       showToast(`${prefix} ${ev.lanes.length} ditambahkan.`, "success");
+    }
+
+    function addMngOtDay(evId, source = "events") {
+      const store = getMngStore(source);
+      const ev = store.getList().find(x => x.id === evId);
+      if (!ev || !isMultiDayOtEvent(ev)) return;
+      const lastDay = ev.days[ev.days.length - 1];
+      let nextDate = "";
+      if (lastDay && lastDay.date) {
+        const dt = parseFlexibleDate(lastDay.date);
+        if (dt) {
+          dt.setDate(dt.getDate() + 1);
+          nextDate = toISODateLocal(dt);
+        }
+      }
+      if (!nextDate) nextDate = getEffectiveReferenceDateIso();
+      const dayId = uid("day");
+      const newSessions = [
+        { id: uid("ses"), label: "Sesi 1", time: "16:30 - 17:30" },
+        { id: uid("ses"), label: "Sesi 2", time: "18:00 - 19:00" },
+        { id: uid("ses"), label: "Sesi 3", time: "19:30 - 20:30" }
+      ];
+      ev.days.push({ id: dayId, date: nextDate, sessions: newSessions });
+      syncMngOtMirrors(ev);
+      store.save();
+      store.render();
+      showToast(`Hari baru (${formatShortDateID(nextDate)}) ditambahkan.`, "success");
+    }
+
+    function updateMngOtDayDate(evId, dayId, newDate, source = "events") {
+      const store = getMngStore(source);
+      const ev = store.getList().find(x => x.id === evId);
+      if (!ev || !isMultiDayOtEvent(ev)) return;
+      const day = ev.days.find(d => d.id === dayId);
+      if (!day) return;
+      day.date = String(newDate || "").trim();
+      syncMngOtMirrors(ev);
+      store.save();
+      store.render();
+    }
+
+    function removeMngOtDay(evId, dayId, source = "events") {
+      const store = getMngStore(source);
+      const ev = store.getList().find(x => x.id === evId);
+      if (!ev || !isMultiDayOtEvent(ev)) return;
+      if (ev.days.length <= 1) {
+        showToast("Minimal harus ada 1 hari pada acara Online Talking.", "warning");
+        return;
+      }
+      const idx = ev.days.findIndex(d => d.id === dayId);
+      if (idx < 0) return;
+      const removed = ev.days[idx];
+      const sesIds = new Set((removed.sessions || []).map(s => s.id));
+      Object.keys(ev.slots || {}).forEach(k => {
+        const sid = k.slice(k.indexOf("|") + 1);
+        if (sesIds.has(sid)) delete ev.slots[k];
+      });
+      ev.days.splice(idx, 1);
+      syncMngOtMirrors(ev);
+      store.save();
+      store.render();
+      showToast(`Hari ${removed.date ? formatShortDateID(removed.date) : ""} dihapus.`, "info");
+    }
+
+    function addMngOtSession(evId, dayId, source = "events") {
+      const store = getMngStore(source);
+      const ev = store.getList().find(x => x.id === evId);
+      if (!ev || !isMultiDayOtEvent(ev)) return;
+      const day = ev.days.find(d => d.id === dayId);
+      if (!day) return;
+      if (!Array.isArray(day.sessions)) day.sessions = [];
+      const n = day.sessions.length + 1;
+      day.sessions.push({ id: uid("ses"), label: `Sesi ${n}`, time: "19:30 - 20:30" });
+      syncMngOtMirrors(ev);
+      store.save();
+      store.render();
+      showToast(`Sesi ${n} ditambahkan pada ${day.date ? formatShortDateID(day.date) : "hari ini"}.`, "success");
+    }
+
+    function openMngOtSessionEditModal(evId, dayId, sesId, source = "events") {
+      const store = getMngStore(source);
+      const ev = store.getList().find(x => x.id === evId);
+      if (!ev || !isMultiDayOtEvent(ev)) return;
+      const day = ev.days.find(d => d.id === dayId);
+      const ses = day ? (day.sessions || []).find(s => s.id === sesId) : null;
+      if (!day || !ses) return;
+      openModal(
+        `Edit ${ses.label} · ${day.date ? formatShortDateID(day.date) : ""}`,
+        "Ubah nama sesi atau rentang waktu Online Talking.",
+        `
+          <form onsubmit="handleSaveMngOtSession(event, '${evId}', '${escapeHtml(dayId)}', '${escapeHtml(sesId)}', '${store.source}')" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Nama Sesi</label>
+                <input name="label" required value="${escapeHtml(ses.label)}" class="field-input" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Rentang Jam</label>
+                <input name="time" required value="${escapeHtml(ses.time)}" placeholder="16:30 - 17:30" class="field-input tabular-nums" />
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-[#E1EAE5]">
+              ${day.sessions.length > 1 ? `<button type="button" onclick="deleteMngOtSession('${evId}', '${escapeHtml(dayId)}', '${escapeHtml(sesId)}', '${store.source}')" class="text-xs font-semibold text-[#B91B46] hover:underline cursor-pointer">Hapus Sesi</button>` : `<span></span>`}
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
+                <button type="submit" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan</button>
+              </div>
+            </div>
+          </form>
+        `,
+        "max-w-md"
+      );
+    }
+
+    function handleSaveMngOtSession(e, evId, dayId, sesId, source = "events") {
+      e.preventDefault();
+      const store = getMngStore(source);
+      const ev = store.getList().find(x => x.id === evId);
+      if (!ev || !isMultiDayOtEvent(ev)) return;
+      const day = ev.days.find(d => d.id === dayId);
+      const ses = day ? (day.sessions || []).find(s => s.id === sesId) : null;
+      if (!ses) return;
+      const fd = new FormData(e.target);
+      ses.label = String(fd.get("label") || ses.label).trim();
+      ses.time = String(fd.get("time") || ses.time).trim();
+      syncMngOtMirrors(ev);
+      store.save();
+      closeModal();
+      store.render();
+    }
+
+    function deleteMngOtSession(evId, dayId, sesId, source = "events") {
+      const store = getMngStore(source);
+      const ev = store.getList().find(x => x.id === evId);
+      if (!ev || !isMultiDayOtEvent(ev)) return;
+      const day = ev.days.find(d => d.id === dayId);
+      if (!day || day.sessions.length <= 1) return;
+      day.sessions = day.sessions.filter(s => s.id !== sesId);
+      Object.keys(ev.slots || {}).forEach(k => {
+        if (k.endsWith(`|${sesId}`)) delete ev.slots[k];
+      });
+      syncMngOtMirrors(ev);
+      store.save();
+      closeModal();
+      store.render();
     }
 
     function removeMngLane(evId, laneIdx, source = "events") {
@@ -17371,8 +17934,9 @@
       const cur = (ev.slots || {})[key] || { memberId: "", status: "Tersedia", note: "" };
       const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
 
+      const sesDate = getMngSessionDate(ev, sesId);
       openModal(
-        `${ev.lanes[laneIdx] || 'Jalur'} · ${ses.label} (${ses.time})`,
+        `${ev.lanes[laneIdx] || 'Jalur'} · ${ses.label} (${ses.time})${sesDate && isMultiDayOtEvent(ev) ? ` · ${formatShortDateID(sesDate)}` : ""}`,
         "Member boleh mengisi 2+ sesi di hari yang sama selama jamnya tidak bentrok. Member yang bentrok tetap dapat dipindahkan ke jalur/sesi ini.",
         `
           <form onsubmit="handleSaveMngSlot(event, '${evId}', ${laneIdx}, '${escapeHtml(sesId)}', '${store.source}')" class="space-y-4">
@@ -17381,8 +17945,8 @@
               <select id="mng-slot-member-select" name="memberId" onchange="updateMngSlotConflictHint()" class="field-input cursor-pointer">
                 <option value="">— Kosongkan Slot —</option>
                 ${activeMembers.map(m => {
-                  const conflicts = findMngMemberConflicts(m.id, ev.date, ses.time, ev.id, key);
-                  const others = findMngMemberOtherSameDaySessions(m.id, ev.date, ses.time, ev.id, key);
+                  const conflicts = findMngMemberConflicts(m.id, sesDate, ses.time, ev.id, key);
+                  const others = findMngMemberOtherSameDaySessions(m.id, sesDate, ses.time, ev.id, key);
                   const conflictSummary = conflicts.map(c => `${c.menuLabel} ${c.mode} ${c.laneLabel} ${c.sessionLabel} (${c.sessionTime})`).join("; ");
                   const otherSummary = others.map(o => `${o.sessionLabel} ${o.sessionTime}`).join(", ");
                   const labelExtra = conflicts.length
@@ -17437,7 +18001,8 @@
       if (!memberId) {
         delete ev.slots[key];
       } else {
-        const conflicts = findMngMemberConflicts(memberId, ev.date, ses.time, ev.id, key);
+        const sesDate = getMngSessionDate(ev, sesId);
+        const conflicts = findMngMemberConflicts(memberId, sesDate, ses.time, ev.id, key);
         let movedCount = 0;
         let touchedOtherStore = false;
         if (conflicts.length) {
@@ -17488,14 +18053,15 @@
       let filled = 0;
       let cursor = 0;
 
-      for (const ses of ev.sessions) {
+      for (const item of getMngEventSessionsWithDates(ev)) {
+        const { ses, date: sesDate } = item;
         for (let li = 0; li < ev.lanes.length; li++) {
           const key = `${li}|${ses.id}`;
           if (ev.slots[key]?.memberId) continue;
           let chosen = null;
           for (let tries = 0; tries < pool.length; tries++) {
             const candidate = pool[(cursor + tries) % pool.length];
-            if (!findMngMemberConflict(candidate.id, ev.date, ses.time, ev.id, key)) {
+            if (!findMngMemberConflict(candidate.id, sesDate, ses.time, ev.id, key)) {
               chosen = candidate;
               cursor = (cursor + tries + 1) % pool.length;
               break;
@@ -17517,6 +18083,24 @@
       const ev = store.getList().find(x => x.id === evId);
       if (!ev) return;
       const prefix = store.isBirthday ? "BIRTHDAY " : "";
+      if (isMultiDayOtEvent(ev)) {
+        const lines = [`TIMETABLE ${prefix}ONLINE TALKING — ${ev.title}`, formatMngEventDateLabel(ev), ""];
+        ev.days.forEach((d, di) => {
+          lines.push(`=== ${d.date ? formatShortDateID(d.date).toUpperCase() : `HARI ${di + 1}`} ===`);
+          (d.sessions || []).forEach(ses => {
+            const parts = [];
+            ev.lanes.forEach((lane, li) => {
+              const slot = (ev.slots || {})[`${li}|${ses.id}`];
+              const m = slot?.memberId ? members.find(x => x.id === slot.memberId) : null;
+              if (m) parts.push(`${lane}: ${m.nickName || m.fullName}${slot.status === 'Sold Out' ? ' (SO)' : ''}`);
+            });
+            lines.push(`${ses.label} (${ses.time}): ${parts.length ? parts.join(" | ") : "-"}`);
+          });
+          lines.push("");
+        });
+        copyTextToClipboardSafe(lines.join("\n").trim(), `Timetable ${ev.title} berhasil disalin!`);
+        return;
+      }
       const lines = [`TIMETABLE ${prefix}${ev.mode.toUpperCase()} — ${ev.title}`, ev.date ? formatShortDateID(ev.date) : "", ""];
       ev.sessions.forEach(ses => {
         const parts = [];
