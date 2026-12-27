@@ -1233,6 +1233,10 @@
       transform: translateY(-1px);
       opacity: 0.94;
     }
+    .cal-show-chip.is-milestone {
+      background: linear-gradient(125deg, #92400E 0%, #B45309 55%, #D97706 100%) !important;
+      box-shadow: 0 0 0 1.5px #F5B700, 0 2px 6px rgba(146, 64, 14, 0.25);
+    }
     .mng-table-wrap {
       overflow-x: auto;
       border-radius: 16px;
@@ -9586,9 +9590,24 @@
           : parsed.theaterSetlists;
       }
       if (Array.isArray(parsed.theaterSchedules) && typeof theaterSchedules !== "undefined") {
+        let needsScheduleSync = false;
         theaterSchedules = typeof normalizeScheduleItem === "function"
-          ? parsed.theaterSchedules.map((s, i) => normalizeScheduleItem(s, i))
+          ? parsed.theaterSchedules.map((s, i) => {
+              const norm = normalizeScheduleItem(s, i);
+              if (s && String(s.time || "").trim() === "16:00" && norm.time === "18:30") needsScheduleSync = true;
+              if (s && String(s.notes || "").trim().toLowerCase() === "show malam" && !norm.notes) needsScheduleSync = true;
+              return norm;
+            })
           : parsed.theaterSchedules;
+        if (typeof syncTheaterScheduleMilestones === "function") {
+          const msRes = syncTheaterScheduleMilestones(theaterSchedules);
+          if (msRes && msRes.changedCount > 0) needsScheduleSync = true;
+        }
+        if (needsScheduleSync) {
+          setTimeout(() => {
+            if (typeof scheduleServerPush === "function") scheduleServerPush("schedules");
+          }, 500);
+        }
       }
       if (parsed.theaterTeamMgmt && typeof parsed.theaterTeamMgmt === "object" && typeof theaterTeamMgmt !== "undefined") {
         const presets = Array.isArray(parsed.theaterTeamMgmt.presets) && typeof normalizeTeamPreset === "function"
@@ -13393,10 +13412,20 @@
       const showType = SHOW_TYPES.includes(s?.showType) ? s.showType : "Reguler";
       const category = sl ? sl.category : (THEATER_CATEGORIES.includes(s?.category) ? s.category : "SUB48");
       const performingTeams = normalizePerformingTeams(s?.performingTeams, category);
+      const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(String(s?.date || "")) ? String(s.date) : getEffectiveReferenceDateIso();
+      let safeTime = /^\d{2}:\d{2}$/.test(String(s?.time || "")) ? String(s.time) : "19:00";
+      let safeNotes = String(s?.notes || "").trim();
+      // Migrate all Sunday 16:00 shows to 18:30 & remove default "Show Malam" note
+      const parsedDt = parseFlexibleDate(safeDate);
+      if (parsedDt && parsedDt.getDay() === 0 && safeTime === "16:00") {
+        safeTime = "18:30";
+        if (safeNotes.toLowerCase() === "show sore") safeNotes = "";
+      }
+      if (safeNotes.toLowerCase() === "show malam") safeNotes = "";
       return {
         id: s?.id || `sch_${Date.now()}_${idx}`,
-        date: /^\d{4}-\d{2}-\d{2}$/.test(String(s?.date || "")) ? String(s.date) : getEffectiveReferenceDateIso(),
-        time: /^\d{2}:\d{2}$/.test(String(s?.time || "")) ? String(s.time) : "19:00",
+        date: safeDate,
+        time: safeTime,
         setlistId: sl ? sl.id : String(s?.setlistId || ""),
         category,
         performingTeams,
@@ -13406,8 +13435,107 @@
         seitansaiMemberId: String(s?.seitansaiMemberId || ""),
         blockingLineupType: normalizeLineupTypeKey(s?.blockingLineupType),
         lineupMemberIds: normalizeMemberIdList(s?.lineupMemberIds),
-        notes: String(s?.notes || "").trim()
+        notes: safeNotes
       };
+    }
+
+    const THEATER_AUTO_MILESTONE_RE = /^SUB48 Special \d+(?:st|nd|rd|th) Show$/i;
+    const THEATER_PREFIX_MILESTONE_RE = /^SUB48 Special \d+(?:st|nd|rd|th) Show\s*·\s*/i;
+
+    function isTheaterMilestoneNumber(num) {
+      const n = Number(num);
+      return Number.isInteger(n) && n > 0 && (n === 100 || (n >= 500 && n % 500 === 0));
+    }
+
+    function formatOrdinalSuffixEn(num) {
+      const n = Math.abs(Math.trunc(Number(num) || 0));
+      const mod100 = n % 100;
+      if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+      const mod10 = n % 10;
+      if (mod10 === 1) return `${n}st`;
+      if (mod10 === 2) return `${n}nd`;
+      if (mod10 === 3) return `${n}rd`;
+      return `${n}th`;
+    }
+
+    function formatTheaterMilestoneNote(num) {
+      return `SUB48 Special ${formatOrdinalSuffixEn(num)} Show`;
+    }
+
+    function getTheaterScheduleMilestoneMap(list = theaterSchedules) {
+      const map = new Map();
+      if (!Array.isArray(list) || !list.length) return map;
+      const sorted = [...list].sort((a, b) => {
+        const keyA = `${String(a?.date || "")} ${String(a?.time || "")}`;
+        const keyB = `${String(b?.date || "")} ${String(b?.time || "")}`;
+        const cmp = keyA.localeCompare(keyB);
+        if (cmp !== 0) return cmp;
+        return String(a?.id || "").localeCompare(String(b?.id || ""));
+      });
+      sorted.forEach((s, idx) => {
+        if (!s || !s.id) return;
+        const showNumber = idx + 1;
+        const isMilestone = isTheaterMilestoneNumber(showNumber);
+        map.set(s.id, {
+          showNumber,
+          isMilestone,
+          milestoneNote: isMilestone ? formatTheaterMilestoneNote(showNumber) : ""
+        });
+      });
+      return map;
+    }
+
+    function getProjectedTheaterShowNumber(dateVal, timeVal, editId = "") {
+      if (!dateVal || !timeVal) return 0;
+      const probeKey = `${String(dateVal)} ${String(timeVal)}`;
+      const others = (theaterSchedules || []).filter(s => s && s.id !== editId);
+      let rank = 1;
+      others.forEach(s => {
+        const sKey = `${String(s?.date || "")} ${String(s?.time || "")}`;
+        const cmp = sKey.localeCompare(probeKey);
+        if (cmp < 0 || (cmp === 0 && editId && String(s?.id || "").localeCompare(String(editId)) < 0)) {
+          rank++;
+        }
+      });
+      return rank;
+    }
+
+    function syncTheaterScheduleMilestones(list = theaterSchedules) {
+      const map = getTheaterScheduleMilestoneMap(list);
+      let changedCount = 0;
+      const hitMilestones = [];
+      (list || []).forEach(s => {
+        if (!s || !s.id) return;
+        const info = map.get(s.id);
+        if (!info) return;
+        const curNotes = String(s.notes || "").trim();
+        if (info.isMilestone) {
+          const targetNote = info.milestoneNote;
+          const lowerNotes = curNotes.toLowerCase();
+          let nextNotes = curNotes;
+          if (!curNotes || THEATER_AUTO_MILESTONE_RE.test(curNotes) || lowerNotes === "show malam" || lowerNotes === "show siang" || lowerNotes === "show sore") {
+            nextNotes = targetNote;
+          } else if (THEATER_PREFIX_MILESTONE_RE.test(curNotes)) {
+            nextNotes = curNotes.replace(THEATER_PREFIX_MILESTONE_RE, `${targetNote} · `);
+          } else if (!lowerNotes.includes(targetNote.toLowerCase())) {
+            nextNotes = `${targetNote} · ${curNotes}`;
+          }
+          if (s.showType !== "Spesial" || curNotes !== nextNotes) {
+            s.showType = "Spesial";
+            s.notes = nextNotes;
+            changedCount++;
+          }
+          hitMilestones.push({ id: s.id, showNumber: info.showNumber, milestoneNote: targetNote });
+        } else if (THEATER_AUTO_MILESTONE_RE.test(curNotes)) {
+          s.notes = "";
+          if (s.showType === "Spesial") s.showType = "Reguler";
+          changedCount++;
+        } else if (THEATER_PREFIX_MILESTONE_RE.test(curNotes)) {
+          s.notes = curNotes.replace(THEATER_PREFIX_MILESTONE_RE, "").trim();
+          changedCount++;
+        }
+      });
+      return { changedCount, map, hitMilestones };
     }
 
     function loadTheaterSchedules() {
@@ -13481,6 +13609,7 @@
       if (calBtn) calBtn.classList.toggle("is-active", uiState.scheduleViewMode === "calendar");
       if (agBtn) agBtn.classList.toggle("is-active", uiState.scheduleViewMode === "agenda");
 
+      const milestoneMap = getTheaterScheduleMilestoneMap(theaterSchedules);
       const monthAll = theaterSchedules
         .filter(s => String(s.date).startsWith(monthPrefix))
         .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
@@ -13503,17 +13632,22 @@
         return ts.length > 1 && ts.length < THEATER_ACTIVE_TEAMS.length;
       }).length;
       const specialCount = monthAll.filter(s => s.showType !== "Reguler").length;
+      const milestoneMonthCount = monthAll.filter(s => milestoneMap.get(s.id)?.isMilestone).length;
       const restCount = (theaterTeamMgmt.restMemberIds || []).filter(id => members.some(m => m.id === id && isActiveMember(m))).length;
 
       const metricsEl = document.getElementById("jadwal-metrics-strip");
       if (metricsEl) {
         const items = [
           { label: "Show bulan ini", value: monthAll.length, color: "#17231D" },
+          { label: "Total show", value: theaterSchedules.length, color: "#0C6442" },
           { label: "Reguler", value: regulerCount, color: "#00A86B" },
           { label: "Gabungan tim", value: jointCount, color: "#215287" },
-          { label: "Spesial", value: specialCount, color: "#B91B46" },
-          { label: "Preset tim", value: restCount > 0 ? `${theaterTeamMgmt.presets.length} (${restCount} cuti)` : theaterTeamMgmt.presets.length, color: "#111E6C" }
+          { label: "Spesial", value: specialCount, color: "#B91B46" }
         ];
+        if (milestoneMonthCount > 0) {
+          items.push({ label: "★ Milestone", value: milestoneMonthCount, color: "#B45309" });
+        }
+        items.push({ label: "Preset tim", value: restCount > 0 ? `${theaterTeamMgmt.presets.length} (${restCount} cuti)` : theaterTeamMgmt.presets.length, color: "#111E6C" });
         metricsEl.innerHTML = items.map(it =>
           `<span>${escapeHtml(it.label)} <strong style="color:${it.color}">${escapeHtml(String(it.value))}</strong></span>`
         ).join('<span class="text-[#C7D6CE]" aria-hidden="true">·</span>');
@@ -13583,10 +13717,13 @@
                 .filter(x => x.cnt > 0)
                 .map(x => `${formatShortTeamTag(x.t)} ${x.cnt}`)
                 .join(" · ");
+              const msInfo = milestoneMap.get(item.id) || null;
+              const isMilestone = Boolean(msInfo?.isMilestone);
+              const dateBoxBg = isMilestone ? "linear-gradient(125deg, #92400E 0%, #B45309 55%, #D97706 100%)" : chipBg;
               return `
-                <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F9FCFA] transition-colors">
+                <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${isMilestone ? 'bg-[#FFFBEB] border-l-4 border-l-[#D97706] hover:bg-[#FEF3C7]/60' : 'hover:bg-[#F9FCFA]'}">
                   <div class="flex items-start gap-3.5 min-w-0">
-                    <div class="w-16 shrink-0 text-center rounded-xl py-1.5 text-white tabular-nums" style="background:${chipBg};">
+                    <div class="w-16 shrink-0 text-center rounded-xl py-1.5 text-white tabular-nums ${isMilestone ? 'ring-2 ring-[#F5B700]/70' : ''}" style="background:${dateBoxBg};">
                       <p class="text-[10px] font-semibold opacity-90">${escapeHtml(SCHEDULE_MONTHS_ID[Number(item.date.slice(5,7)) - 1].slice(0,3))}</p>
                       <p class="font-display font-extrabold text-lg leading-none">${escapeHtml(item.date.slice(8,10))}</p>
                       <p class="text-[10px] font-bold mt-0.5">${escapeHtml(item.time)}</p>
@@ -13595,7 +13732,8 @@
                       <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-[#566C61]">
                         <span style="color:${st.hex}">${escapeHtml(teamLabel)}</span>
                         <span aria-hidden="true">·</span>
-                        <span class="${item.showType !== 'Reguler' ? 'text-[#B91B46]' : ''}">${escapeHtml(item.showType)}${sm ? ` (${escapeHtml(sm.nickName || sm.fullName)})` : ''}</span>
+                        <span class="${isMilestone ? 'text-[#92400E] font-bold' : (item.showType !== 'Reguler' ? 'text-[#B91B46]' : '')}">${escapeHtml(item.showType)}${sm ? ` (${escapeHtml(sm.nickName || sm.fullName)})` : ''}</span>
+                        ${isMilestone ? `<span class="inline-flex items-center gap-1 px-1.5 py-[1px] rounded bg-[#FEF3C7] border border-[#F5D061] text-[#92400E] text-[10px] font-extrabold tabular-nums">★ ${escapeHtml(msInfo.milestoneNote)}</span>` : (msInfo ? `<span class="text-[10px] text-[#7A8C83] tabular-nums">#${msInfo.showNumber}</span>` : '')}
                         ${item.blockingLineupType ? `<span aria-hidden="true">·</span>${getLineupTypeBadgeHtml(item.blockingLineupType, `Line-up terkunci sesuai bloking ${getM01SlotLabel(item.blockingLineupType)}`)}` : ''}
                         <span aria-hidden="true">·</span>
                         <span class="tabular-nums">${lineupNames.length} member${teamBreakdown ? ` (${teamBreakdown})` : ''}</span>
@@ -13604,7 +13742,7 @@
                       <p class="text-[11px] text-[#5D7267] truncate">
                         ${lineupNames.length ? escapeHtml(lineupNames.join(", ")) : "Line-up belum diisi — tekan Auto Line-up untuk mengisi sesuai tim."}
                       </p>
-                      ${item.notes ? `<p class="text-[10.5px] text-[#7A8C83]">Catatan: ${escapeHtml(item.notes)}</p>` : ""}
+                      ${item.notes ? `<p class="text-[10.5px] ${isMilestone ? 'text-[#92400E] font-semibold' : 'text-[#7A8C83]'}">Catatan: ${escapeHtml(item.notes)}</p>` : ""}
                     </div>
                   </div>
                   <div class="flex items-center gap-2 shrink-0 text-xs font-semibold">
@@ -13669,18 +13807,21 @@
                 const teamShort = getScheduleTeamSummary(s, true);
                 const teamFull = getScheduleTeamSummary(s, false);
                 const title = getScheduleDisplayTitle(s);
+                const msInfo = milestoneMap.get(s.id) || null;
+                const isMilestone = Boolean(msInfo?.isMilestone);
                 const typeTag = s.showType !== "Reguler" ? ` · ${s.showType}` : "";
                 const blkShort = s.blockingLineupType ? ` [${getLineupTypeShort(s.blockingLineupType)}]` : "";
+                const msTag = isMilestone ? `★ ${formatOrdinalSuffixEn(msInfo.showNumber)} ` : "";
                 return `
                   <button
                     type="button"
                     onclick="openScheduleModal('${s.id}')"
-                    class="cal-show-chip"
-                    style="background:${chipBg};"
-                    title="${escapeHtml(`${s.time} — ${title} (${teamFull}${typeTag}${s.blockingLineupType ? ` · Bloking ${getM01SlotLabel(s.blockingLineupType)}` : ''})`)}"
+                    class="cal-show-chip ${isMilestone ? 'is-milestone' : ''}"
+                    style="${isMilestone ? '' : `background:${chipBg};`}"
+                    title="${escapeHtml(`${isMilestone ? `★ ${msInfo.milestoneNote} — ` : ''}${s.time} — ${title} (${teamFull}${typeTag}${s.blockingLineupType ? ` · Bloking ${getM01SlotLabel(s.blockingLineupType)}` : ''}${msInfo ? ` · Show #${msInfo.showNumber}` : ''})`)}"
                   >
-                    <span class="font-bold tabular-nums truncate">${escapeHtml(s.time)} · ${escapeHtml(teamShort)}${escapeHtml(blkShort)}${escapeHtml(typeTag)}</span>
-                    <span class="opacity-90 truncate font-medium">${escapeHtml(title)}</span>
+                    <span class="font-bold tabular-nums truncate">${escapeHtml(msTag)}${escapeHtml(s.time)} · ${escapeHtml(teamShort)}${escapeHtml(blkShort)}${escapeHtml(typeTag)}</span>
+                    <span class="opacity-95 truncate font-medium">${escapeHtml(isMilestone ? msInfo.milestoneNote : title)}</span>
                   </button>
                 `;
               }).join("")}
@@ -13700,6 +13841,7 @@
               const st = getTheaterCategoryStyle(cat);
               return `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:${st.hex}"></span>${escapeHtml(cat)}</span>`;
             }).join("")}
+            <span class="inline-flex items-center gap-1.5 font-semibold text-[#92400E]"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:linear-gradient(125deg,#92400E,#D97706);box-shadow:0 0 0 1px #F5B700"></span>★ Milestone (100, 500, 1000+)</span>
           </div>
         </div>
       `;
@@ -13732,20 +13874,32 @@
       schModalShowAllTeams = false;
       schModalSearch = "";
 
+      const msInfoEdit = item ? (getTheaterScheduleMilestoneMap(theaterSchedules).get(item.id) || null) : null;
       openModal(
         item ? "Edit Jadwal Show Teater" : "Tambah Jadwal Show Teater",
         "Pilih setlist, tim penampil (per tim atau gabungan tim), dan susunan member.",
         `
           <form id="sch-modal-form" data-edit-id="${escapeHtml(item ? item.id : '')}" onsubmit="handleSaveSchedule(event, '${escapeHtml(item ? item.id : '')}')" class="space-y-4">
+            ${msInfoEdit?.isMilestone ? `
+              <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FFFBEB] border border-[#F5D061] text-[#92400E] text-xs font-bold">
+                <span>★ ${escapeHtml(msInfoEdit.milestoneNote)}</span>
+                <span class="font-medium text-[11px] opacity-90">· Show ke-${msInfoEdit.showNumber} (otomatis bertipe Spesial)</span>
+              </div>
+            ` : ""}
             <div class="space-y-1.5">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal</label>
-                  <input id="sch-date-input" type="date" name="date" required value="${escapeHtml(dateVal)}" onchange="renderScheduleModalTimeConflictState()" class="field-input tabular-nums" />
+                  <input id="sch-date-input" type="date" name="date" required value="${escapeHtml(dateVal)}" onchange="handleScheduleModalDateChange()" class="field-input tabular-nums" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Jam Mulai <span class="text-[10px] font-normal text-[#63746B]">(3 jam)</span></label>
-                  <input id="sch-time-input" type="time" name="time" required value="${escapeHtml(timeVal)}" oninput="renderScheduleModalTimeConflictState()" onchange="renderScheduleModalTimeConflictState()" class="field-input tabular-nums" />
+                  <input id="sch-time-input" type="time" name="time" required value="${escapeHtml(timeVal)}" oninput="this.setAttribute('data-manual-time','1');renderScheduleModalTimeConflictState()" onchange="this.setAttribute('data-manual-time','1');renderScheduleModalTimeConflictState()" class="field-input tabular-nums" />
+                  <div class="flex flex-wrap items-center gap-1 mt-1.5">
+                    <button type="button" onclick="pickSchedulePresetTime('14:00')" class="px-2 py-0.5 rounded-md border border-[#D4E2DA] bg-white hover:bg-[#EAF6EF] text-[10px] font-bold text-[#1D6A40] cursor-pointer tabular-nums" title="2 Show · Show Siang">14:00</button>
+                    <button type="button" onclick="pickSchedulePresetTime('18:30')" class="px-2 py-0.5 rounded-md border border-[#D4E2DA] bg-white hover:bg-[#EAF6EF] text-[10px] font-bold text-[#1D6A40] cursor-pointer tabular-nums" title="2 Show / Minggu">18:30</button>
+                    <button type="button" onclick="pickSchedulePresetTime('19:00')" class="px-2 py-0.5 rounded-md border border-[#D4E2DA] bg-white hover:bg-[#EAF6EF] text-[10px] font-bold text-[#1D6A40] cursor-pointer tabular-nums" title="Weekday · 1 Show">19:00</button>
+                  </div>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tipe Show</label>
@@ -13795,7 +13949,7 @@
 
             <div>
               <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Catatan</label>
-              <input type="text" name="notes" value="${escapeHtml(notesVal)}" placeholder="Contoh: Show Kolaborasi S+U, Show Malam, dll." class="field-input" />
+              <input type="text" name="notes" value="${escapeHtml(notesVal)}" placeholder="Contoh: Show Kolaborasi S+U, SUB48 Special 500th Show, dll." class="field-input" />
             </div>
 
             <div class="space-y-2 pt-2 border-t border-[#E1EAE5]">
@@ -13864,6 +14018,37 @@
     }
 
     let _schHasTimeConflict = false;
+    function pickSchedulePresetTime(timeStr) {
+      const timeEl = document.getElementById("sch-time-input");
+      if (!timeEl) return;
+      timeEl.value = timeStr;
+      timeEl.setAttribute("data-manual-time", "1");
+      renderScheduleModalTimeConflictState();
+    }
+
+    function handleScheduleModalDateChange() {
+      const formEl = document.getElementById("sch-modal-form");
+      const dateEl = document.getElementById("sch-date-input");
+      const timeEl = document.getElementById("sch-time-input");
+      const editId = formEl ? String(formEl.getAttribute("data-edit-id") || "") : "";
+      if (!editId && dateEl && timeEl && timeEl.getAttribute("data-manual-time") !== "1") {
+        const dt = parseFlexibleDate(dateEl.value);
+        if (dt) {
+          const dow = dt.getDay();
+          if (dow === 0) {
+            timeEl.value = "18:30";
+          } else if (dow === 6) {
+            const iso = String(dateEl.value || "").trim();
+            const has14 = findScheduleTimeConflicts(iso, "14:00", editId).length > 0;
+            timeEl.value = has14 ? "18:30" : "14:00";
+          } else {
+            timeEl.value = "19:00";
+          }
+        }
+      }
+      renderScheduleModalTimeConflictState();
+    }
+
     function syncScheduleModalSubmitState(hasBlockingOrEventConflict = false) {
       const submitBtn = document.getElementById("sch-submit-btn");
       if (!submitBtn) return;
@@ -13903,15 +14088,22 @@
         timeEl.classList.add("border-[#E11D48]", "bg-[#FFF5F7]");
         _schHasTimeConflict = true;
       } else {
-        hintEl.className = "text-[10.5px] text-[#556B60] tabular-nums";
+        const projectedNum = getProjectedTheaterShowNumber(dateVal, timeVal, editId);
+        const isProjectedMilestone = isTheaterMilestoneNumber(projectedNum);
+        hintEl.className = isProjectedMilestone
+          ? "text-[10.5px] font-bold text-[#92400E] bg-[#FFFBEB] border border-[#F5D061] rounded-xl px-2.5 py-1.5 tabular-nums"
+          : "text-[10.5px] text-[#556B60] tabular-nums";
         const otherSlots = sameDayShows.length
           ? ` · Terisi di tgl ini: ${sameDayShows.map(s => `${formatShowTimeRange(s.time)} (${getScheduleDisplayTitle(s)})`).join(", ")}`
           : "";
         const evBusyNote = sameDayEventsCount > 0
           ? ` · ${sameDayEventsCount} member sibuk event (dikunci otomatis)`
           : "";
+        const msHint = isProjectedMilestone
+          ? ` · ★ Otomatis menjadi ${formatTheaterMilestoneNote(projectedNum)} (Tipe: Spesial)`
+          : (projectedNum > 0 ? ` · Show #${projectedNum}` : "");
         hintEl.textContent = rangeStr
-          ? `Estimasi show: ${rangeStr} (durasi 3 jam)${otherSlots}${evBusyNote}`
+          ? `Estimasi show: ${rangeStr} (durasi 3 jam)${msHint}${otherSlots}${evBusyNote}`
           : "Setiap show teater berdurasi 3 jam.";
         timeEl.classList.remove("border-[#E11D48]", "bg-[#FFF5F7]");
         _schHasTimeConflict = false;
@@ -14470,6 +14662,8 @@
         theaterSchedules.push(record);
       }
 
+      const msRes = syncTheaterScheduleMilestones(theaterSchedules);
+      const savedMs = msRes.map.get(record.id);
       const [yy, mm] = record.date.split("-").map(Number);
       if (yy && mm) {
         uiState.scheduleYear = yy;
@@ -14478,7 +14672,12 @@
       saveTheaterSchedules();
       closeModal();
       renderSchedule();
-      showToast(`Jadwal ${record.setlistTitle} [${getScheduleTeamSummary(record, true)}] disimpan.`, "success");
+      showToast(
+        savedMs?.isMilestone
+          ? `★ ${savedMs.milestoneNote} disimpan (otomatis bertipe Spesial).`
+          : `Jadwal ${record.setlistTitle} [${getScheduleTeamSummary(record, true)}] disimpan.`,
+        "success"
+      );
     }
 
     let _lastDeletedScheduleItem = null;
@@ -14489,6 +14688,7 @@
       if (theaterSchedules.some(s => s.id === record.id)) return;
       const insertAt = Math.min(Math.max(0, index), theaterSchedules.length);
       theaterSchedules.splice(insertAt, 0, record);
+      syncTheaterScheduleMilestones(theaterSchedules);
       saveTheaterSchedules();
       renderSchedule();
       showToast(`Jadwal ${getScheduleDisplayTitle(record)} dipulihkan.`, "success");
@@ -14503,6 +14703,7 @@
         index
       };
       theaterSchedules = theaterSchedules.filter(s => s.id !== id);
+      syncTheaterScheduleMilestones(theaterSchedules);
       saveTheaterSchedules();
       if (closeAfter) closeModal();
       renderSchedule();
@@ -14828,11 +15029,11 @@
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#DCE8E1] bg-white cursor-pointer">
                   <input type="checkbox" name="days" value="6" checked class="accent-[#00A86B]" />
-                  <span><strong>Sabtu</strong> · 14:00 &amp; 19:00</span>
+                  <span><strong>Sabtu</strong> · 14:00 &amp; 18:30</span>
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#DCE8E1] bg-white cursor-pointer">
                   <input type="checkbox" name="days" value="0" checked class="accent-[#00A86B]" />
-                  <span><strong>Minggu</strong> · 16:00</span>
+                  <span><strong>Minggu</strong> · 18:30</span>
                 </label>
               </div>
             </div>
@@ -15011,13 +15212,16 @@
         if (!selectedDays.has(dow)) continue;
         if (dow === 6) {
           addSlot(iso, "14:00", "Show Siang");
-          addSlot(iso, "19:00", "Show Malam");
+          addSlot(iso, "18:30", "");
         } else if (dow === 0) {
-          addSlot(iso, "16:00", "Show Sore");
+          addSlot(iso, "18:30", "");
         } else {
-          addSlot(iso, "19:00", "Show Malam");
+          addSlot(iso, "19:00", "");
         }
       }
+
+      // Tandai milestone (100, 500, 1000, 1500+) sebelum & sesudah deteksi Seitansai
+      syncTheaterScheduleMilestones(theaterSchedules);
 
       if (autoSeitansai) {
         const monthAll = theaterSchedules.filter(s => String(s.date).startsWith(monthPrefix));
@@ -15041,10 +15245,16 @@
         });
       }
 
+      const msAfter = syncTheaterScheduleMilestones(theaterSchedules);
+      const createdIds = new Set(created.map(c => c.id));
+      const newMilestones = msAfter.hitMilestones.filter(h => createdIds.has(h.id));
       saveTheaterSchedules();
       closeModal();
       renderSchedule();
-      showToast(`${created.length} jadwal show otomatis dibuat untuk ${SCHEDULE_MONTHS_ID[m]} ${y}${skippedTimeConflicts > 0 ? ` (${skippedTimeConflicts} slot dilewati karena bentrok durasi 3 jam)` : ""}.`, "success");
+      showToast(
+        `${created.length} jadwal show otomatis dibuat untuk ${SCHEDULE_MONTHS_ID[m]} ${y}${skippedTimeConflicts > 0 ? ` (${skippedTimeConflicts} slot dilewati karena bentrok durasi 3 jam)` : ""}${newMilestones.length ? ` · ★ ${newMilestones.map(h => h.milestoneNote).join(", ")}` : ""}.`,
+        "success"
+      );
     }
 
     function quickScheduleSeitansai(memberId) {
@@ -15078,13 +15288,17 @@
         if (!sl) return;
         const maxDay = new Date(y, mo + 1, 0).getDate();
         const startDay = Math.min(bDay, maxDay);
-        const preferredTimes = ["19:00", "16:00", "14:00", "13:00", "10:00"];
+        const preferredTimes = ["19:00", "18:30", "14:00", "13:00", "10:00"];
         let chosenIso = "";
         let chosenTime = "";
         for (let offset = 0; offset < maxDay; offset++) {
           const dayNum = ((startDay - 1 + offset) % maxDay) + 1;
-          const isoTry = toISODateLocal(new Date(y, mo, dayNum));
-          const freeTime = preferredTimes.find(t => findScheduleTimeConflicts(isoTry, t).length === 0);
+          const dtTry = new Date(y, mo, dayNum);
+          const isoTry = toISODateLocal(dtTry);
+          const dayPrefs = dtTry.getDay() === 0
+            ? ["18:30", "14:00", "19:00", "13:00", "10:00"]
+            : (dtTry.getDay() === 6 ? ["14:00", "18:30", "19:00", "13:00", "10:00"] : preferredTimes);
+          const freeTime = dayPrefs.find(t => findScheduleTimeConflicts(isoTry, t).length === 0);
           if (freeTime) {
             chosenIso = isoTry;
             chosenTime = freeTime;
@@ -15107,6 +15321,7 @@
           lineupMemberIds: computeAutoLineupForSetlist(sl, getTheaterSetlistTargetCount(sl)),
           notes: `Seitansai ${mObj.nickName || mObj.fullName}`
         }));
+        syncTheaterScheduleMilestones(theaterSchedules);
         saveTheaterSchedules();
         renderSchedule();
         showToast(`Show Seitansai baru dibuat untuk ${mObj.nickName || mObj.fullName} (${formatShortDateID(chosenIso)} · ${formatShowTimeRange(chosenTime)}).`, "success");
@@ -15349,6 +15564,7 @@
         venue: String(ev?.venue || "").trim(),
         lanes,
         sessions: rawSessions,
+        releaseId: String(ev?.releaseId || "").trim(),
         slots: (ev?.slots && typeof ev.slots === "object") ? ev.slots : {}
       };
       if (mode === "Online Talking") {
@@ -15773,6 +15989,14 @@
       const srcArg = source === "birthday" ? "birthday" : "events";
       const filledSlots = Object.values(selected.slots || {}).filter(s => s && s.memberId);
       const allFilledSoldOut = filledSlots.length > 0 && filledSlots.every(s => s.status === "Sold Out");
+      const quotaStats = computeMngQuotaStats(selected, srcArg);
+      const quotaLineHtml = quotaStats.release
+        ? `<p class="text-[10.5px] text-[#556B60] mt-0.5 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span>Acuan: <strong class="text-[#17231D]">${escapeHtml(quotaStats.release.type)} "${escapeHtml(quotaStats.release.title)}"</strong>${quotaStats.isAuto ? ' (terdekat otomatis)' : ''}</span>
+            <span aria-hidden="true">·</span>
+            <span>Kuota 2:1 → Senbatsu <strong class="text-[#0C6442]">${quotaStats.senbatsuSlots}</strong> : Non-Senbatsu <strong class="text-[#5A6F64]">${quotaStats.nonSenbatsuSlots}</strong></span>
+          </p>`
+        : "";
 
       // Multi-day JKT48 VC-style layout exclusively for Online Talking (2SHOT & MnG untouched!)
       if (isMultiDayOtEvent(selected)) {
@@ -15789,6 +16013,7 @@
                   ${selected.venue ? `<span aria-hidden="true">·</span><span>${escapeHtml(selected.venue)}</span>` : ""}
                 </div>
                 <h2 class="font-display font-bold text-lg text-[#17231D] mt-0.5 truncate">${escapeHtml(selected.title)}</h2>
+                ${quotaLineHtml}
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0 text-xs">
                 <button type="button" onclick="addMngOtDay('${selected.id}', '${srcArg}')" class="btn-primary px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap">+ Hari</button>
@@ -15912,6 +16137,7 @@
                 ${selected.venue ? `<span aria-hidden="true">·</span><span>${escapeHtml(selected.venue)}</span>` : ""}
               </div>
               <h2 class="font-display font-bold text-lg text-[#17231D] mt-0.5 truncate">${escapeHtml(selected.title)}</h2>
+              ${quotaLineHtml}
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0 text-xs">
               <button type="button" onclick="addMngSession('${selected.id}', '${srcArg}')" class="btn-soft px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap">+ Sesi</button>
@@ -17853,14 +18079,98 @@
       return others;
     }
 
+    function findClosestReleaseForDate(dateStr) {
+      const list = Array.isArray(releases) ? releases.filter(Boolean) : [];
+      if (!list.length) return null;
+      const targetDt = parseFlexibleDate(dateStr);
+      if (!targetDt) {
+        return [...list].sort((a, b) => {
+          const da = parseFlexibleDate(a.releaseDate);
+          const db = parseFlexibleDate(b.releaseDate);
+          return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+        })[0] || null;
+      }
+      const targetMs = targetDt.getTime();
+      let best = null;
+      let bestDiff = Number.POSITIVE_INFINITY;
+      let bestIsPast = false;
+      for (const rel of list) {
+        const rd = parseFlexibleDate(rel.releaseDate);
+        if (!rd) continue;
+        const diff = Math.abs(rd.getTime() - targetMs);
+        const isPast = rd.getTime() <= targetMs;
+        if (diff < bestDiff || (diff === bestDiff && isPast && !bestIsPast)) {
+          best = rel;
+          bestDiff = diff;
+          bestIsPast = isPast;
+        }
+      }
+      return best || list[0] || null;
+    }
+
+    function getResolvedMngRelease(ev, source = "events") {
+      const explicitId = String(ev?.releaseId || "").trim();
+      if (explicitId && Array.isArray(releases)) {
+        const found = releases.find(r => r && r.id === explicitId);
+        if (found) return { release: found, isAuto: false };
+      }
+      const nearest = findClosestReleaseForDate(ev?.date || getEffectiveReferenceDateIso());
+      return { release: nearest, isAuto: true };
+    }
+
+    function getReleaseSenbatsuMemberIdSet(rel) {
+      const set = new Set();
+      if (!rel || !rel.mainSong) return set;
+      const mIds = Array.isArray(rel.mainSong.memberIds) ? rel.mainSong.memberIds : [];
+      const bIds = Array.isArray(rel.mainSong.blockingOrder) ? rel.mainSong.blockingOrder : [];
+      const src = mIds.length > 0 ? mIds : bIds;
+      src.forEach(id => { if (id) set.add(String(id)); });
+      return set;
+    }
+
+    function computeMngQuotaStats(ev, source = "events") {
+      const { release, isAuto } = getResolvedMngRelease(ev, source);
+      const senbatsuSet = getReleaseSenbatsuMemberIdSet(release);
+      let senbatsuSlots = 0;
+      let nonSenbatsuSlots = 0;
+      const uniqS = new Set();
+      const uniqN = new Set();
+      Object.values(ev?.slots || {}).forEach(s => {
+        if (!s || !s.memberId || !members.some(m => m.id === s.memberId)) return;
+        if (senbatsuSet.has(s.memberId)) {
+          senbatsuSlots++;
+          uniqS.add(s.memberId);
+        } else {
+          nonSenbatsuSlots++;
+          uniqN.add(s.memberId);
+        }
+      });
+      return {
+        release,
+        isAuto,
+        senbatsuSet,
+        senbatsuSlots,
+        nonSenbatsuSlots,
+        totalFilled: senbatsuSlots + nonSenbatsuSlots,
+        uniqueSenbatsu: uniqS.size,
+        uniqueNonSenbatsu: uniqN.size
+      };
+    }
+
     function openMngEventModal(mngId = "", source = "events") {
       const store = getMngStore(source);
       const list = store.getList();
       const ev = mngId ? list.find(x => x.id === mngId) : null;
       const mode = ev ? ev.mode : store.getMode();
+      const sortedReleases = [...(releases || [])].sort((a, b) => {
+        const da = parseFlexibleDate(a.releaseDate);
+        const db = parseFlexibleDate(b.releaseDate);
+        return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+      });
+      const currentRelId = String(ev?.releaseId || "");
       openModal(
         ev ? `Edit ${store.isBirthday ? 'Birthday ' : ''}Acara ${mode}` : `${store.isBirthday ? 'Birthday ' : ''}Acara ${mode} Baru`,
-        "Atur informasi utama acara dan jumlah jalur booth/room.",
+        "Atur informasi utama acara, sinkronisasi single/album (kuota 2:1 Senbatsu), dan jumlah jalur booth/room.",
         `
           <form onsubmit="handleSaveMngEvent(event, '${escapeHtml(ev ? ev.id : '')}', '${store.source}')" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -17879,6 +18189,17 @@
             <div>
               <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Nama Acara</label>
               <input type="text" name="title" required value="${escapeHtml(ev?.title || '')}" placeholder="${store.isBirthday ? 'Contoh: Birthday 2SHOT Special' : 'Contoh: Meet & Greet Single ke-5'}" class="field-input" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Sinkronisasi Single / Album <span class="text-[10px] font-normal text-[#63746B]">(Kuota Senbatsu : Non-Senbatsu = 2:1)</span></label>
+              <select name="releaseId" class="field-input cursor-pointer">
+                <option value="" ${!currentRelId ? 'selected' : ''}>Otomatis — Single/Album terdekat dari tanggal acara${store.isBirthday ? ' (Rekomendasi Birthday)' : ''}</option>
+                ${sortedReleases.map(rel => {
+                  const sCount = getReleaseSenbatsuMemberIdSet(rel).size;
+                  const dtTxt = rel.releaseDate ? ` · ${formatDateIndonesian(rel.releaseDate)}` : "";
+                  return `<option value="${escapeHtml(rel.id)}" ${currentRelId === rel.id ? 'selected' : ''}>[${escapeHtml(rel.type)}] ${escapeHtml(rel.title)}${escapeHtml(dtTxt)} (${sCount} Senbatsu)</option>`;
+                }).join("")}
+              </select>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -17908,6 +18229,7 @@
       const list = store.getList();
       const fd = new FormData(e.target);
       const mode = String(fd.get("mode") || store.getMode());
+      const releaseId = String(fd.get("releaseId") || "").trim();
       if (editId) {
         const ev = list.find(x => x.id === editId);
         if (ev) {
@@ -17933,6 +18255,7 @@
           ev.title = String(fd.get("title") || ev.title).trim();
           ev.date = newDate;
           ev.venue = String(fd.get("venue") || "").trim();
+          ev.releaseId = releaseId;
           if (mode === "Online Talking") {
             if (!isMultiDayOtEvent(ev)) {
               ev.days = [{ id: "day1", date: newDate, sessions: [...(ev.sessions || [])] }];
@@ -17956,6 +18279,7 @@
           title: String(fd.get("title") || `${mode} Baru`).trim(),
           date: String(fd.get("date") || ""),
           venue: String(fd.get("venue") || "").trim(),
+          releaseId,
           lanes,
           sessions: [
             { id: "ses1", label: "Sesi 1", time: "10:00 - 11:00" },
@@ -18353,13 +18677,15 @@
       const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
 
       const sesDate = getMngSessionDate(ev, sesId);
+      const { release: syncedRel } = getResolvedMngRelease(ev, store.source);
+      const senbatsuSet = getReleaseSenbatsuMemberIdSet(syncedRel);
       openModal(
         `${ev.lanes[laneIdx] || 'Jalur'} · ${ses.label} (${ses.time})${sesDate && isMultiDayOtEvent(ev) ? ` · ${formatShortDateID(sesDate)}` : ""}`,
         "Member yang sedang tampil Teater (durasi 3 jam) atau bentrok sesi lain di hari yang sama dikunci otomatis agar tidak double jadwal.",
         `
           <form onsubmit="handleSaveMngSlot(event, '${evId}', ${laneIdx}, '${escapeHtml(sesId)}', '${store.source}')" class="space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Pilih Member Aktif (Urut Abjad A–Z)</label>
+              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Pilih Member Aktif (Urut Abjad A–Z${syncedRel ? ` · acuan ${escapeHtml(syncedRel.title)}` : ''})</label>
               <select id="mng-slot-member-select" name="memberId" onchange="updateMngSlotConflictHint()" class="field-input cursor-pointer">
                 <option value="">— Kosongkan Slot —</option>
                 ${activeMembers.map(m => {
@@ -18370,12 +18696,13 @@
                   const conflictSummary = conflicts.map(c => `${c.menuLabel} ${c.mode} ${c.laneLabel} ${c.sessionLabel} (${c.sessionTime})`).join("; ");
                   const otherSummary = others.map(o => `${o.sessionLabel} ${o.sessionTime}`).join(", ");
                   const isLockedByTheater = thConflicts.length > 0 && cur.memberId !== m.id;
+                  const senTag = syncedRel ? (senbatsuSet.has(m.id) ? " · ★Senbatsu" : " · Non-SB") : "";
                   const labelExtra = thConflicts.length
                     ? ` [Teater: ${thConflicts[0].timeRange} · ${thConflicts[0].eventTitle}]`
                     : (conflicts.length
                       ? ` [Bentrok: ${conflicts[0].laneLabel} ${conflicts[0].sessionLabel}]`
                       : (others.length ? ` [Sesi lain: ${others.map(o => o.sessionLabel).join(", ")}]` : ""));
-                  return `<option value="${escapeHtml(m.id)}" data-theater-conflict="${escapeHtml(theaterSummary)}" data-conflict="${escapeHtml(conflictSummary)}" data-other="${escapeHtml(otherSummary)}" ${isLockedByTheater ? 'disabled' : ''} ${cur.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)})${escapeHtml(labelExtra)}</option>`;
+                  return `<option value="${escapeHtml(m.id)}" data-theater-conflict="${escapeHtml(theaterSummary)}" data-conflict="${escapeHtml(conflictSummary)}" data-other="${escapeHtml(otherSummary)}" ${isLockedByTheater ? 'disabled' : ''} ${cur.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)}${escapeHtml(senTag)})${escapeHtml(labelExtra)}</option>`;
                 }).join("")}
               </select>
             </div>
@@ -18481,10 +18808,27 @@
       }
       if (!ev.slots) ev.slots = {};
 
-      // Count how many slots each member already has in this event so auto-fill picks the least-busy free members fairly
+      // Count how many slots each member already has + track Senbatsu vs Non-Senbatsu (2:1 quota) synced with Single/Album
+      const { release: syncedRel, isAuto: isAutoRel } = getResolvedMngRelease(ev, source);
+      const senbatsuSet = getReleaseSenbatsuMemberIdSet(syncedRel);
+      const hasSenbatsuQuota = senbatsuSet.size > 0;
       const assignedCounts = new Map();
+      let senbatsuAssigned = 0;
+      let nonSenbatsuAssigned = 0;
       Object.values(ev.slots).forEach(s => {
-        if (s && s.memberId) assignedCounts.set(s.memberId, (assignedCounts.get(s.memberId) || 0) + 1);
+        if (!s || !s.memberId) return;
+        assignedCounts.set(s.memberId, (assignedCounts.get(s.memberId) || 0) + 1);
+        if (hasSenbatsuQuota) {
+          if (senbatsuSet.has(s.memberId)) senbatsuAssigned++;
+          else nonSenbatsuAssigned++;
+        }
+      });
+
+      const sortLeastBusy = (arr) => arr.sort((a, b) => {
+        const ca = assignedCounts.get(a.id) || 0;
+        const cb = assignedCounts.get(b.id) || 0;
+        if (ca !== cb) return ca - cb;
+        return (a.nickName || a.fullName).localeCompare(b.nickName || b.fullName, "id");
       });
 
       let filled = 0;
@@ -18494,22 +18838,32 @@
         for (let li = 0; li < ev.lanes.length; li++) {
           const key = `${li}|${ses.id}`;
           if (ev.slots[key]?.memberId) continue;
-          const freeCandidates = pool
-            .filter(m => {
-              if (findMngMemberConflict(m.id, sesDate, ses.time, ev.id, key)) return false;
-              if (findMemberTheaterConflicts(m.id, sesDate, ses.time).length > 0) return false;
-              return true;
-            })
-            .sort((a, b) => {
-              const ca = assignedCounts.get(a.id) || 0;
-              const cb = assignedCounts.get(b.id) || 0;
-              if (ca !== cb) return ca - cb;
-              return (a.nickName || a.fullName).localeCompare(b.nickName || b.fullName, "id");
-            });
-          const chosen = freeCandidates[0] || null;
+          const freeCandidates = pool.filter(m => {
+            if (findMngMemberConflict(m.id, sesDate, ses.time, ev.id, key)) return false;
+            if (findMemberTheaterConflicts(m.id, sesDate, ses.time).length > 0) return false;
+            return true;
+          });
+          let chosen = null;
+          if (hasSenbatsuQuota && freeCandidates.length > 0) {
+            const freeSen = sortLeastBusy(freeCandidates.filter(m => senbatsuSet.has(m.id)));
+            const freeNon = sortLeastBusy(freeCandidates.filter(m => !senbatsuSet.has(m.id)));
+            // Maintain strict 2:1 Senbatsu : Non-Senbatsu ratio (S, S, NS, S, S, NS, ...)
+            const preferSenbatsu = senbatsuAssigned < (nonSenbatsuAssigned + 1) * 2;
+            if (preferSenbatsu) {
+              chosen = freeSen[0] || freeNon[0] || null;
+            } else {
+              chosen = freeNon[0] || freeSen[0] || null;
+            }
+          } else {
+            chosen = sortLeastBusy(freeCandidates)[0] || null;
+          }
           if (chosen) {
             ev.slots[key] = { memberId: chosen.id, status: "Tersedia", note: "" };
             assignedCounts.set(chosen.id, (assignedCounts.get(chosen.id) || 0) + 1);
+            if (hasSenbatsuQuota) {
+              if (senbatsuSet.has(chosen.id)) senbatsuAssigned++;
+              else nonSenbatsuAssigned++;
+            }
             filled++;
           } else {
             unfilled++;
@@ -18518,9 +18872,12 @@
       }
       store.save();
       store.render();
+      const quotaNote = hasSenbatsuQuota
+        ? ` · Kuota 2:1 (${senbatsuAssigned} Senbatsu : ${nonSenbatsuAssigned} Non-Senbatsu · acuan ${syncedRel.type} "${syncedRel.title}"${isAutoRel ? ' terdekat' : ''})`
+        : "";
       showToast(
         filled > 0
-          ? `${filled} slot terisi otomatis dari member yang kosong & bebas jadwal Teater/Event${unfilled > 0 ? ` (${unfilled} slot dibiarkan kosong karena tidak ada member available)` : ""}.`
+          ? `${filled} slot terisi otomatis dari member kosong & bebas Teater/Event${quotaNote}${unfilled > 0 ? ` (${unfilled} slot dibiarkan kosong)` : ""}.`
           : (unfilled > 0 ? `Tidak ada member kosong & bebas bentrok Teater/Event untuk ${unfilled} slot.` : "Semua slot sudah terisi."),
         filled > 0 ? "success" : "info"
       );
