@@ -848,12 +848,19 @@
     .senbatsu-table tbody tr:hover td.senbatsu-sticky-name {
       background: #EFF8F3;
     }
+    .senbatsu-sort-pair {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
     .senbatsu-sort-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       padding: 0;
       border-radius: 999px;
       border: 1px solid #D3E2D9;
@@ -1497,7 +1504,8 @@
       box-shadow: 0 4px 10px -5px rgba(0, 48, 30, 0.42);
     }
     .sch-lineup-item.is-hidden-team,
-    .sch-lineup-item.is-hidden-moved {
+    .sch-lineup-item.is-hidden-moved,
+    .sch-lineup-item.is-hidden-unblocked {
       display: none !important;
     }
     .tb-nick-tile.is-moved-locked {
@@ -3585,6 +3593,27 @@
       return false;
     }
 
+    function setlistHasAnyBlocking(sl) {
+      if (!sl) return false;
+      const hasRowMember = (r) => {
+        if (!r || typeof r !== "object") return false;
+        if (String(r.sonichi || "").trim()) return true;
+        if (String(r.backup1 || "").trim()) return true;
+        if (String(r.backup2 || "").trim()) return true;
+        if (Array.isArray(r.extras) && r.extras.some(x => String(x || "").trim())) return true;
+        return false;
+      };
+      if (Array.isArray(sl.m01Blocking) && sl.m01Blocking.some(hasRowMember)) return true;
+      if (Array.isArray(sl.tracks)) {
+        for (const tr of sl.tracks) {
+          if (!tr || tr.kind !== "song") continue;
+          if (Array.isArray(tr.blockingOrder) && tr.blockingOrder.some(x => String(x || "").trim())) return true;
+          if (Array.isArray(tr.blockingMatrix) && tr.blockingMatrix.some(hasRowMember)) return true;
+        }
+      }
+      return false;
+    }
+
     function getMemberMovedLockForSetlist(sl, memberOrId) {
       if (!sl || !memberOrId) return null;
       const mem = typeof memberOrId === "string" ? members.find(x => x.id === memberOrId) : memberOrId;
@@ -3774,7 +3803,7 @@
       tracklistType: "all", // all | Single | Album
       senbatsuSearch: "",
       senbatsuTeam: "all", // all | Team S | Team U | Team B | Trainee
-      senbatsuSortKey: "default", // default | name | age | team | totalSenbatsu | centerMain | rel:<id>
+      senbatsuSortKey: "default", // default | name | gen | age | team | totalSenbatsu | centerMain | rel:<id>
       senbatsuSortDir: "asc", // asc (A-Z) | desc (Z-A)
       theaterCategory: "Team S", // SUB48 | Team S | Team U | Team B | Trainee
       theaterSubView: "category", // category | blocking
@@ -11466,6 +11495,12 @@
       renderSenbatsu();
     }
 
+    function setSenbatsuSort(key, dir) {
+      uiState.senbatsuSortKey = key;
+      uiState.senbatsuSortDir = dir === "desc" ? "desc" : "asc";
+      renderSenbatsu();
+    }
+
     function toggleSenbatsuSort(key) {
       if (uiState.senbatsuSortKey === key) {
         uiState.senbatsuSortDir = uiState.senbatsuSortDir === "asc" ? "desc" : "asc";
@@ -11488,16 +11523,19 @@
 
     function renderSenbatsuSortButton(key, ascLabel = "A–Z", descLabel = "Z–A") {
       const active = uiState.senbatsuSortKey === key;
-      const dir = active ? uiState.senbatsuSortDir : "";
-      const tip = active
-        ? (dir === "asc" ? `Urut naik (${ascLabel}) · klik untuk ${descLabel}` : `Urut turun (${descLabel}) · klik untuk ${ascLabel}`)
-        : `Urutkan ${ascLabel} / ${descLabel}`;
-      const iconSvg = !active
-        ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l4-4 4 4"/><path d="M8 15l4 4 4-4"/></svg>`
-        : (dir === "asc"
-          ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>`
-          : `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>`);
-      return `<button type="button" onclick="toggleSenbatsuSort('${escapeHtml(key)}')" class="senbatsu-sort-btn ${active ? 'is-active' : ''}" title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}">${iconSvg}</button>`;
+      const ascActive = active && uiState.senbatsuSortDir === "asc";
+      const descActive = active && uiState.senbatsuSortDir === "desc";
+      const safeKey = escapeHtml(key);
+      const ascTip = `Urut naik (${ascLabel})`;
+      const descTip = `Urut turun (${descLabel})`;
+      return `<span class="senbatsu-sort-pair" role="group" aria-label="Urutkan">`
+        + `<button type="button" onclick="setSenbatsuSort('${safeKey}', 'asc')" class="senbatsu-sort-btn ${ascActive ? 'is-active' : ''}" title="${escapeHtml(ascTip)}" aria-label="${escapeHtml(ascTip)}" aria-pressed="${ascActive ? 'true' : 'false'}">`
+        + `<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>`
+        + `</button>`
+        + `<button type="button" onclick="setSenbatsuSort('${safeKey}', 'desc')" class="senbatsu-sort-btn ${descActive ? 'is-active' : ''}" title="${escapeHtml(descTip)}" aria-label="${escapeHtml(descTip)}" aria-pressed="${descActive ? 'true' : 'false'}">`
+        + `<svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>`
+        + `</button>`
+        + `</span>`;
     }
 
     function renderSenbatsu() {
@@ -11571,6 +11609,17 @@
         }
         if (sortKey === "name") {
           return String(a.member.nickName || a.member.fullName).localeCompare(String(b.member.nickName || b.member.fullName), "id") * mul;
+        }
+        if (sortKey === "gen") {
+          const gaRaw = Number(a.member.gen);
+          const gbRaw = Number(b.member.gen);
+          const aNull = !Number.isFinite(gaRaw) || gaRaw <= 0;
+          const bNull = !Number.isFinite(gbRaw) || gbRaw <= 0;
+          if (aNull && bNull) return String(a.member.nickName || a.member.fullName).localeCompare(String(b.member.nickName || b.member.fullName), "id");
+          if (aNull) return 1;
+          if (bNull) return -1;
+          if (gaRaw !== gbRaw) return (gaRaw - gbRaw) * mul;
+          return String(a.member.nickName || a.member.fullName).localeCompare(String(b.member.nickName || b.member.fullName), "id");
         }
         if (sortKey === "age") {
           const aNull = a.age === null || a.age === undefined;
@@ -11653,19 +11702,25 @@
                 <th class="senbatsu-sticky-name py-2.5 px-3 text-left">
                   <div class="flex items-center justify-between gap-2">
                     <span class="font-bold text-[10px] uppercase tracking-wide">Member</span>
-                    ${renderSenbatsuSortButton("name")}
+                    ${renderSenbatsuSortButton("name", "A–Z", "Z–A")}
+                  </div>
+                </th>
+                <th class="py-2.5 px-2.5 text-center min-w-[78px]">
+                  <div class="flex flex-col items-center gap-1">
+                    <span class="font-bold text-[10px] uppercase tracking-wide">Generasi</span>
+                    ${renderSenbatsuSortButton("gen", "1–N", "N–1")}
                   </div>
                 </th>
                 <th class="py-2.5 px-2.5 text-center min-w-[74px]">
                   <div class="flex flex-col items-center gap-1">
                     <span class="font-bold text-[10px] uppercase tracking-wide">Umur</span>
-                    ${renderSenbatsuSortButton("age")}
+                    ${renderSenbatsuSortButton("age", "Muda–Tua", "Tua–Muda")}
                   </div>
                 </th>
                 <th class="py-2.5 px-2.5 text-center min-w-[104px]">
                   <div class="flex flex-col items-center gap-1">
                     <span class="font-bold text-[10px] uppercase tracking-wide">Team</span>
-                    ${renderSenbatsuSortButton("team")}
+                    ${renderSenbatsuSortButton("team", "A–Z", "Z–A")}
                   </div>
                 </th>
                 ${orderedReleases.map((rel, idx) => {
@@ -11729,6 +11784,7 @@
                         ${isSetlistCenter ? `<span class="sb-center-star ${m.currentTeam === 'Trainee' ? 'is-trainee' : 'is-team'}" title="${escapeHtml(setlistTip)}" aria-label="${escapeHtml(setlistTip)}">${m.currentTeam === 'Trainee' ? '☆' : '★'}</span>` : ""}
                       </div>
                     </td>
+                    <td class="py-2 px-2.5 text-center font-semibold text-[#3C5046] whitespace-nowrap">${m.gen !== undefined && m.gen !== null && String(m.gen).trim() !== "" ? `Gen ${escapeHtml(m.gen)}` : "—"}</td>
                     <td class="py-2 px-2.5 text-center font-semibold text-[#17231D] whitespace-nowrap">${row.age !== null ? `${row.age}` : "—"}</td>
                     <td class="py-2 px-2.5 text-center whitespace-nowrap">
                       <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${st.chip}">
@@ -14224,6 +14280,7 @@
 
       const isEligible = (m) => {
         if (!m || !isActiveMember(m)) return false;
+        if (conflictSetlist && !setlistHasMemberInBlocking(conflictSetlist, m.id)) return false;
         if (conflictSetlist && getMemberMovedLockForSetlist(conflictSetlist, m)) return false;
         if (respectRest && !isMemberTheaterAvailable(m.id)) return false;
         if (hasEventConflict(m.id)) return false;
@@ -14329,6 +14386,7 @@
         if (!mid || seen.has(mid) || picked.length >= effTarget) return;
         const m = members.find(x => x.id === mid && isActiveMember(x));
         if (!m) return;
+        if (setlist && !setlistHasMemberInBlocking(setlist, mid)) return;
         if (setlist && getMemberMovedLockForSetlist(setlist, m)) return;
         if (respectRest && !isMemberTheaterAvailable(m.id)) return;
         if (hasEventConflict(m.id)) return;
@@ -15291,6 +15349,7 @@
       const editId = String(document.getElementById("sch-modal-form")?.getAttribute("data-edit-id") || "").trim();
       let uncheckedAny = false;
       let hiddenMovedCount = 0;
+      let hiddenUnblockedCount = 0;
       document.querySelectorAll("#sch-lineup-grid .sch-lineup-item").forEach(lbl => {
         const cb = lbl.querySelector('input[name="lineupIds"]');
         const mid = cb ? String(cb.value || "") : "";
@@ -15306,6 +15365,7 @@
           dateVal < movedLock.date
         );
         const hideMoved = Boolean(movedLock && !keepHistorical);
+        const hideUnblocked = Boolean(sl && mid && !hideMoved && !setlistHasMemberInBlocking(sl, mid));
         if (hideMoved) {
           hiddenMovedCount++;
           if (cb && cb.checked) {
@@ -15313,13 +15373,24 @@
             uncheckedAny = true;
           }
         }
+        if (hideUnblocked) {
+          hiddenUnblockedCount++;
+          if (cb && cb.checked) {
+            cb.checked = false;
+            uncheckedAny = true;
+          }
+        }
         lbl.classList.toggle("is-hidden-moved", hideMoved);
+        lbl.classList.toggle("is-hidden-unblocked", hideUnblocked);
         const matchesSearch = !schModalSearch || name.includes(schModalSearch);
         const matchesTeam = schModalShowAllTeams || selSet.has(team) || (cb && cb.checked);
         lbl.classList.toggle("is-hidden-team", !(matchesSearch && matchesTeam));
       });
       const gridEl = document.getElementById("sch-lineup-grid");
-      if (gridEl) gridEl.setAttribute("data-hidden-moved-count", String(hiddenMovedCount));
+      if (gridEl) {
+        gridEl.setAttribute("data-hidden-moved-count", String(hiddenMovedCount));
+        gridEl.setAttribute("data-hidden-unblocked-count", String(hiddenUnblockedCount));
+      }
       if (uncheckedAny) {
         updateScheduleModalLineupCount();
       }
@@ -15489,11 +15560,15 @@
           const defTrack = sl ? getTheaterDefaultBlockingTrack(sl) : null;
           const refLabel = defTrack ? `acuan ${escapeHtml(defTrack.code)}` : "belum ada acuan";
           const hiddenMovedCnt = Number(document.getElementById("sch-lineup-grid")?.getAttribute("data-hidden-moved-count") || 0);
+          const hiddenUnblockedCnt = Number(document.getElementById("sch-lineup-grid")?.getAttribute("data-hidden-unblocked-count") || 0);
           const movedHint = hiddenMovedCnt > 0 ? ` · 🔒 ${hiddenMovedCnt} member pindah tim disembunyikan` : "";
-          if (!preferredKey) {
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking (S → B1 → B2) · Anti-bentrok bloking & event aktif (${refLabel})${movedHint}.`;
+          const unblockedHint = hiddenUnblockedCnt > 0 ? ` · ${hiddenUnblockedCnt} belum masuk bloking disembunyikan` : "";
+          if (sl && !setlistHasAnyBlocking(sl)) {
+            hint.innerHTML = `<span class="text-[#8C6200] font-semibold">Setlist "${escapeHtml(sl.title)}" belum memiliki member di bloking</span> — isi di menu Teater → Bloking terlebih dahulu agar member dapat dijadwalkan.`;
+          } else if (!preferredKey) {
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking (S → B1 → B2) · Anti-bentrok bloking & event aktif (${refLabel})${movedHint}${unblockedHint}.`;
           } else {
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Urut <strong>${escapeHtml(getM01SlotLabel(preferredKey))}</strong> · Anti-bentrok bloking & event aktif (${refLabel})${movedHint}.`;
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Urut <strong>${escapeHtml(getM01SlotLabel(preferredKey))}</strong> · Anti-bentrok bloking & event aktif (${refLabel})${movedHint}${unblockedHint}.`;
           }
         }
       }
@@ -15615,6 +15690,10 @@
       });
       applyScheduleModalTeamFilter();
       updateScheduleModalLineupCount();
+      if (autoIds.size === 0 && sl && !setlistHasAnyBlocking(sl)) {
+        showToast(`Belum ada member di bloking setlist "${sl.title}". Isi di menu Teater → Bloking terlebih dahulu.`, "warning");
+        return;
+      }
       showToast(`Auto line-up ${autoIds.size}/${targetCount} member tersedia diterapkan untuk ${schModalSelectedTeams.join(" + ")} (tanpa bentrok bloking & event).`, "success");
     }
 
@@ -15634,10 +15713,11 @@
       let skipped = 0;
       let skippedEv = 0;
       document.querySelectorAll('#sch-lineup-grid .sch-lineup-item').forEach(lbl => {
-        if (lbl.classList.contains("is-hidden-moved")) return;
+        if (lbl.classList.contains("is-hidden-moved") || lbl.classList.contains("is-hidden-unblocked")) return;
         const team = lbl.getAttribute("data-team") || "";
         const cb = lbl.querySelector('input[name="lineupIds"]');
         if (!cb || cb.checked) return;
+        if (sl && !setlistHasMemberInBlocking(sl, cb.value)) return;
         if (sl && getMemberMovedLockForSetlist(sl, cb.value)) return;
         if (selSet.has(team) && isMemberTheaterAvailable(cb.value)) {
           if (dateVal && timeVal && findMemberMngConflictsForTheater(cb.value, dateVal, timeVal).length > 0) {
@@ -15674,7 +15754,12 @@
       const sl = theaterSetlists.find(s => s.id === setlistId);
       const dateVal = String(fd.get("date") || "").trim();
       const timeVal = String(fd.get("time") || "19:00").trim();
+      let skippedUnblockedCount = 0;
       const lineupMemberIds = fd.getAll("lineupIds").map(String).filter(mid => {
+        if (sl && !setlistHasMemberInBlocking(sl, mid)) {
+          skippedUnblockedCount++;
+          return false;
+        }
         const lock = sl ? getMemberMovedLockForSetlist(sl, mid) : null;
         if (!lock) return true;
         return Boolean(editId && lock.date && dateVal && dateVal < lock.date);
@@ -15755,10 +15840,11 @@
       saveTheaterSchedules();
       closeModal();
       renderSchedule();
+      const unblockedNote = skippedUnblockedCount > 0 ? ` (${skippedUnblockedCount} belum masuk bloking dilewati)` : "";
       showToast(
         savedMs?.isMilestone
-          ? `★ ${savedMs.milestoneNote} disimpan (otomatis bertipe Spesial).`
-          : `Jadwal ${record.setlistTitle} [${getScheduleTeamSummary(record, true)}] disimpan.`,
+          ? `★ ${savedMs.milestoneNote} disimpan (otomatis bertipe Spesial)${unblockedNote}.`
+          : `Jadwal ${record.setlistTitle} [${getScheduleTeamSummary(record, true)}] disimpan${unblockedNote}.`,
         "success"
       );
     }
@@ -15857,6 +15943,10 @@
           conflictDate: item.date,
           conflictTime: item.time
         });
+      }
+      if (!item.lineupMemberIds.length && sl && !setlistHasAnyBlocking(sl)) {
+        showToast(`Belum ada member di bloking setlist "${sl.title}". Isi di menu Teater → Bloking terlebih dahulu.`, "warning");
+        return;
       }
       const msBal = syncTheaterScheduleMilestones(theaterSchedules);
       const balHit = msBal.map.get(item.id);
