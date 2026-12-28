@@ -16421,7 +16421,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto p-1">
                 ${pool.map(sl => `
                   <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl border border-[#E2ECE6] bg-white text-xs cursor-pointer">
-                    <input type="checkbox" name="setlistIds" value="${escapeHtml(sl.id)}" checked class="accent-[#00A86B]" />
+                    <input type="checkbox" name="setlistIds" value="${escapeHtml(sl.id)}" checked onchange="refreshAutoGenBlockingOptions()" class="accent-[#00A86B]" />
                     <span class="font-bold" style="color:${getTheaterCategoryStyle(sl.category).hex}">${escapeHtml(sl.category)}</span>
                     <span class="truncate text-[#17231D]">${escapeHtml(sl.title)}</span>
                   </label>
@@ -16460,6 +16460,13 @@
               </div>
             </div>
 
+            <div class="space-y-2 p-3 rounded-2xl bg-[#F8F6FC] border border-[#DFD4F2]">
+              <p class="text-xs font-bold text-[#17231D]">Jenis Bloking Line-up</p>
+              <input type="hidden" id="autogen-blocking-lineup-type" name="blockingLineupType" value="" />
+              <div id="autogen-blocking-buttons" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+              <p id="autogen-blocking-hint" class="text-[10.5px] text-[#5B4F70]"></p>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#F5FAF7] border border-[#DCE8E1] cursor-pointer">
                 <input type="checkbox" name="autoLineup" checked class="accent-[#00A86B]" />
@@ -16483,6 +16490,7 @@
         `,
         "max-w-xl"
       );
+      refreshAutoGenBlockingOptions("");
     }
 
     function toggleAutoGenTeamMode(mode) {
@@ -16493,6 +16501,90 @@
         customEl.classList.toggle("flex", mode === "custom");
       }
       if (presetEl) presetEl.classList.toggle("hidden", mode !== "preset");
+    }
+
+    function getAutoGenBlockingBtnClass(key, active) {
+      if (!active) {
+        return "px-2.5 py-1.5 rounded-xl border border-[#DCE4E0] bg-white text-[#3E5047] font-bold hover:bg-[#F1F6F3] cursor-pointer transition-colors";
+      }
+      if (!key) return "px-2.5 py-1.5 rounded-xl border border-[#17231D] bg-[#17231D] text-white font-bold shadow-sm cursor-pointer transition-colors";
+      if (key === "sonichi") return "px-2.5 py-1.5 rounded-xl border border-[#0C6442] bg-[#0C6442] text-white font-bold shadow-sm cursor-pointer transition-colors";
+      if (key === "backup1") return "px-2.5 py-1.5 rounded-xl border border-[#1D5687] bg-[#1D5687] text-white font-bold shadow-sm cursor-pointer transition-colors";
+      if (key === "backup2") return "px-2.5 py-1.5 rounded-xl border border-[#8A5A00] bg-[#8A5A00] text-white font-bold shadow-sm cursor-pointer transition-colors";
+      return "px-2.5 py-1.5 rounded-xl border border-[#5B328A] bg-[#5B328A] text-white font-bold shadow-sm cursor-pointer transition-colors";
+    }
+
+    function refreshAutoGenBlockingOptions(preferredVal = null) {
+      const wrap = document.getElementById("autogen-blocking-buttons");
+      const hidden = document.getElementById("autogen-blocking-lineup-type");
+      if (!wrap || !hidden) return;
+      const form = wrap.closest("form");
+      const checkedIds = form ? [...form.querySelectorAll('input[name="setlistIds"]:checked')].map(el => el.value) : [];
+      const selectedSetlists = checkedIds.map(id => theaterSetlists.find(s => s.id === id)).filter(Boolean);
+      const colMap = new Map([
+        ["sonichi", { key: "sonichi", label: "Sonichi" }],
+        ["backup1", { key: "backup1", label: "Backup 1" }],
+        ["backup2", { key: "backup2", label: "Backup 2" }]
+      ]);
+      selectedSetlists.forEach(sl => {
+        const defTrack = getTheaterDefaultBlockingTrack(sl);
+        const cols = getM01ColumnMetaList(sl, defTrack);
+        cols.forEach(c => {
+          if (c && c.key && !colMap.has(c.key)) {
+            colMap.set(c.key, { key: c.key, label: c.label || getM01SlotLabel(c.key) });
+          }
+        });
+      });
+      const colsSorted = [...colMap.values()].sort((a, b) => getLineupTypeSortRank(a.key) - getLineupTypeSortRank(b.key));
+      const singleSl = selectedSetlists.length === 1 ? selectedSetlists[0] : null;
+      const singleDef = singleSl ? getTheaterDefaultBlockingTrack(singleSl) : null;
+      const singleRows = (singleSl && singleDef) ? getTrackBlockingRows(singleSl, singleDef) : [];
+      const singleMax = singleDef ? getM01BlockingMaxRows(singleDef) : (singleSl ? getTheaterSetlistTargetCount(singleSl) : 16);
+
+      const candidateVal = preferredVal !== null ? normalizeLineupTypeKey(preferredVal) : normalizeLineupTypeKey(hidden.value);
+      const activeKey = (candidateVal && colMap.has(candidateVal)) ? candidateVal : "";
+      hidden.value = activeKey;
+
+      const options = [{ key: "", label: "Seimbang (Rotasi)" }, ...colsSorted.map(c => {
+        if (!singleSl) return c;
+        const cnt = singleRows.length ? getLineupOrderFromRows(singleRows, c.key, singleMax).length : 0;
+        return { key: c.key, label: `${c.label} (${cnt})` };
+      })];
+
+      wrap.innerHTML = options.map(opt => `
+        <button
+          type="button"
+          data-ag-blk="${escapeHtml(opt.key)}"
+          onclick="selectAutoGenBlockingType('${escapeHtml(opt.key)}')"
+          aria-pressed="${opt.key === activeKey ? 'true' : 'false'}"
+          class="${getAutoGenBlockingBtnClass(opt.key, opt.key === activeKey)}"
+        >${escapeHtml(opt.label)}</button>
+      `).join("");
+      updateAutoGenBlockingHint(activeKey);
+    }
+
+    function updateAutoGenBlockingHint(activeKey) {
+      const hintEl = document.getElementById("autogen-blocking-hint");
+      if (!hintEl) return;
+      hintEl.textContent = activeKey
+        ? `Line-up setiap show diisi langsung sesuai kolom ${getM01SlotLabel(activeKey)} (tanpa silang dengan kolom bloking lain).`
+        : "Menggunakan rotasi seimbang otomatis antar member yang masuk bloking.";
+    }
+
+    function selectAutoGenBlockingType(key) {
+      const hidden = document.getElementById("autogen-blocking-lineup-type");
+      const wrap = document.getElementById("autogen-blocking-buttons");
+      const safeKey = normalizeLineupTypeKey(key || "");
+      if (hidden) hidden.value = safeKey;
+      if (wrap) {
+        wrap.querySelectorAll("[data-ag-blk]").forEach(btn => {
+          const btnKey = btn.getAttribute("data-ag-blk") || "";
+          const active = btnKey === safeKey;
+          btn.className = getAutoGenBlockingBtnClass(btnKey, active);
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+      }
+      updateAutoGenBlockingHint(safeKey);
     }
 
     function handleAutoGenerateSchedule(e) {
@@ -16518,6 +16610,7 @@
       const customTeams = fd.getAll("customTeams").map(String).filter(t => THEATER_ACTIVE_TEAMS.includes(t));
       const presetId = String(fd.get("teamPresetId") || "");
       const chosenPreset = teamMode === "preset" ? theaterTeamMgmt.presets.find(p => p.id === presetId) : null;
+      const chosenBlockingType = normalizeLineupTypeKey(fd.get("blockingLineupType") || "");
 
       if (!dayTimeMap.size || !setlistIds.length) {
         showToast("Pilih minimal 1 pola hari & waktu serta 1 setlist.", "error");
@@ -16564,16 +16657,27 @@
           }
           pinnedIds = chosenPreset.pinnedMemberIds || [];
         }
-        const lineupMemberIds = autoLineup
-          ? computeBalancedLineupForTeams(performingTeams, targetCount, {
+        let lineupMemberIds = [];
+        if (autoLineup) {
+          if (chosenBlockingType) {
+            const defTrack = getTheaterDefaultBlockingTrack(sl);
+            const rows = defTrack ? getTrackBlockingRows(sl, defTrack) : [];
+            const lockedMax = defTrack ? getM01BlockingMaxRows(defTrack) : targetCount;
+            const rawIds = getLineupOrderFromRows(rows, chosenBlockingType, lockedMax);
+            const activeIds = rawIds.filter(id => members.some(m => m.id === id && isActiveMember(m)));
+            const stayedIds = activeIds.filter(id => !getMemberMovedLockForSetlist(sl, id));
+            lineupMemberIds = stayedIds.filter(id => findMemberMngConflictsForTheater(id, iso, time).length === 0);
+          } else {
+            lineupMemberIds = computeBalancedLineupForTeams(performingTeams, targetCount, {
               pinnedMemberIds: pinnedIds,
               appearanceCounts: runningCounts,
               fallbackAllTeams: false,
               conflictSetlist: sl,
               conflictDate: iso,
               conflictTime: time
-            })
-          : [];
+            });
+          }
+        }
         lineupMemberIds.forEach(id => runningCounts.set(id, (runningCounts.get(id) || 0) + 1));
 
         const rec = normalizeScheduleItem({
@@ -16587,6 +16691,7 @@
           setlistTitle: sl.title,
           showType: "Reguler",
           seitansaiMemberId: "",
+          blockingLineupType: chosenBlockingType,
           lineupMemberIds,
           notes: note
         });
@@ -16637,8 +16742,9 @@
       saveTheaterSchedules();
       closeModal();
       renderSchedule();
+      const blkNote = chosenBlockingType ? ` · Bloking ${getM01SlotLabel(chosenBlockingType)}` : "";
       showToast(
-        `${created.length} jadwal show otomatis dibuat untuk ${SCHEDULE_MONTHS_ID[m]} ${y}${skippedTimeConflicts > 0 ? ` (${skippedTimeConflicts} slot dilewati karena bentrok durasi 3 jam)` : ""}${newMilestones.length ? ` · ★ ${newMilestones.map(h => h.milestoneNote).join(", ")}` : ""}.`,
+        `${created.length} jadwal show otomatis dibuat untuk ${SCHEDULE_MONTHS_ID[m]} ${y}${blkNote}${skippedTimeConflicts > 0 ? ` (${skippedTimeConflicts} slot dilewati karena bentrok durasi 3 jam)` : ""}${newMilestones.length ? ` · ★ ${newMilestones.map(h => h.milestoneNote).join(", ")}` : ""}.`,
         "success"
       );
     }
