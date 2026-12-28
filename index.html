@@ -1496,8 +1496,13 @@
       border-color: transparent;
       box-shadow: 0 4px 10px -5px rgba(0, 48, 30, 0.42);
     }
-    .sch-lineup-item.is-hidden-team {
-      display: none;
+    .sch-lineup-item.is-hidden-team,
+    .sch-lineup-item.is-hidden-moved {
+      display: none !important;
+    }
+    .tb-nick-tile.is-moved-locked {
+      box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.72), 0 0 0 1px rgba(15, 23, 42, 0.25);
+      filter: saturate(0.72);
     }
     .sch-lineup-item.is-rest {
       opacity: 0.62;
@@ -3524,6 +3529,23 @@
       const validDefId = rawDefId && tracks.some(t => t && t.kind === "song" && !isOvertureTrack(t) && t.id === rawDefId) ? rawDefId : "";
       const rawDefCnt = String(sl?.defaultMemberCount ?? "").trim();
       const defaultMemberCount = (rawDefCnt === "12" || rawDefCnt === "16") ? rawDefCnt : (Number(rawDefCnt) > 0 ? String(Math.round(Number(rawDefCnt))) : "");
+      const rawLocked = (sl && sl.lockedMovedMembers && typeof sl.lockedMovedMembers === "object" && !Array.isArray(sl.lockedMovedMembers))
+        ? sl.lockedMovedMembers
+        : {};
+      const lockedMovedMembers = {};
+      Object.keys(rawLocked).forEach(mid => {
+        const entry = rawLocked[mid];
+        const cleanMid = String(mid || "").trim();
+        if (!cleanMid || !entry || typeof entry !== "object") return;
+        lockedMovedMembers[cleanMid] = {
+          memberId: cleanMid,
+          fromTeam: normalizeTeamName(entry.fromTeam || cat),
+          toTeam: normalizeTeamName(entry.toTeam || ""),
+          date: String(entry.date || "").trim(),
+          reason: String(entry.reason || "Pindah / Naik Tim").trim(),
+          locked: entry.locked !== false
+        };
+      });
       return {
         id: sl?.id || `th_${Date.now()}_${idx}`,
         category: cat,
@@ -3535,9 +3557,191 @@
         extraBackupCount,
         defaultBlockingTrackId: validDefId,
         defaultMemberCount,
+        lockedMovedMembers,
         m01Blocking,
         tracks
       };
+    }
+
+    function setlistHasMemberInBlocking(sl, memberId) {
+      const mid = String(memberId || "").trim();
+      if (!sl || !mid) return false;
+      const checkRow = (r) => {
+        if (!r || typeof r !== "object") return false;
+        if (String(r.sonichi || "").trim() === mid) return true;
+        if (String(r.backup1 || "").trim() === mid) return true;
+        if (String(r.backup2 || "").trim() === mid) return true;
+        if (Array.isArray(r.extras) && r.extras.some(x => String(x || "").trim() === mid)) return true;
+        return false;
+      };
+      if (Array.isArray(sl.m01Blocking) && sl.m01Blocking.some(checkRow)) return true;
+      if (Array.isArray(sl.tracks)) {
+        for (const tr of sl.tracks) {
+          if (!tr || tr.kind !== "song") continue;
+          if (Array.isArray(tr.blockingOrder) && tr.blockingOrder.some(x => String(x || "").trim() === mid)) return true;
+          if (Array.isArray(tr.blockingMatrix) && tr.blockingMatrix.some(checkRow)) return true;
+        }
+      }
+      return false;
+    }
+
+    function getMemberMovedLockForSetlist(sl, memberOrId) {
+      if (!sl || !memberOrId) return null;
+      const mem = typeof memberOrId === "string" ? members.find(x => x.id === memberOrId) : memberOrId;
+      if (!mem || !isActiveMember(mem)) return null;
+      const mid = mem.id;
+      const lockMap = (sl.lockedMovedMembers && typeof sl.lockedMovedMembers === "object") ? sl.lockedMovedMembers : null;
+      if (lockMap && Object.prototype.hasOwnProperty.call(lockMap, mid)) {
+        const entry = lockMap[mid];
+        if (!entry || entry.locked === false) return null;
+        if (sl.category === mem.currentTeam) return null;
+        return {
+          memberId: mid,
+          fromTeam: normalizeTeamName(entry.fromTeam || sl.category),
+          toTeam: normalizeTeamName(entry.toTeam || mem.currentTeam),
+          date: String(entry.date || "").trim(),
+          reason: String(entry.reason || "Naik / Shuffle Tim").trim(),
+          locked: true,
+          isExplicitLock: true,
+          moved: true
+        };
+      }
+      // Retroactive auto-detection for members already promoted/shuffled out of this setlist's team
+      if (
+        THEATER_ACTIVE_TEAMS.includes(sl.category) &&
+        mem.currentTeam !== sl.category &&
+        setlistHasMemberInBlocking(sl, mid)
+      ) {
+        const hist = Array.isArray(mem.teamHistory) ? mem.teamHistory : [];
+        const wasInSetlistTeam = hist.some(h => normalizeTeamName(h?.team) === sl.category);
+        if (wasInSetlistTeam) {
+          const lastMove = hist.length ? hist[hist.length - 1] : null;
+          const moveDateIso = lastMove?.date ? formatDateToInputISO(lastMove.date) : "";
+          const moveNote = String(lastMove?.note || `Pindah dari ${sl.category} ke ${mem.currentTeam}`).trim();
+          return {
+            memberId: mid,
+            fromTeam: sl.category,
+            toTeam: mem.currentTeam,
+            date: moveDateIso,
+            reason: moveNote,
+            locked: true,
+            isExplicitLock: false,
+            moved: true
+          };
+        }
+      }
+      return null;
+    }
+
+    function getSetlistLockedMovedMembersList(sl) {
+      if (!sl) return [];
+      const list = [];
+      members.forEach(m => {
+        const lockInfo = getMemberMovedLockForSetlist(sl, m);
+        if (lockInfo && setlistHasMemberInBlocking(sl, m.id)) {
+          list.push({ member: m, lockInfo });
+        }
+      });
+      return list;
+    }
+
+    function getScheduleMovedExcludedMap(sl) {
+      const map = new Map();
+      if (!sl) return map;
+      members.forEach(m => {
+        const lockInfo = getMemberMovedLockForSetlist(sl, m);
+        if (lockInfo) map.set(m.id, lockInfo);
+      });
+      return map;
+    }
+
+    function syncMovedMemberBlockingAndSchedules(member, fromTeamRaw, toTeamRaw, moveDateIso = "", reasonLabel = "Naik / Shuffle Tim", opts = {}) {
+      const dryRun = Boolean(opts.dryRun);
+      const fromTeam = normalizeTeamName(fromTeamRaw);
+      const toTeam = normalizeTeamName(toTeamRaw);
+      const result = { lockedSetlistIds: [], unlockedSetlistIds: [], removedScheduleCount: 0, affectedSetlists: [] };
+      if (!member || !member.id) return result;
+      if (!THEATER_ACTIVE_TEAMS.includes(fromTeam) || !THEATER_ACTIVE_TEAMS.includes(toTeam) || fromTeam === toTeam) return result;
+      const effDate = String(moveDateIso || getEffectiveReferenceDateIso() || "").trim();
+
+      (Array.isArray(theaterSetlists) ? theaterSetlists : []).forEach(sl => {
+        if (!sl) return;
+        // Case A: member moved AWAY from this setlist's team and has blocking in this setlist
+        if (sl.category === fromTeam && setlistHasMemberInBlocking(sl, member.id)) {
+          result.lockedSetlistIds.push(sl.id);
+          result.affectedSetlists.push(sl.title || sl.code || sl.id);
+          if (!dryRun) {
+            if (!sl.lockedMovedMembers || typeof sl.lockedMovedMembers !== "object") sl.lockedMovedMembers = {};
+            sl.lockedMovedMembers[member.id] = {
+              memberId: member.id,
+              fromTeam,
+              toTeam,
+              date: effDate,
+              reason: String(reasonLabel || "Naik / Shuffle Tim").trim(),
+              locked: true
+            };
+          }
+          // Strip from upcoming/current schedules (keep strictly historical past shows intact)
+          (Array.isArray(theaterSchedules) ? theaterSchedules : []).forEach(sch => {
+            if (!sch || sch.setlistId !== sl.id) return;
+            if (!Array.isArray(sch.lineupMemberIds) || !sch.lineupMemberIds.includes(member.id)) return;
+            const isHistoricalPast = Boolean(effDate && sch.date && String(sch.date) < effDate);
+            if (isHistoricalPast) return;
+            result.removedScheduleCount++;
+            if (!dryRun) {
+              sch.lineupMemberIds = sch.lineupMemberIds.filter(id => id !== member.id);
+            }
+          });
+        }
+        // Case B: member moved BACK into this setlist's team -> unlock automatically
+        if (sl.category === toTeam && sl.lockedMovedMembers && sl.lockedMovedMembers[member.id]) {
+          result.unlockedSetlistIds.push(sl.id);
+          if (!dryRun) {
+            delete sl.lockedMovedMembers[member.id];
+          }
+        }
+      });
+      return result;
+    }
+
+    function toggleUnlockMovedMemberInSetlist(setlistId, memberId, pos = 0, slotKey = "", trackId = "") {
+      const sl = theaterSetlists.find(s => s.id === setlistId);
+      const mem = members.find(m => m.id === memberId);
+      if (!sl || !mem) return;
+      if (!sl.lockedMovedMembers || typeof sl.lockedMovedMembers !== "object") sl.lockedMovedMembers = {};
+      const curLock = getMemberMovedLockForSetlist(sl, mem);
+      if (curLock) {
+        sl.lockedMovedMembers[memberId] = {
+          memberId,
+          fromTeam: curLock.fromTeam || sl.category,
+          toTeam: curLock.toTeam || mem.currentTeam,
+          date: curLock.date || getEffectiveReferenceDateIso(),
+          reason: curLock.reason || "Naik / Shuffle Tim",
+          locked: false
+        };
+        saveTheaterSetlists();
+        renderTheater();
+        if (typeof renderSchedule === "function") renderSchedule();
+        showToast(`Kunci bloking ${mem.nickName || mem.fullName} dibuka pada setlist "${sl.title}".`, "info");
+        if (pos > 0 && slotKey) {
+          openTheaterM01SlotModal(setlistId, pos, slotKey, trackId);
+        } else {
+          closeModal();
+        }
+      } else {
+        sl.lockedMovedMembers[memberId] = {
+          memberId,
+          fromTeam: sl.category,
+          toTeam: mem.currentTeam,
+          date: getEffectiveReferenceDateIso(),
+          reason: `Pindah dari ${sl.category} ke ${mem.currentTeam}`,
+          locked: true
+        };
+        saveTheaterSetlists();
+        renderTheater();
+        if (typeof renderSchedule === "function") renderSchedule();
+        showToast(`Bloking ${mem.nickName || mem.fullName} dikunci kembali pada setlist "${sl.title}".`, "success");
+      }
     }
 
     function loadTheaterSetlists() {
@@ -4159,8 +4363,13 @@
       const dt = getEffectiveReferenceDate();
       uiState.scheduleYear = dt.getFullYear();
       uiState.scheduleMonth = dt.getMonth();
+      const shfSync = typeof syncShuffleTeamByReferenceDate === "function"
+        ? syncShuffleTeamByReferenceDate({ silent: true })
+        : { changed: false, activatedTitles: [], revertedTitles: [] };
       renderReferenceDateControl();
       renderMembers();
+      if (typeof renderInfoSubMenuChrome === "function") renderInfoSubMenuChrome();
+      if (typeof renderShuffleTeamView === "function") renderShuffleTeamView();
       if (typeof renderTracklist === "function") renderTracklist();
       if (typeof renderSenbatsu === "function") renderSenbatsu();
       if (typeof renderTheater === "function") renderTheater();
@@ -4169,10 +4378,13 @@
       if (typeof renderBirthday === "function") renderBirthday();
       updateMemberFormPreview();
       if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("reference_date");
+      const shfNotes = [];
+      if (shfSync.activatedTitles.length) shfNotes.push(`Shuffle berlaku: ${shfSync.activatedTitles.join(", ")}`);
+      if (shfSync.revertedTitles.length) shfNotes.push(`Kembali ke tim sebelumnya: ${shfSync.revertedTitles.join(", ")}`);
       showToast(
-        iso
+        (iso
           ? `Tanggal acuan diubah ke ${getReferenceDateShortLabel()}. Semua menu disinkronkan.`
-          : "Tanggal acuan dikembalikan ke tanggal hari ini (realtime).",
+          : "Tanggal acuan dikembalikan ke tanggal hari ini (realtime).") + (shfNotes.length ? ` · ${shfNotes.join(" · ")}` : ""),
         "info"
       );
     }
@@ -6039,6 +6251,144 @@
       showToast("Draf Shuffle Team otomatis berhasil disusun.", "success");
     }
 
+    function syncShuffleTeamByReferenceDate(opts = {}) {
+      const silent = Boolean(opts.silent);
+      const result = { changed: false, activatedCount: 0, revertedCount: 0, activatedTitles: [], revertedTitles: [] };
+      if (!Array.isArray(shuffleHistory) || !shuffleHistory.length) return result;
+      const refIso = getEffectiveReferenceDateIso();
+      let touchedMembers = false;
+      let touchedSetlists = false;
+      let touchedSchedules = false;
+
+      // Forward pass: apply pending shuffles whose effective date <= reference date (oldest first)
+      const pendingDue = [...shuffleHistory]
+        .filter(rec => rec && rec.status === "pending" && rec.dateIso && rec.dateIso <= refIso)
+        .sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso)));
+
+      pendingDue.forEach(rec => {
+        const ddmmyyyy = rec.dateLabel || formatDateToDDMMYYYY(rec.dateIso);
+        const lockOnApply = rec.lockMovedOnApply !== false;
+        (Array.isArray(rec.moves) ? rec.moves : []).forEach(mv => {
+          const m = members.find(x => x.id === mv.memberId);
+          if (!m) return;
+          if (!Array.isArray(m.teamHistory)) m.teamHistory = [];
+          const fromT = normalizeTeamName(mv.fromTeam);
+          const toT = normalizeTeamName(mv.toTeam);
+          if (fromT && toT && fromT !== toT) {
+            const labelKind = mv.kind === "promosi" ? "Promosi" : (mv.kind === "demosi" ? "Demosi" : "Shuffle");
+            const noteText = `${rec.title || "Shuffle Team"} (${labelKind})`;
+            m.currentTeam = toT;
+            const dupHist = m.teamHistory.some(h =>
+              normalizeTeamName(h?.team) === toT &&
+              String(h?.date || "").trim() === ddmmyyyy &&
+              String(h?.note || "").trim() === noteText
+            );
+            if (!dupHist) {
+              m.teamHistory.push({ team: toT, date: ddmmyyyy, note: noteText });
+            }
+            if (lockOnApply && typeof syncMovedMemberBlockingAndSchedules === "function") {
+              const syncRes = syncMovedMemberBlockingAndSchedules(m, fromT, toT, rec.dateIso, noteText);
+              if (syncRes.lockedSetlistIds.length > 0 || syncRes.unlockedSetlistIds.length > 0) touchedSetlists = true;
+              if (syncRes.removedScheduleCount > 0) touchedSchedules = true;
+            }
+          }
+          m.isTeamCaptain = toT === "Trainee" ? false : Boolean(mv.toCap);
+          touchedMembers = true;
+        });
+        rec.status = "applied";
+        result.activatedCount++;
+        result.activatedTitles.push(rec.title || "Shuffle Team");
+        result.changed = true;
+      });
+
+      // Backward pass: revert applied shuffles whose effective date > reference date (newest first)
+      const appliedFuture = [...shuffleHistory]
+        .filter(rec => rec && (rec.status || "applied") === "applied" && rec.dateIso && rec.dateIso > refIso)
+        .sort((a, b) => String(b.dateIso).localeCompare(String(a.dateIso)));
+
+      appliedFuture.forEach(rec => {
+        const ddmmyyyy = rec.dateLabel || formatDateToDDMMYYYY(rec.dateIso);
+        (Array.isArray(rec.moves) ? rec.moves : []).forEach(mv => {
+          const m = members.find(x => x.id === mv.memberId);
+          if (!m) return;
+          const fromT = normalizeTeamName(mv.fromTeam);
+          const toT = normalizeTeamName(mv.toTeam);
+          if (fromT && toT && fromT !== toT && THEATER_ACTIVE_TEAMS.includes(fromT)) {
+            m.currentTeam = fromT;
+            if (Array.isArray(m.teamHistory)) {
+              const idxHist = [...m.teamHistory].reverse().findIndex(h =>
+                normalizeTeamName(h?.team) === toT &&
+                String(h?.date || "").trim() === ddmmyyyy &&
+                String(h?.note || "").startsWith(String(rec.title || "Shuffle Team"))
+              );
+              if (idxHist >= 0) {
+                m.teamHistory.splice(m.teamHistory.length - 1 - idxHist, 1);
+              }
+            }
+            // Release lock created by this specific future shuffle record
+            (Array.isArray(theaterSetlists) ? theaterSetlists : []).forEach(sl => {
+              if (!sl || !sl.lockedMovedMembers || !sl.lockedMovedMembers[m.id]) return;
+              const lk = sl.lockedMovedMembers[m.id];
+              if (sl.category === fromT && lk.date === rec.dateIso && normalizeTeamName(lk.toTeam) === toT) {
+                delete sl.lockedMovedMembers[m.id];
+                touchedSetlists = true;
+              }
+            });
+          }
+          if (typeof mv.fromCap === "boolean") {
+            m.isTeamCaptain = fromT === "Trainee" ? false : mv.fromCap;
+          }
+          touchedMembers = true;
+        });
+        rec.status = "pending";
+        result.revertedCount++;
+        result.revertedTitles.push(rec.title || "Shuffle Team");
+        result.changed = true;
+      });
+
+      if (result.changed) {
+        if (touchedMembers && typeof saveMembers === "function") saveMembers();
+        if (typeof saveShuffleHistory === "function") saveShuffleHistory();
+        if (touchedSetlists && typeof saveTheaterSetlists === "function") saveTheaterSetlists();
+        if (touchedSchedules) {
+          if (typeof syncTheaterScheduleMilestones === "function") syncTheaterScheduleMilestones(theaterSchedules);
+          if (typeof saveTheaterSchedules === "function") saveTheaterSchedules();
+        }
+        if (typeof buildBaselineShuffleDraft === "function") {
+          shuffleDraft = buildBaselineShuffleDraft();
+          if (typeof saveShuffleDraft === "function") saveShuffleDraft();
+        }
+        if (!silent) {
+          if (typeof renderMetrics === "function") renderMetrics();
+          if (typeof renderInfoSubMenuChrome === "function") renderInfoSubMenuChrome();
+          if (typeof renderShuffleTeamView === "function") renderShuffleTeamView();
+          if (typeof renderSenbatsu === "function") renderSenbatsu();
+          if (typeof renderTracklist === "function") renderTracklist();
+          if (typeof renderTheater === "function") renderTheater();
+          if (typeof renderSchedule === "function") renderSchedule();
+        }
+      }
+      return result;
+    }
+
+    function updateCommitShuffleDateHint() {
+      const dateEl = document.getElementById("commit-shuffle-date");
+      const hintEl = document.getElementById("commit-shuffle-date-hint");
+      const submitBtn = document.getElementById("commit-shuffle-submit-btn");
+      if (!dateEl || !hintEl) return;
+      const chosenIso = String(dateEl.value || "").trim();
+      const refIso = getEffectiveReferenceDateIso();
+      if (chosenIso && chosenIso > refIso) {
+        hintEl.className = "text-[11px] font-semibold text-[#8C6200] bg-[#FFF8E6] border border-[#F0DCA1] rounded-xl px-3 py-2";
+        hintEl.textContent = `⏳ Dijadwalkan (${formatShortDateID(chosenIso)}) — member masih tetap di tim sebelumnya sampai Tanggal Acuan sama atau melewati ${formatShortDateID(chosenIso)} (acuan saat ini: ${formatShortDateID(refIso)}).`;
+        if (submitBtn) submitBtn.textContent = "Jadwalkan Perubahan";
+      } else {
+        hintEl.className = "text-[11px] font-semibold text-[#17643C] bg-[#ECF8F1] border border-[#BCE2CD] rounded-xl px-3 py-2";
+        hintEl.textContent = `✓ Langsung berlaku — Tanggal berlaku sudah sama atau melewati Tanggal Acuan (${formatShortDateID(refIso)}).`;
+        if (submitBtn) submitBtn.textContent = "Konfirmasi & Terapkan";
+      }
+    }
+
     function openApplyShuffleModal() {
       const diff = computeShuffleDiff();
       if (diff.changes.length === 0) {
@@ -6046,6 +6396,18 @@
         return;
       }
       const todayIso = getEffectiveReferenceDateIso();
+      let previewLockedCount = 0;
+      let previewRemovedSch = 0;
+      const previewSetlistSet = new Set();
+      diff.changes.forEach(c => {
+        if (!c.teamChanged) return;
+        const sim = syncMovedMemberBlockingAndSchedules(c.member, c.fromTeam, c.toTeam, todayIso, "Shuffle Team", { dryRun: true });
+        if (sim.lockedSetlistIds.length > 0) {
+          previewLockedCount++;
+          sim.lockedSetlistIds.forEach(sid => previewSetlistSet.add(sid));
+        }
+        previewRemovedSch += sim.removedScheduleCount;
+      });
       const rowsHtml = diff.changes.map(c => {
         const fromSt = getTeamStyle(c.fromTeam);
         const toSt = getTeamStyle(c.toTeam);
@@ -6078,9 +6440,11 @@
             </div>
             <div class="space-y-1">
               <label for="commit-shuffle-date" class="block text-xs font-semibold text-[#17231D]">Tanggal berlaku</label>
-              <input id="commit-shuffle-date" type="date" required value="${escapeHtml(todayIso)}" class="field-input tabular-nums" />
+              <input id="commit-shuffle-date" type="date" required value="${escapeHtml(todayIso)}" onchange="updateCommitShuffleDateHint()" oninput="updateCommitShuffleDateHint()" class="field-input tabular-nums" />
             </div>
           </div>
+
+          <p id="commit-shuffle-date-hint" class="text-[11px] font-semibold text-[#17643C] bg-[#ECF8F1] border border-[#BCE2CD] rounded-xl px-3 py-2"></p>
 
           <div class="space-y-1.5">
             <p class="text-xs font-semibold text-[#17231D]">Ringkasan perubahan (${diff.changes.length} member)</p>
@@ -6091,15 +6455,26 @@
             </div>
           </div>
 
-          <p class="text-[11px] text-[#51625A]">Perubahan akan langsung memperbarui tim aktif, histori perpindahan tim, serta posisi kapten di seluruh menu.</p>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-[#F4F9F6] border border-[#DCE8E1] cursor-pointer select-none">
+            <input id="commit-shuffle-lock-moved" type="checkbox" checked class="w-4 h-4 mt-0.5 accent-[#00A86B] shrink-0" />
+            <span class="text-[11px] text-[#35493F] leading-snug">
+              <strong class="text-[#17231D]">Kunci bloking setlist tim lama &amp; hilangkan dari daftar jadwal mendatang</strong>
+              ${previewLockedCount > 0
+                ? `<br/><span class="text-[#1E4B94] font-semibold">Terdeteksi ${previewLockedCount} member memiliki bloking di ${previewSetlistSet.size} setlist lama${previewRemovedSch > 0 ? ` · ${previewRemovedSch} slot jadwal mendatang akan dikosongkan otomatis` : ""}. Show masa lalu tetap utuh.</span>`
+                : `<br/><span class="text-[#63746B]">Otomatis menjaga histori bloking setlist lama jika member masih terdaftar di sana.</span>`}
+            </span>
+          </label>
+
+          <p class="text-[11px] text-[#51625A]">Jika tanggal berlaku di masa depan, member tetap berada di tim sebelumnya dan otomatis pindah saat Tanggal Acuan sama atau melewati tanggal tersebut.</p>
 
           <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E1EAE5]">
             <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
-            <button type="submit" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Konfirmasi &amp; Terapkan</button>
+            <button id="commit-shuffle-submit-btn" type="submit" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Konfirmasi &amp; Terapkan</button>
           </div>
         </form>
       `;
-      openModal("Terapkan Shuffle Team", "Simpan permanen ke profil member & histori tim", body, "max-w-2xl");
+      openModal("Terapkan Shuffle Team", "Simpan permanen atau jadwalkan sesuai tanggal berlaku", body, "max-w-2xl");
+      updateCommitShuffleDateHint();
     }
 
     function handleCommitShuffle(event) {
@@ -6110,42 +6485,61 @@
         return;
       }
       const titleInput = (document.getElementById("commit-shuffle-title")?.value || "").trim() || "Shuffle Team";
-      const dateIso = document.getElementById("commit-shuffle-date")?.value || getEffectiveReferenceDateIso();
+      const refIso = getEffectiveReferenceDateIso();
+      const dateIso = document.getElementById("commit-shuffle-date")?.value || refIso;
+      const lockMovedOnShuffle = Boolean(document.getElementById("commit-shuffle-lock-moved")?.checked ?? true);
+      const isFutureEffective = Boolean(dateIso && dateIso > refIso);
       const ddmmyyyy = formatDateToDDMMYYYY(dateIso);
 
-      const historyMoves = [];
-      diff.changes.forEach(c => {
-        const m = members.find(x => x.id === c.member.id);
-        if (!m) return;
-        if (!Array.isArray(m.teamHistory)) m.teamHistory = [];
+      let totalLockedSetlistHits = 0;
+      let totalRemovedSchHits = 0;
+      const lockedSetlistIdSet = new Set();
 
-        if (c.teamChanged) {
-          m.currentTeam = c.toTeam;
-          const labelKind = c.kind === "promosi" ? "Promosi" : (c.kind === "demosi" ? "Demosi" : "Shuffle");
-          m.teamHistory.push({
-            team: c.toTeam,
-            date: ddmmyyyy,
-            note: `${titleInput} (${labelKind})`
-          });
-        }
-        m.isTeamCaptain = c.toTeam === "Trainee" ? false : Boolean(c.toCap);
+      const historyMoves = diff.changes.map(c => ({
+        memberId: c.member.id,
+        name: c.member.fullName,
+        fromTeam: c.fromTeam,
+        toTeam: c.toTeam,
+        kind: c.teamChanged ? c.kind : "kapten",
+        capChanged: c.capChanged,
+        fromCap: Boolean(c.fromCap),
+        toCap: Boolean(c.toCap)
+      }));
 
-        historyMoves.push({
-          memberId: m.id,
-          name: m.fullName,
-          fromTeam: c.fromTeam,
-          toTeam: c.toTeam,
-          kind: c.teamChanged ? c.kind : "kapten",
-          capChanged: c.capChanged,
-          toCap: Boolean(c.toCap)
+      if (!isFutureEffective) {
+        diff.changes.forEach(c => {
+          const m = members.find(x => x.id === c.member.id);
+          if (!m) return;
+          if (!Array.isArray(m.teamHistory)) m.teamHistory = [];
+
+          if (c.teamChanged) {
+            m.currentTeam = c.toTeam;
+            const labelKind = c.kind === "promosi" ? "Promosi" : (c.kind === "demosi" ? "Demosi" : "Shuffle");
+            m.teamHistory.push({
+              team: c.toTeam,
+              date: ddmmyyyy,
+              note: `${titleInput} (${labelKind})`
+            });
+            if (lockMovedOnShuffle) {
+              const syncRes = syncMovedMemberBlockingAndSchedules(m, c.fromTeam, c.toTeam, dateIso, `${titleInput} (${labelKind})`);
+              if (syncRes.lockedSetlistIds.length > 0) {
+                totalLockedSetlistHits++;
+                syncRes.lockedSetlistIds.forEach(sid => lockedSetlistIdSet.add(sid));
+              }
+              totalRemovedSchHits += syncRes.removedScheduleCount;
+            }
+          }
+          m.isTeamCaptain = c.toTeam === "Trainee" ? false : Boolean(c.toCap);
         });
-      });
+      }
 
       const record = {
         id: uid("shf"),
         title: titleInput,
         dateIso,
         dateLabel: ddmmyyyy,
+        status: isFutureEffective ? "pending" : "applied",
+        lockMovedOnApply: lockMovedOnShuffle,
         totalChanges: diff.changes.length,
         promosiCount: diff.promosiCount,
         transferCount: diff.transferCount,
@@ -6157,7 +6551,16 @@
       shuffleHistory.unshift(record);
       if (shuffleHistory.length > 30) shuffleHistory = shuffleHistory.slice(0, 30);
 
-      saveMembers();
+      if (!isFutureEffective) {
+        saveMembers();
+        if (lockMovedOnShuffle) {
+          saveTheaterSetlists();
+          if (totalRemovedSchHits > 0) {
+            syncTheaterScheduleMilestones(theaterSchedules);
+            saveTheaterSchedules();
+          }
+        }
+      }
       saveShuffleHistory();
       shuffleDraft = buildBaselineShuffleDraft();
       saveShuffleDraft();
@@ -6171,7 +6574,14 @@
       if (typeof renderTheater === "function") renderTheater();
       if (typeof renderSchedule === "function") renderSchedule();
 
-      showToast(`${titleInput} diterapkan (${record.totalChanges} perubahan tersimpan).`, "success");
+      if (isFutureEffective) {
+        showToast(`${titleInput} dijadwalkan untuk ${ddmmyyyy} (${record.totalChanges} member). Member tetap di tim sebelumnya sampai Tanggal Acuan mencapai ${ddmmyyyy}.`, "info");
+      } else {
+        const extraNote = totalLockedSetlistHits > 0
+          ? ` · Bloking dikunci (${totalLockedSetlistHits} member di ${lockedSetlistIdSet.size} setlist${totalRemovedSchHits > 0 ? `, ${totalRemovedSchHits} slot jadwal dihapus` : ""})`
+          : "";
+        showToast(`${titleInput} diterapkan (${record.totalChanges} perubahan tersimpan)${extraNote}.`, "success");
+      }
     }
 
     function copyShuffleAnnouncementText() {
@@ -6411,6 +6821,7 @@
         `;
       }).join("");
 
+      const curRefIso = getEffectiveReferenceDateIso();
       const historyHtml = shuffleHistory.length === 0
         ? `<p class="text-xs text-[#7A8A82]">Belum ada riwayat Shuffle Team yang diterapkan.</p>`
         : `
@@ -6418,11 +6829,13 @@
             ${shuffleHistory.map(h => {
               const previewMoves = Array.isArray(h.moves) ? h.moves.slice(0, 6) : [];
               const extra = Math.max(0, (Array.isArray(h.moves) ? h.moves.length : 0) - previewMoves.length);
+              const isPending = h.status === "pending" || Boolean(h.dateIso && h.dateIso > curRefIso);
               return `
                 <div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div class="min-w-0 space-y-0.5">
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="text-xs font-bold text-[#17231D]">${escapeHtml(h.title || "Shuffle Team")}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${isPending ? 'bg-[#FFF3D1] text-[#8C6200] border border-[#ECCB7A]' : 'bg-[#E7F6EE] text-[#17643C] border border-[#BCE2CD]'}" title="${isPending ? `Otomatis berlaku saat Tanggal Acuan ≥ ${escapeHtml(h.dateLabel || formatShortDateID(h.dateIso))}` : 'Sudah berlaku pada Tanggal Acuan saat ini'}">${isPending ? 'Terjadwal' : 'Berlaku'}</span>
                       <span class="text-[11px] text-[#63746B] tabular-nums">${escapeHtml(h.dateLabel || formatShortDateID(h.dateIso))}</span>
                       <span class="text-[11px] text-[#45564E] tabular-nums">· ${h.totalChanges || 0} perubahan</span>
                     </div>
@@ -6827,10 +7240,27 @@
         teamHistory: historyRows
       }, isEdit && existing ? preserveLockedPhotoFields(existing, existing) : {}));
 
+      let moveLockMsg = "";
       if (isEdit && existing) {
+        const oldTeam = normalizeTeamName(existing.currentTeam);
         const idx = members.findIndex(x => x.id === id);
         if (idx > -1) members[idx] = record;
-        showToast(`Profil ${record.nickName} berhasil diperbarui.`, "success");
+        if (oldTeam !== currentTeam && THEATER_ACTIVE_TEAMS.includes(oldTeam) && THEATER_ACTIVE_TEAMS.includes(currentTeam)) {
+          const moveDateIso = getEffectiveReferenceDateIso();
+          const lastHistNote = historyRows.length ? historyRows[historyRows.length - 1].note : "";
+          const syncRes = syncMovedMemberBlockingAndSchedules(record, oldTeam, currentTeam, moveDateIso, lastHistNote || `Pindah dari ${oldTeam} ke ${currentTeam}`);
+          if (syncRes.lockedSetlistIds.length > 0 || syncRes.unlockedSetlistIds.length > 0) {
+            saveTheaterSetlists();
+          }
+          if (syncRes.removedScheduleCount > 0) {
+            syncTheaterScheduleMilestones(theaterSchedules);
+            saveTheaterSchedules();
+          }
+          if (syncRes.lockedSetlistIds.length > 0) {
+            moveLockMsg = ` Bloking dikunci di ${syncRes.lockedSetlistIds.length} setlist ${oldTeam}${syncRes.removedScheduleCount > 0 ? ` & ${syncRes.removedScheduleCount} jadwal mendatang dihapus` : ""}.`;
+          }
+        }
+        showToast(`Profil ${record.nickName} berhasil diperbarui.${moveLockMsg}`, "success");
       } else {
         members.push(record);
         showToast(`${record.nickName} berhasil ditambahkan ke Informasi Member.`, "success");
@@ -6841,6 +7271,7 @@
       renderMembers();
       renderSenbatsu();
       renderTheater();
+      if (typeof renderSchedule === "function") renderSchedule();
     }
 
     function deleteMember(id) {
@@ -6979,9 +7410,9 @@
                   <p class="text-[9.5px] text-[#63746B]">Partisipasi</p>
                 </div>
                 <div class="rounded-xl bg-white border border-[#C5D8F6] p-2.5">
-                  <p class="text-[9.5px] font-bold uppercase tracking-wide text-[#1E4B94]">Show</p>
+                  <p class="text-[9.5px] font-bold uppercase tracking-wide text-[#1E4B94]">Teater</p>
                   <p class="font-display font-extrabold text-xl text-[#1E4B94] leading-tight mt-0.5">${theaterStats.totalShows}</p>
-                  <p class="text-[9.5px] text-[#63746B]">${theaterStats.milestones.length ? `★ ${theaterStats.milestones.length} milestone` : "Teater"}</p>
+                  <p class="text-[9.5px] text-[#63746B]">${theaterStats.milestones.length ? `★ ${theaterStats.milestones.length} milestone` : "Show"}</p>
                 </div>
               </div>
 
@@ -7504,8 +7935,31 @@
       `;
     }
 
+    const MAX_COUPLING_SONGS_PER_MEMBER = 2;
+
+    function getCurrentModalCouplingParticipationMap(excludePickerEl = null) {
+      const counts = new Map();
+      document.querySelectorAll(".participant-picker[data-picker-scope='coupling']").forEach(picker => {
+        if (excludePickerEl && picker === excludePickerEl) return;
+        picker.querySelectorAll("input[type='checkbox'][data-member-id]:checked").forEach(cb => {
+          const mid = String(cb.getAttribute("data-member-id") || "").trim();
+          if (!mid) return;
+          counts.set(mid, (counts.get(mid) || 0) + 1);
+        });
+      });
+      return counts;
+    }
+
+    function removeCouplingSongRow(btn) {
+      const row = btn ? btn.closest(".coupling-editor-row") : null;
+      if (!row) return;
+      row.remove();
+      refreshCouplingSenbatsuIndicators();
+    }
+
     function refreshCouplingSenbatsuIndicators() {
       const senbatsuSet = getCurrentModalMainSenbatsuIdSet();
+      const totalCouplingCounts = getCurrentModalCouplingParticipationMap(null);
       const dl = document.getElementById("dl-center-coupling");
       if (dl) {
         const nonSenbatsu = sortMembersAlphabetically(members.filter(m => isActiveMember(m) && !senbatsuSet.has(m.id)));
@@ -7514,12 +7968,55 @@
           .join("");
       }
       document.querySelectorAll(".participant-picker[data-picker-scope='coupling']").forEach(picker => {
+        const otherCounts = getCurrentModalCouplingParticipationMap(picker);
         picker.querySelectorAll("[data-role='picker-grid'] label[data-member-id]").forEach(lbl => {
           const mid = String(lbl.getAttribute("data-member-id") || "");
+          const cb = lbl.querySelector("input[type='checkbox'][data-member-id]");
+          const isChecked = Boolean(cb && cb.checked);
           const isSb = senbatsuSet.has(mid);
+          const totalC = totalCouplingCounts.get(mid) || 0;
+          const otherC = otherCounts.get(mid) || 0;
+          const atLimit = !isChecked && otherC >= MAX_COUPLING_SONGS_PER_MEMBER;
+
           lbl.setAttribute("data-in-senbatsu", isSb ? "1" : "0");
-          const flag = lbl.querySelector("[data-role='senbatsu-flag']");
-          if (flag) flag.classList.toggle("hidden", !isSb);
+          lbl.setAttribute("data-coupling-count", String(totalC));
+          lbl.setAttribute("data-coupling-limit", atLimit ? "1" : "0");
+          lbl.classList.toggle("opacity-60", atLimit);
+
+          const sbFlag = lbl.querySelector("[data-role='senbatsu-flag']");
+          if (sbFlag) sbFlag.classList.toggle("hidden", !isSb);
+
+          const cFlag = lbl.querySelector("[data-role='coupling-flag']");
+          if (cFlag) {
+            if (totalC <= 0) {
+              cFlag.classList.add("hidden");
+            } else {
+              cFlag.classList.remove("hidden");
+              if (totalC >= MAX_COUPLING_SONGS_PER_MEMBER) {
+                cFlag.textContent = `C${totalC}`;
+                cFlag.className = "px-1 py-0.5 rounded text-[8.5px] font-bold uppercase leading-none bg-[#FFF0F4] text-[#B91B46] border border-[#F5CEDB] shrink-0 tabular-nums";
+                cFlag.setAttribute("title", `Sudah masuk maksimal ${totalC}/${MAX_COUPLING_SONGS_PER_MEMBER} Coupling Song di tracklist ini`);
+              } else {
+                cFlag.textContent = "C";
+                cFlag.className = "px-1 py-0.5 rounded text-[8.5px] font-bold uppercase leading-none bg-[#EDF5FC] text-[#1D5687] border border-[#B7D5EE] shrink-0 tabular-nums";
+                cFlag.setAttribute("title", `Sudah masuk ${totalC}/${MAX_COUPLING_SONGS_PER_MEMBER} Coupling Song di tracklist ini`);
+              }
+            }
+          }
+
+          const nameSpan = lbl.querySelector("[data-role='picker-name']");
+          if (nameSpan) {
+            const mem = members.find(m => m.id === mid);
+            const baseTitle = mem ? `${mem.fullName} (${mem.currentTeam})` : mid;
+            const tags = [];
+            if (isSb) tags.push("Sudah masuk Senbatsu");
+            if (totalC >= MAX_COUPLING_SONGS_PER_MEMBER) {
+              tags.push(`Maksimal ${totalC}/${MAX_COUPLING_SONGS_PER_MEMBER} Coupling Song di tracklist ini`);
+            } else if (totalC > 0) {
+              tags.push(`Coupling ${totalC}/${MAX_COUPLING_SONGS_PER_MEMBER} di tracklist ini`);
+            }
+            nameSpan.setAttribute("title", tags.length ? `${baseTitle} · ${tags.join(" · ")}` : baseTitle);
+          }
         });
       });
     }
@@ -7626,11 +8123,11 @@
                 const checked = selectedSet.has(m.id);
                 const isInSenbatsu = Boolean(sbSet && sbSet.has(m.id));
                 return `
-                  <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10.5px] cursor-pointer select-none transition-colors ${checked ? 'border-[#00A86B]/55 bg-[#F0FAF4]' : 'border-[#E2EAE6] bg-white hover:bg-[#F7FBF9]'}" data-team="${escapeHtml(m.currentTeam)}" data-member-id="${escapeHtml(m.id)}" data-in-senbatsu="${isInSenbatsu ? '1' : '0'}">
+                  <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10.5px] cursor-pointer select-none transition-colors ${checked ? 'border-[#00A86B]/55 bg-[#F0FAF4]' : 'border-[#E2EAE6] bg-white hover:bg-[#F7FBF9]'}" data-team="${escapeHtml(m.currentTeam)}" data-member-id="${escapeHtml(m.id)}" data-in-senbatsu="${isInSenbatsu ? '1' : '0'}" data-coupling-count="0" data-coupling-limit="0">
                     <input type="checkbox" class="accent-[#00A86B] shrink-0" data-member-id="${escapeHtml(m.id)}" ${checked ? "checked" : ""} onchange="handleParticipantCheckboxChange(this)" />
                     <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${st.hex}"></span>
-                    <span class="truncate font-medium text-[#17231D] flex-1" title="${escapeHtml(m.fullName)} (${escapeHtml(m.currentTeam)})${isInSenbatsu ? ' · Sudah masuk Senbatsu' : ''}">${escapeHtml(m.nickName || m.fullName)}</span>
-                    ${isCoupling ? `<span data-role="senbatsu-flag" class="${isInSenbatsu ? '' : 'hidden'} px-1 py-0.5 rounded text-[8.5px] font-bold uppercase leading-none bg-[#FFF6DA] text-[#8C6200] border border-[#EED6A4] shrink-0" title="Sudah masuk Senbatsu Main Song">SB</span>` : ""}
+                    <span data-role="picker-name" class="truncate font-medium text-[#17231D] flex-1" title="${escapeHtml(m.fullName)} (${escapeHtml(m.currentTeam)})${isInSenbatsu ? ' · Sudah masuk Senbatsu' : ''}">${escapeHtml(m.nickName || m.fullName)}</span>
+                    ${isCoupling ? `<span data-role="senbatsu-flag" class="${isInSenbatsu ? '' : 'hidden'} px-1 py-0.5 rounded text-[8.5px] font-bold uppercase leading-none bg-[#FFF6DA] text-[#8C6200] border border-[#EED6A4] shrink-0" title="Sudah masuk Senbatsu Main Song">SB</span><span data-role="coupling-flag" class="hidden px-1 py-0.5 rounded text-[8.5px] font-bold uppercase leading-none bg-[#EDF5FC] text-[#1D5687] border border-[#B7D5EE] shrink-0 tabular-nums" title="Sudah masuk Coupling Song di tracklist ini">C</span>` : ""}
                   </label>
                 `;
               }).join("") : `<p class="col-span-full text-[11px] text-[#7A8A82] italic py-2">Tidak ada member aktif yang tersedia.</p>`}
@@ -7695,31 +8192,61 @@
         const row = pickerEl.closest(".coupling-editor-row");
         const countInput = row ? row.querySelector("[data-field='participantsCount']") : null;
         if (countInput && checkedCount > 0) countInput.value = String(checkedCount);
+        refreshCouplingSenbatsuIndicators();
       }
     }
 
     function handleParticipantCheckboxChange(cb) {
-      updatePickerCountAndInput(cb.closest(".participant-picker"));
+      const pickerEl = cb.closest(".participant-picker");
+      if (pickerEl && pickerEl.getAttribute("data-picker-scope") === "coupling" && cb.checked) {
+        const mid = String(cb.getAttribute("data-member-id") || "").trim();
+        const otherCounts = getCurrentModalCouplingParticipationMap(pickerEl);
+        const alreadyIn = otherCounts.get(mid) || 0;
+        if (alreadyIn >= MAX_COUPLING_SONGS_PER_MEMBER) {
+          cb.checked = false;
+          const mem = members.find(m => m.id === mid);
+          const memName = mem ? (mem.nickName || mem.fullName) : "Member ini";
+          showToast(`${memName} sudah masuk maksimal ${MAX_COUPLING_SONGS_PER_MEMBER} Coupling Song di tracklist ini.`, "warning");
+          updatePickerCountAndInput(pickerEl);
+          return;
+        }
+      }
+      updatePickerCountAndInput(pickerEl);
     }
 
     function quickSelectParticipants(btn, mode) {
       const pickerEl = btn.closest(".participant-picker");
       if (!pickerEl) return;
+      const isCoupling = pickerEl.getAttribute("data-picker-scope") === "coupling";
+      const otherCounts = isCoupling ? getCurrentModalCouplingParticipationMap(pickerEl) : null;
+      let skippedLimit = 0;
       const checkboxes = pickerEl.querySelectorAll("input[type='checkbox'][data-member-id]");
       checkboxes.forEach(cb => {
         const lbl = cb.closest("label");
         const isVisible = lbl ? !lbl.classList.contains("hidden") : true;
+        const mid = String(cb.getAttribute("data-member-id") || "").trim();
         if (mode === "clear") {
           cb.checked = false;
         } else if (mode === "active") {
-          cb.checked = true;
+          if (isCoupling && !cb.checked && (otherCounts.get(mid) || 0) >= MAX_COUPLING_SONGS_PER_MEMBER) {
+            skippedLimit++;
+          } else {
+            cb.checked = true;
+          }
         } else if (mode === "visible" && isVisible) {
-          cb.checked = true;
+          if (isCoupling && !cb.checked && (otherCounts.get(mid) || 0) >= MAX_COUPLING_SONGS_PER_MEMBER) {
+            skippedLimit++;
+          } else {
+            cb.checked = true;
+          }
         } else if (mode === "clearVisible" && isVisible) {
           cb.checked = false;
         }
       });
       updatePickerCountAndInput(pickerEl);
+      if (skippedLimit > 0) {
+        showToast(`${skippedLimit} member dilewati karena sudah masuk maksimal ${MAX_COUPLING_SONGS_PER_MEMBER} Coupling Song di tracklist ini.`, "warning");
+      }
     }
 
     function buildMultiCenterChipHtml(entry, scope = "main") {
@@ -7772,6 +8299,19 @@
         return false;
       });
       if (dup) return false;
+
+      if (scope === "coupling" && resolved.member && isActiveMember(resolved.member)) {
+        const pickerEl = widget.closest(".coupling-editor-row")?.querySelector(".participant-picker");
+        if (pickerEl) {
+          const selectorId = (typeof CSS !== "undefined" && CSS.escape) ? CSS.escape(resolved.member.id) : resolved.member.id;
+          const cb = pickerEl.querySelector(`input[type='checkbox'][data-member-id='${selectorId}']`);
+          const otherCount = getCurrentModalCouplingParticipationMap(pickerEl).get(resolved.member.id) || 0;
+          if ((!cb || !cb.checked) && otherCount >= MAX_COUPLING_SONGS_PER_MEMBER) {
+            showToast(`${resolved.member.nickName || resolved.member.fullName} sudah masuk maksimal ${MAX_COUPLING_SONGS_PER_MEMBER} Coupling Song di tracklist ini.`, "warning");
+            return false;
+          }
+        }
+      }
 
       chipsWrap.insertAdjacentHTML("beforeend", buildMultiCenterChipHtml({
         member: resolved.member || null,
@@ -8070,7 +8610,7 @@
               <input type="number" data-field="participantsCount" min="1" value="${escapeHtml(countVal)}" placeholder="Jml" title="Jumlah Partisipan" class="field-input no-spin !py-1.5 !text-xs text-center tabular-nums" />
             </div>
             <div class="sm:col-span-1 flex justify-end pt-0.5">
-              <button type="button" onclick="this.closest('.coupling-editor-row').remove()" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#C71F4C] hover:bg-[#FFF0F4] cursor-pointer" title="Hapus Coupling Song" aria-label="Hapus Coupling Song">
+              <button type="button" onclick="removeCouplingSongRow(this)" class="w-8 h-8 rounded-lg flex items-center justify-center text-[#C71F4C] hover:bg-[#FFF0F4] cursor-pointer" title="Hapus Coupling Song" aria-label="Hapus Coupling Song">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
               </button>
             </div>
@@ -8220,7 +8760,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 class="font-display font-bold text-xs sm:text-sm text-[#17231D]">Coupling Song</h3>
-                  <p class="text-[11px] text-[#51625A]">Daftar Center menampilkan non-Senbatsu (ketik manual untuk member Senbatsu). Partisipan yang sudah masuk Senbatsu bertanda <strong class="text-[#8C6200]">SB</strong>.</p>
+                  <p class="text-[11px] text-[#51625A]">Daftar Center menampilkan non-Senbatsu (ketik manual untuk member Senbatsu). Bertanda <strong class="text-[#8C6200]">SB</strong> = sudah masuk Senbatsu, <strong class="text-[#1D5687]">C</strong> = sudah masuk Coupling Song di tracklist ini (<strong class="text-[#B91B46]">C2</strong> = maks. ${MAX_COUPLING_SONGS_PER_MEMBER} Coupling Song).</p>
                 </div>
                 <button type="button" onclick="addCouplingSongRow()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">+ Tambah Coupling Song</button>
               </div>
@@ -8241,6 +8781,7 @@
       if (blockingEnabled) {
         renderMainBlockingEditor();
       }
+      refreshCouplingSenbatsuIndicators();
     }
 
     function readCheckedMemberIds(pickerEl) {
@@ -8295,6 +8836,29 @@
           participantsCount: cIds.length > 0 ? cIds.length : rawCount
         });
       });
+
+      const couplingFreq = new Map();
+      couplingSongs.forEach(cs => {
+        const uniqueInSong = new Set([
+          ...normalizeMemberIdList(cs.memberIds),
+          ...normalizeMemberIdList(cs.centerMemberIds)
+        ]);
+        uniqueInSong.forEach(mid => {
+          if (!mid) return;
+          couplingFreq.set(mid, (couplingFreq.get(mid) || 0) + 1);
+        });
+      });
+      const overLimitMembers = [];
+      couplingFreq.forEach((cnt, mid) => {
+        if (cnt > MAX_COUPLING_SONGS_PER_MEMBER) {
+          const m = members.find(x => x.id === mid);
+          overLimitMembers.push(`${m ? (m.nickName || m.fullName) : mid} (${cnt}×)`);
+        }
+      });
+      if (overLimitMembers.length > 0) {
+        showToast(`Maksimal ${MAX_COUPLING_SONGS_PER_MEMBER} Coupling Song per member di tracklist yang sama. Melebihi batas: ${overLimitMembers.slice(0, 4).join(", ")}${overLimitMembers.length > 4 ? ` +${overLimitMembers.length - 4}` : ""}.`, "warning");
+        return;
+      }
 
       const releaseRecord = normalizeReleaseRecord({
         id: isEdit ? id : uid("rel"),
@@ -9995,6 +10559,9 @@
         uiState.scheduleYear = effDt.getFullYear();
         uiState.scheduleMonth = effDt.getMonth();
       }
+      if (typeof syncShuffleTeamByReferenceDate === "function") {
+        syncShuffleTeamByReferenceDate({ silent: true });
+      }
     }
 
     function rerenderAllPortalViews() {
@@ -11656,10 +12223,19 @@
       if (!track) return;
       const rows = getTrackBlockingRows(sl, track);
       const lockedRows = getM01BlockingMaxRows(track);
-      rows.slice(0, lockedRows).forEach(r => setM01SlotMemberId(r, slotKey, ""));
+      let keptLockedCount = 0;
+      rows.slice(0, lockedRows).forEach(r => {
+        const curMid = getM01SlotMemberId(r, slotKey);
+        if (curMid && getMemberMovedLockForSetlist(sl, curMid)) {
+          keptLockedCount++;
+          return;
+        }
+        setM01SlotMemberId(r, slotKey, "");
+      });
       if (slotKey === "sonichi") {
-        track.blockingSonichiCleared = true;
-        track.blockingOrder = [];
+        const anyRemaining = rows.slice(0, lockedRows).some(r => String(r?.sonichi || "").trim() !== "");
+        track.blockingSonichiCleared = !anyRemaining;
+        if (!anyRemaining) track.blockingOrder = [];
         syncTrackBlockingToMeta(sl, track);
       }
       saveTheaterSetlists();
@@ -11669,7 +12245,10 @@
       renderMembers();
       renderSenbatsu();
       renderTheater();
-      showToast(`Semua slot ${getM01SlotLabel(slotKey)} (${track.code}) berhasil dikosongkan.`, "warning");
+      showToast(
+        `Slot ${getM01SlotLabel(slotKey)} (${track.code}) dikosongkan${keptLockedCount > 0 ? ` (${keptLockedCount} slot terkunci pindah tim tetap dipertahankan)` : ""}.`,
+        "warning"
+      );
     }
 
     function copyTheaterBlockingFromTrack(setlistId, targetTrackId, sourceTrackId = "") {
@@ -11764,6 +12343,11 @@
     function getM01MemberBlockReason(sl, pos, slotKey, memberId, track = null) {
       const targetTrack = track || getActiveTheaterBlockingTrack(sl);
       const rows = targetTrack ? getTrackBlockingRows(sl, targetTrack) : (Array.isArray(sl?.m01Blocking) ? sl.m01Blocking : []);
+      // Rule 0: Member promoted / shuffled away from this setlist's team is locked & cannot be newly assigned
+      const movedLock = getMemberMovedLockForSetlist(sl, memberId);
+      if (movedLock) {
+        return `Pindah ke ${movedLock.toTeam}`;
+      }
       // Rule 1: Member cannot appear at two different blocking positions in the same line-up column
       const usedInCol = getUsedMembersInM01Column(sl, slotKey, pos, targetTrack);
       if (usedInCol.has(memberId)) {
@@ -11814,11 +12398,23 @@
       };
       const sortOrderHint = firstGroupSong ? `Urutan: Sonichi > Backup 1 > Backup 2 (${firstGroupSong.code})` : `Urutan: Sonichi > Backup 1 > Backup 2`;
 
+      const currentMovedLock = currentId ? getMemberMovedLockForSetlist(sl, currentId) : null;
+      const currentLockedMem = currentMovedLock ? members.find(x => x.id === currentId) : null;
+
       openModal(
         `${track.code} · Bloking ${pos}${pos === 1 ? ' (Center)' : ''} · ${slotLabel}`,
         `${sl.code || sl.category} — ${track.title || sl.title} · Line-up ${slotLabel} terpisah · ${sortOrderHint}`,
         `
           <div class="space-y-3">
+            ${currentMovedLock && currentLockedMem ? `
+              <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#F4F6F9] border border-[#C9D4E3] text-xs text-[#1E334D]">
+                <div class="space-y-0.5 min-w-0">
+                  <p class="font-bold">🔒 Slot dikunci — ${escapeHtml(currentLockedMem.fullName)} telah pindah tim (${escapeHtml(currentMovedLock.fromTeam)} → ${escapeHtml(currentMovedLock.toTeam)})</p>
+                  <p class="text-[10.5px] text-[#536478]">${escapeHtml(currentMovedLock.reason || "Naik / Shuffle Tim")}${currentMovedLock.date ? ` · ${escapeHtml(formatShortDateID(currentMovedLock.date))}` : ""} · Member ini juga disembunyikan dari daftar jadwal setlist ini.</p>
+                </div>
+                <button type="button" onclick="toggleUnlockMovedMemberInSetlist('${sl.id}', '${escapeHtml(currentId)}', ${pos}, '${escapeHtml(slotKey)}', '${escapeHtml(track.id)}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#9EB2CC] text-[#1E4B94] hover:bg-[#EDF3FD] text-[10.5px] font-bold cursor-pointer shrink-0">Buka Kunci Slot</button>
+              </div>
+            ` : ''}
             <div class="flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
               <div class="flex flex-wrap items-center gap-1 text-[10px]" id="m01-slot-team-filters">
                 ${filterTeams.map(team => {
@@ -11900,10 +12496,10 @@
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E3ECE7]">
               <div class="flex flex-wrap items-center gap-2">
-                ${currentId ? `
+                ${(currentId && !currentMovedLock) ? `
                   <button type="button" onclick="assignTheaterM01Slot('${sl.id}', ${pos}, '${escapeHtml(slotKey)}', '', '${escapeHtml(track.id)}')" class="px-3 py-1.5 rounded-xl bg-[#FFF0F4] text-[#C71F4C] text-xs font-semibold hover:bg-[#FCE0E8] cursor-pointer">Kosongkan Slot</button>
                 ` : ``}
-                <span class="text-[10.5px] text-[#697B72]">Kuning = lagu ini · Hijau/biru = lagu lain setlist ini · Emas ★ C = Center (Bloking 1).</span>
+                <span class="text-[10.5px] text-[#697B72]">${currentMovedLock ? "Buka kunci terlebih dahulu jika ingin mengubah slot ini." : "Kuning = lagu ini · Hijau/biru = lagu lain setlist ini · Emas ★ C = Center (Bloking 1)."}</span>
               </div>
               <button type="button" onclick="closeModal()" class="btn-soft px-4 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Tutup</button>
             </div>
@@ -11963,6 +12559,15 @@
       const rows = getTrackBlockingRows(sl, track);
       const row = rows.find(r => r.pos === Number(pos));
       if (!row) return;
+      const existingId = getM01SlotMemberId(row, slotKey);
+      if (existingId && existingId !== memberId) {
+        const existingLock = getMemberMovedLockForSetlist(sl, existingId);
+        if (existingLock) {
+          const exMem = members.find(m => m.id === existingId);
+          showToast(`Slot terkunci karena ${exMem ? (exMem.nickName || exMem.fullName) : "member"} telah pindah ke ${existingLock.toTeam}. Buka kunci slot terlebih dahulu.`, "warning");
+          return;
+        }
+      }
 
       setM01SlotMemberId(row, slotKey, memberId);
       // Strict separation: ONLY Sonichi updates track.blockingOrder & Center
@@ -12056,6 +12661,7 @@
         backupCols.push({ key: `extra:${i}`, label: `Backup ${3 + i}`, isExtra: true });
       }
 
+      const movedLockedList = getSetlistLockedMovedMembersList(selected);
       const renderCellHtml = (row, slotKey) => {
         const mid = getM01SlotMemberId(row, slotKey);
         const mem = mid ? members.find(m => m.id === mid) : null;
@@ -12069,6 +12675,8 @@
         const defInfo = defBlockingMap ? defBlockingMap.get(mem.id) : null;
         const defPos = defInfo ? (defInfo.byKey[slotKey] || defInfo.pos) : 0;
         const defTip = defInfo ? ` · Default Bloking (${defTrack.code}): Blok ${defPos}` : "";
+        const movedLock = getMemberMovedLockForSetlist(selected, mem);
+        const movedTip = movedLock ? ` · 🔒 Dikunci: pindah ${movedLock.fromTeam} → ${movedLock.toTeam}${movedLock.date ? ` (${formatShortDateID(movedLock.date)})` : ""} · disembunyikan dari jadwal` : "";
         const defBadgeCls = mem.currentTeam === "Trainee"
           ? "bg-black/15 text-[#17231D]"
           : "bg-black/25 text-white";
@@ -12076,10 +12684,11 @@
           <button
             type="button"
             onclick="openTheaterM01SlotModal('${selected.id}', ${row.pos}, '${escapeHtml(slotKey)}', '${escapeHtml(activeTrack ? activeTrack.id : '')}')"
-            class="tb-nick-tile ${isUnitCenter ? 'is-unit-center' : ''}"
+            class="tb-nick-tile ${isUnitCenter ? 'is-unit-center' : ''} ${movedLock ? 'is-moved-locked' : ''}"
             style="background-color:${mst.hex};${mem.currentTeam === 'Trainee' ? 'color:#26292B;' : ''}"
-            title="${escapeHtml(`${mem.fullName} (${mem.currentTeam})${defTip}${unitTip} · Klik untuk ubah`)}"
+            title="${escapeHtml(`${mem.fullName} (${mem.currentTeam})${movedTip}${defTip}${unitTip} · Klik untuk ${movedLock ? 'lihat status kunci' : 'ubah'}`)}"
           >
+            ${movedLock ? `<span class="shrink-0 text-[9px] leading-none" aria-label="Bloking terkunci">🔒</span>` : ''}
             ${defPos > 0 ? `<span class="px-1 py-[0.5px] rounded text-[8.5px] font-extrabold tabular-nums shrink-0 leading-none ${defBadgeCls}" title="${escapeHtml(`Default Bloking ${defTrack.code}: Blok ${defPos}`)}">#${defPos}</span>` : ''}
             <span class="truncate">${escapeHtml(mem.nickName || mem.fullName)}</span>
             ${isUnitCenter ? `<span class="tb-unit-badge" title="${escapeHtml(unitTip)}">★${uList.length > 1 ? uList.length : ''}</span>` : ''}
@@ -12255,6 +12864,19 @@
                 `;
               }).join("") : `<span class="text-[#697B72] italic">Belum ada.</span>`}
             </div>
+
+            ${movedLockedList.length > 0 ? `
+              <div class="px-3.5 py-1.5 border-b border-[#D5DCE6] bg-[#F4F6F9] text-[10px] text-[#2A3B52] flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span class="font-extrabold inline-flex items-center gap-1 whitespace-nowrap">🔒 Bloking Dikunci (Pindah Tim):</span>
+                ${movedLockedList.map(({ member, lockInfo }) => `
+                  <span class="inline-flex items-center gap-1 bg-white px-1.5 py-0.5 rounded-full border border-[#CBD5E1]" title="${escapeHtml(`${lockInfo.reason}${lockInfo.date ? ` · ${formatShortDateID(lockInfo.date)}` : ''} · Disembunyikan dari jadwal setlist ini`)}">
+                    <strong class="font-bold text-[#17231D]">${escapeHtml(member.nickName || member.fullName)}</strong>
+                    <span class="text-[#536478]">→ ${escapeHtml(formatShortTeamTag(lockInfo.toTeam))}</span>
+                  </span>
+                `).join("")}
+                <span class="text-[#5E7085]">· disembunyikan dari daftar Jadwal</span>
+              </div>
+            ` : ""}
 
             <!-- Matrix Table: Compact Equal-Width Columns (Bloking 58px | Sonichi & Backup N = 120px each | + 38px) -->
             <div class="tb-matrix-wrap">
@@ -12993,6 +13615,7 @@
         extraBackupCount: existingSl ? (Number(existingSl.extraBackupCount) || 0) : 0,
         defaultBlockingTrackId: rawDefTrackId,
         defaultMemberCount,
+        lockedMovedMembers: existingSl && existingSl.lockedMovedMembers ? existingSl.lockedMovedMembers : {},
         m01Blocking: existingSl && Array.isArray(existingSl.m01Blocking) ? existingSl.m01Blocking : [],
         tracks
       };
@@ -13395,6 +14018,19 @@
     const SCHEDULE_MONTHS_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
     const DOW_NAMES_SHORT_ID = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
     const SHOW_TYPES = ["Reguler", "Seitansai", "Shonichi", "Senshuuraku", "Spesial"];
+    const SEITANSAI_ELIGIBLE_TEAMS = ["Team S", "Team U", "Team B"];
+
+    function isMemberEligibleForSeitansai(memberOrId) {
+      const mem = typeof memberOrId === "string" ? members.find(x => x.id === memberOrId) : memberOrId;
+      if (!mem || !isActiveMember(mem)) return false;
+      return SEITANSAI_ELIGIBLE_TEAMS.includes(mem.currentTeam);
+    }
+
+    function isTraineeOnlyScheduleShow(schItem) {
+      if (!schItem) return false;
+      const teams = normalizePerformingTeams(schItem.performingTeams, getScheduleDisplayCat(schItem));
+      return teams.length === 1 && teams[0] === "Trainee";
+    }
 
     function toISODateLocal(dateObj) {
       const y = dateObj.getFullYear();
@@ -13588,6 +14224,7 @@
 
       const isEligible = (m) => {
         if (!m || !isActiveMember(m)) return false;
+        if (conflictSetlist && getMemberMovedLockForSetlist(conflictSetlist, m)) return false;
         if (respectRest && !isMemberTheaterAvailable(m.id)) return false;
         if (hasEventConflict(m.id)) return false;
         return true;
@@ -13692,6 +14329,7 @@
         if (!mid || seen.has(mid) || picked.length >= effTarget) return;
         const m = members.find(x => x.id === mid && isActiveMember(x));
         if (!m) return;
+        if (setlist && getMemberMovedLockForSetlist(setlist, m)) return;
         if (respectRest && !isMemberTheaterAvailable(m.id)) return;
         if (hasEventConflict(m.id)) return;
         if (requireTeam && !allowedSet.has(m.currentTeam)) return;
@@ -14044,15 +14682,18 @@
               <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[#4B6156]">
                 <span class="font-bold text-[#17231D]">Ulang Tahun ${SCHEDULE_MONTHS_ID[m]}:</span>
                 ${bdays.map(b => {
-                  const scheduled = monthAll.some(s => s.showType === "Seitansai" && s.seitansaiMemberId === b.member.id);
+                  const eligible = isMemberEligibleForSeitansai(b.member);
+                  const scheduled = eligible && monthAll.some(s => s.showType === "Seitansai" && s.seitansaiMemberId === b.member.id);
                   const st = getTeamStyle(b.member.currentTeam);
                   return `
                     <span class="inline-flex items-center gap-1.5 tabular-nums">
                       <span class="font-semibold" style="color:${st.hex}">${escapeHtml(b.member.nickName || b.member.fullName)}</span>
                       <span class="text-[#7A8C83]">(${b.day} ${SCHEDULE_MONTHS_ID[m].slice(0,3)})</span>
-                      ${scheduled
-                        ? `<span class="text-[#216E43] font-semibold">· Terjadwal</span>`
-                        : `<button type="button" onclick="quickScheduleSeitansai('${b.member.id}')" class="text-[#B91B46] font-bold underline underline-offset-2 cursor-pointer">Jadwalkan</button>`}
+                      ${!eligible
+                        ? `<span class="text-[#7A8C83] font-medium" title="Seitansai khusus member Team S, U, B (Trainee tidak termasuk)">· Trainee</span>`
+                        : (scheduled
+                          ? `<span class="text-[#216E43] font-semibold">· Terjadwal</span>`
+                          : `<button type="button" onclick="quickScheduleSeitansai('${b.member.id}')" class="text-[#B91B46] font-bold underline underline-offset-2 cursor-pointer">Jadwalkan</button>`)}
                     </span>
                   `;
                 }).join('<span class="text-[#C7D6CE]" aria-hidden="true">·</span>')}
@@ -14296,7 +14937,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Setlist Teater</label>
-                <select id="sch-setlist-select" name="setlistId" onchange="syncScheduleTeamsFromSetlist(false); refreshScheduleBlockingTypeOptions();" class="field-input cursor-pointer">
+                <select id="sch-setlist-select" name="setlistId" onchange="syncScheduleTeamsFromSetlist(false); refreshScheduleBlockingTypeOptions(); applyScheduleModalTeamFilter(); updateScheduleModalLineupCount();" class="field-input cursor-pointer">
                   ${theaterSetlists.map(sl => `
                     <option value="${escapeHtml(sl.id)}" ${setlistVal === sl.id ? "selected" : ""}>
                       [${escapeHtml(sl.category)}] ${escapeHtml(sl.title)} (${getTheaterSetlistTargetCount(sl)})${sl.isInactive ? " (Nonaktif)" : ""}
@@ -14305,11 +14946,12 @@
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Member Seitansai (Opsional)</label>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Member Seitansai <span class="font-normal text-[#63746B]">(Khusus Team S/U/B)</span></label>
                 <select name="seitansaiMemberId" class="field-input cursor-pointer">
                   <option value="">— Tidak ada —</option>
-                  ${activeMembers.map(m => `<option value="${escapeHtml(m.id)}" ${smVal === m.id ? "selected" : ""}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)})</option>`).join("")}
+                  ${activeMembers.filter(m => isMemberEligibleForSeitansai(m)).map(m => `<option value="${escapeHtml(m.id)}" ${smVal === m.id ? "selected" : ""}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)})</option>`).join("")}
                 </select>
+                <p class="text-[10px] text-[#6A7D73] mt-1">Trainee tidak termasuk show Seitansai.</p>
               </div>
             </div>
 
@@ -14642,14 +15284,45 @@
 
     function applyScheduleModalTeamFilter() {
       const selSet = new Set(schModalSelectedTeams);
+      const slId = document.getElementById("sch-setlist-select")?.value || "";
+      const sl = theaterSetlists.find(s => s.id === slId) || null;
+      const movedMap = getScheduleMovedExcludedMap(sl);
+      const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
+      const editId = String(document.getElementById("sch-modal-form")?.getAttribute("data-edit-id") || "").trim();
+      let uncheckedAny = false;
+      let hiddenMovedCount = 0;
       document.querySelectorAll("#sch-lineup-grid .sch-lineup-item").forEach(lbl => {
         const cb = lbl.querySelector('input[name="lineupIds"]');
+        const mid = cb ? String(cb.value || "") : "";
         const team = lbl.getAttribute("data-team") || "";
         const name = lbl.getAttribute("data-name") || "";
+        const movedLock = mid ? movedMap.get(mid) : null;
+        const keepHistorical = Boolean(
+          movedLock &&
+          editId &&
+          cb && cb.checked &&
+          movedLock.date &&
+          dateVal &&
+          dateVal < movedLock.date
+        );
+        const hideMoved = Boolean(movedLock && !keepHistorical);
+        if (hideMoved) {
+          hiddenMovedCount++;
+          if (cb && cb.checked) {
+            cb.checked = false;
+            uncheckedAny = true;
+          }
+        }
+        lbl.classList.toggle("is-hidden-moved", hideMoved);
         const matchesSearch = !schModalSearch || name.includes(schModalSearch);
         const matchesTeam = schModalShowAllTeams || selSet.has(team) || (cb && cb.checked);
         lbl.classList.toggle("is-hidden-team", !(matchesSearch && matchesTeam));
       });
+      const gridEl = document.getElementById("sch-lineup-grid");
+      if (gridEl) gridEl.setAttribute("data-hidden-moved-count", String(hiddenMovedCount));
+      if (uncheckedAny) {
+        updateScheduleModalLineupCount();
+      }
     }
 
     function renderScheduleModalBlockingStates() {
@@ -14815,10 +15488,12 @@
         } else {
           const defTrack = sl ? getTheaterDefaultBlockingTrack(sl) : null;
           const refLabel = defTrack ? `acuan ${escapeHtml(defTrack.code)}` : "belum ada acuan";
+          const hiddenMovedCnt = Number(document.getElementById("sch-lineup-grid")?.getAttribute("data-hidden-moved-count") || 0);
+          const movedHint = hiddenMovedCnt > 0 ? ` · 🔒 ${hiddenMovedCnt} member pindah tim disembunyikan` : "";
           if (!preferredKey) {
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking (S → B1 → B2) · Anti-bentrok bloking & event aktif (${refLabel}).`;
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking (S → B1 → B2) · Anti-bentrok bloking & event aktif (${refLabel})${movedHint}.`;
           } else {
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Urut <strong>${escapeHtml(getM01SlotLabel(preferredKey))}</strong> · Anti-bentrok bloking & event aktif (${refLabel}).`;
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Urut <strong>${escapeHtml(getM01SlotLabel(preferredKey))}</strong> · Anti-bentrok bloking & event aktif (${refLabel})${movedHint}.`;
           }
         }
       }
@@ -14893,14 +15568,18 @@
         // Strict isolation: ONLY pull from the exact chosen lineup column (never mix Sonichi with Backup!)
         const rawIds = getLineupOrderFromRows(rows, selectedKey, lockedMax);
         const activeIds = rawIds.filter(id => members.some(m => m.id === id && isActiveMember(m)));
+        const movedIds = activeIds.filter(id => Boolean(getMemberMovedLockForSetlist(sl, id)));
+        const stayedIds = activeIds.filter(id => !movedIds.includes(id));
         const freeIds = (dateVal && timeVal)
-          ? activeIds.filter(id => findMemberMngConflictsForTheater(id, dateVal, timeVal).length === 0)
-          : activeIds;
+          ? stayedIds.filter(id => findMemberMngConflictsForTheater(id, dateVal, timeVal).length === 0)
+          : stayedIds;
         if (!freeIds.length) {
           showToast(
-            activeIds.length
+            stayedIds.length
               ? `Semua member di slot ${getM01SlotLabel(selectedKey)} sedang bentrok jadwal event di ${dateVal} (${formatShowTimeRange(timeVal)}).`
-              : `Slot ${getM01SlotLabel(selectedKey)} pada setlist "${sl.title}" masih kosong. Isi di menu Teater → Bloking.`,
+              : (movedIds.length
+                ? `Member pada slot ${getM01SlotLabel(selectedKey)} sudah pindah/naik tim dari setlist "${sl.title}" (bloking terkunci).`
+                : `Slot ${getM01SlotLabel(selectedKey)} pada setlist "${sl.title}" masih kosong. Isi di menu Teater → Bloking.`),
             "warning"
           );
           return;
@@ -14912,9 +15591,11 @@
         applyScheduleModalTeamFilter();
         updateScheduleModalLineupCount();
         const skippedGrad = rawIds.length - activeIds.length;
-        const skippedEv = activeIds.length - freeIds.length;
+        const skippedMoved = movedIds.length;
+        const skippedEv = stayedIds.length - freeIds.length;
         const skipParts = [];
         if (skippedGrad > 0) skipParts.push(`${skippedGrad} grad`);
+        if (skippedMoved > 0) skipParts.push(`${skippedMoved} pindah tim`);
         if (skippedEv > 0) skipParts.push(`${skippedEv} bentrok event`);
         showToast(`Line-up ${getM01SlotLabel(selectedKey)} dimuat (${freeIds.length}/${targetCount} member${skipParts.length ? `, dilewati: ${skipParts.join(", ")}` : ''}) tanpa silang data.`, skippedEv > 0 ? "warning" : "success");
         return;
@@ -14953,9 +15634,11 @@
       let skipped = 0;
       let skippedEv = 0;
       document.querySelectorAll('#sch-lineup-grid .sch-lineup-item').forEach(lbl => {
+        if (lbl.classList.contains("is-hidden-moved")) return;
         const team = lbl.getAttribute("data-team") || "";
         const cb = lbl.querySelector('input[name="lineupIds"]');
         if (!cb || cb.checked) return;
+        if (sl && getMemberMovedLockForSetlist(sl, cb.value)) return;
         if (selSet.has(team) && isMemberTheaterAvailable(cb.value)) {
           if (dateVal && timeVal && findMemberMngConflictsForTheater(cb.value, dateVal, timeVal).length > 0) {
             skippedEv++;
@@ -14989,9 +15672,13 @@
       const fd = new FormData(e.target);
       const setlistId = String(fd.get("setlistId") || "");
       const sl = theaterSetlists.find(s => s.id === setlistId);
-      const lineupMemberIds = fd.getAll("lineupIds").map(String);
       const dateVal = String(fd.get("date") || "").trim();
       const timeVal = String(fd.get("time") || "19:00").trim();
+      const lineupMemberIds = fd.getAll("lineupIds").map(String).filter(mid => {
+        const lock = sl ? getMemberMovedLockForSetlist(sl, mid) : null;
+        if (!lock) return true;
+        return Boolean(editId && lock.date && dateVal && dateVal < lock.date);
+      });
       const timeConflicts = findScheduleTimeConflicts(dateVal, timeVal, editId);
       if (timeConflicts.length > 0) {
         const detail = timeConflicts.map(c => `${formatShowTimeRange(c.time)} (${getScheduleDisplayTitle(c)})`).join(", ");
@@ -15021,6 +15708,20 @@
         renderScheduleModalBlockingStates();
         return;
       }
+      const showTypeVal = String(fd.get("showType") || "Reguler");
+      const seitansaiMemberId = String(fd.get("seitansaiMemberId") || "");
+      const isTraineeShow = schModalSelectedTeams.length === 1 && schModalSelectedTeams[0] === "Trainee";
+      if (showTypeVal === "Seitansai" || seitansaiMemberId) {
+        if (isTraineeShow) {
+          showToast("Seitansai hanya dapat dilaksanakan untuk show member tim (Team S, Team U, Team B). Trainee tidak termasuk.", "warning");
+          return;
+        }
+        if (seitansaiMemberId && !isMemberEligibleForSeitansai(seitansaiMemberId)) {
+          const smObj = members.find(x => x.id === seitansaiMemberId);
+          showToast(`${smObj ? (smObj.nickName || smObj.fullName) : "Member ini"} masih Trainee — Seitansai hanya untuk member Team S, Team U, dan Team B.`, "warning");
+          return;
+        }
+      }
       const record = normalizeScheduleItem({
         id: editId || uid("sch"),
         date: dateVal,
@@ -15030,8 +15731,8 @@
         performingTeams: [...schModalSelectedTeams],
         teamPresetId: String(fd.get("teamPresetId") || schModalPresetId || ""),
         setlistTitle: sl ? sl.title : "Show Teater",
-        showType: String(fd.get("showType") || "Reguler"),
-        seitansaiMemberId: String(fd.get("seitansaiMemberId") || ""),
+        showType: showTypeVal,
+        seitansaiMemberId,
         blockingLineupType: normalizeLineupTypeKey(fd.get("blockingLineupType") || ""),
         lineupMemberIds,
         notes: String(fd.get("notes") || "")
@@ -15107,12 +15808,16 @@
         const lockedMax = defTrack ? getM01BlockingMaxRows(defTrack) : targetCount;
         const rawIds = getLineupOrderFromRows(rows, lockedType, lockedMax);
         const activeIds = rawIds.filter(id => members.some(m => m.id === id && isActiveMember(m)));
-        const freeIds = activeIds.filter(id => findMemberMngConflictsForTheater(id, item.date, item.time).length === 0);
+        const movedIds = activeIds.filter(id => Boolean(getMemberMovedLockForSetlist(sl, id)));
+        const stayedIds = activeIds.filter(id => !movedIds.includes(id));
+        const freeIds = stayedIds.filter(id => findMemberMngConflictsForTheater(id, item.date, item.time).length === 0);
         if (!freeIds.length) {
           showToast(
-            activeIds.length
+            stayedIds.length
               ? `Semua member di slot ${getM01SlotLabel(lockedType)} bentrok jadwal event pada ${item.date} (${formatShowTimeRange(item.time)}).`
-              : `Slot ${getM01SlotLabel(lockedType)} pada "${sl.title}" masih kosong. Isi di menu Teater → Bloking.`,
+              : (movedIds.length
+                ? `Member pada slot ${getM01SlotLabel(lockedType)} sudah pindah/naik tim dari setlist "${sl.title}" (bloking terkunci).`
+                : `Slot ${getM01SlotLabel(lockedType)} pada "${sl.title}" masih kosong. Isi di menu Teater → Bloking.`),
             "warning"
           );
           return;
@@ -15123,9 +15828,11 @@
         saveTheaterSchedules();
         renderSchedule();
         const skippedGrad = rawIds.length - activeIds.length;
-        const skippedEv = activeIds.length - freeIds.length;
+        const skippedMoved = movedIds.length;
+        const skippedEv = stayedIds.length - freeIds.length;
         const notes = [];
         if (skippedGrad > 0) notes.push(`${skippedGrad} grad`);
+        if (skippedMoved > 0) notes.push(`${skippedMoved} pindah tim`);
         if (skippedEv > 0) notes.push(`${skippedEv} bentrok event`);
         if (lockedHit?.memberMilestones?.length) notes.push(`★ ${lockedHit.memberMilestones.map(mm => mm.label).join(", ")}`);
         showToast(`Line-up ${getM01SlotLabel(lockedType)} dimuat (${freeIds.length}/${targetCount} member${notes.length ? `, ${notes.join(", ")}` : ''}) tanpa silang data.`, skippedEv > 0 ? "warning" : "success");
@@ -15615,12 +16322,12 @@
 
       if (autoSeitansai) {
         const monthAll = theaterSchedules.filter(s => String(s.date).startsWith(monthPrefix));
-        const bdays = getBirthdaysInMonth(m);
+        const bdays = getBirthdaysInMonth(m).filter(b => isMemberEligibleForSeitansai(b.member));
         bdays.forEach(b => {
           const already = monthAll.some(s => s.showType === "Seitansai" && s.seitansaiMemberId === b.member.id);
           if (already) return;
           const candidate = monthAll
-            .filter(s => s.showType === "Reguler")
+            .filter(s => s.showType === "Reguler" && !isTraineeOnlyScheduleShow(s))
             .sort((a, c) => {
               const catMatchA = getScheduleDisplayCat(a) === b.member.currentTeam ? 0 : 1;
               const catMatchC = getScheduleDisplayCat(c) === b.member.currentTeam ? 0 : 1;
@@ -15650,6 +16357,10 @@
     function quickScheduleSeitansai(memberId) {
       const mObj = members.find(x => x.id === memberId);
       if (!mObj) return;
+      if (!isMemberEligibleForSeitansai(mObj)) {
+        showToast(`Seitansai ${mObj.nickName || mObj.fullName} tidak dapat dijadwalkan: khusus member Team S, Team U, dan Team B (Trainee tidak termasuk).`, "warning");
+        return;
+      }
       const y = uiState.scheduleYear;
       const mo = uiState.scheduleMonth;
       const monthPrefix = `${y}-${String(mo + 1).padStart(2, "0")}`;
@@ -15658,7 +16369,7 @@
       const monthShows = theaterSchedules.filter(s => String(s.date).startsWith(monthPrefix));
 
       const targetShow = monthShows
-        .filter(s => s.showType === "Reguler")
+        .filter(s => s.showType === "Reguler" && !isTraineeOnlyScheduleShow(s))
         .sort((a, c) => {
           const mA = getScheduleDisplayCat(a) === mObj.currentTeam ? 0 : 1;
           const mC = getScheduleDisplayCat(c) === mObj.currentTeam ? 0 : 1;
@@ -15674,8 +16385,13 @@
         renderSchedule();
         showToast(`Seitansai ${mObj.nickName || mObj.fullName} dijadwalkan pada ${formatShortDateID(targetShow.date)}.`, "success");
       } else {
-        const sl = theaterSetlists.find(s => !s.isInactive && s.category === mObj.currentTeam) || theaterSetlists.find(s => !s.isInactive) || theaterSetlists[0];
-        if (!sl) return;
+        const sl = theaterSetlists.find(s => !s.isInactive && s.category === mObj.currentTeam)
+          || theaterSetlists.find(s => !s.isInactive && s.category !== "Trainee")
+          || theaterSetlists.find(s => s.category !== "Trainee");
+        if (!sl) {
+          showToast("Tidak ada setlist khusus tim (non-Trainee) yang tersedia untuk show Seitansai.", "warning");
+          return;
+        }
         const maxDay = new Date(y, mo + 1, 0).getDate();
         const startDay = Math.min(bDay, maxDay);
         const preferredTimes = ["19:00", "18:30", "14:00", "13:00", "10:00"];
@@ -15727,8 +16443,14 @@
         showToast(`Tidak ada member aktif yang berulang tahun di ${SCHEDULE_MONTHS_ID[m]}.`, "info");
         return;
       }
+      const eligibleBdays = bdays.filter(b => isMemberEligibleForSeitansai(b.member));
+      const skippedTrainee = bdays.length - eligibleBdays.length;
+      if (!eligibleBdays.length) {
+        showToast(`Tidak ada member tim (S/U/B) yang berulang tahun di ${SCHEDULE_MONTHS_ID[m]} (${skippedTrainee} Trainee tidak termasuk Seitansai).`, "info");
+        return;
+      }
       let added = 0;
-      bdays.forEach(b => {
+      eligibleBdays.forEach(b => {
         const exists = theaterSchedules.some(s => String(s.date).startsWith(monthPrefix) && s.showType === "Seitansai" && s.seitansaiMemberId === b.member.id);
         if (!exists) {
           quickScheduleSeitansai(b.member.id);
@@ -15736,7 +16458,7 @@
         }
       });
       if (!added) {
-        showToast(`Semua member ultah ${SCHEDULE_MONTHS_ID[m]} (${bdays.length}) sudah terjadwal Seitansai.`, "success");
+        showToast(`Semua member tim yang ultah ${SCHEDULE_MONTHS_ID[m]} (${eligibleBdays.length}) sudah terjadwal Seitansai${skippedTrainee > 0 ? ` (${skippedTrainee} Trainee dikecualikan)` : ""}.`, "success");
       }
     }
 
@@ -20106,19 +20828,20 @@
         return m && [m.fullName, m.nickName, m.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
       });
 
+      const nrStatsMap = showNonRank ? buildSskNonRankStatsMap() : null;
       const nonRankSectionHtml = showNonRank ? `
         <section class="ssk-tier-card min-w-0 ${showRanked ? 'mt-3.5' : 'max-w-5xl mx-auto'}">
           <div class="ssk-tier-bar flex-wrap gap-2" style="background:#EEF2F0; color:#2E4037;">
             <div class="flex flex-wrap items-center gap-2 min-w-0">
               <span class="truncate">Non-Rank${validNonRankEntries.length > 0 ? ` · ${totalSlots + 1}–${totalSlots + validNonRankEntries.length}` : ' · Di luar peringkat'}</span>
-              <span class="text-[10px] font-semibold opacity-80 whitespace-nowrap shrink-0 tabular-nums">${validNonRankEntries.length} member · Tidak masuk Tracklist</span>
+              <span class="text-[10px] font-semibold opacity-80 whitespace-nowrap shrink-0 tabular-nums">${validNonRankEntries.length} member · Urut SB / CU / CC / C / Bloking · Tidak masuk Tracklist</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onclick="shuffleSskNonRank('${ed.id}')"
                 class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-[#17231D] text-white hover:bg-[#2B3D34] transition-colors cursor-pointer whitespace-nowrap"
-                title="Acak ulang seluruh member aktif yang tidak masuk peringkat (${availableUnrankedCount} tersedia)"
+                title="Urutkan & generate ulang member aktif di luar peringkat (${availableUnrankedCount} tersedia) berdasarkan Senbatsu, Center Unit Song, Center Coupling Song, Keikutsertaan Coupling, & Bloking tertinggi"
               >
                 <svg class="${nrSpinClass}" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
                 Generate Non-Rank
@@ -20135,11 +20858,13 @@
                 const prevBadge = renderSskPrevRankBadgeHtml(prevInfo, m.id, 0, true, true);
                 const origNrPos = validNonRankEntries.findIndex(x => x.memberId === m.id) + 1;
                 const displayRank = totalSlots + (origNrPos || (idx + 1));
+                const nrStat = nrStatsMap ? nrStatsMap.get(m.id) : null;
+                const statTip = nrStat ? nrStat.tooltip : "";
                 return `
-                  <div class="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#F8FAF9] border border-[#E4ECE7] min-w-0">
+                  <div class="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#F8FAF9] border border-[#E4ECE7] min-w-0" title="${escapeHtml(m.fullName)}${statTip ? ` · ${escapeHtml(statTip)}` : ''}">
                     <span class="min-w-[26px] text-center px-1.5 py-0.5 rounded-md bg-[#E6ECE8] text-[#42554C] text-[10px] font-extrabold tabular-nums shrink-0">${displayRank}</span>
                     <div class="min-w-0 flex-1">
-                      <div class="font-display text-[11.5px] font-semibold text-[#17231D] truncate leading-tight" title="${escapeHtml(m.fullName)}">${escapeHtml(m.nickName || m.fullName)}</div>
+                      <div class="font-display text-[11.5px] font-semibold text-[#17231D] truncate leading-tight" title="${escapeHtml(m.fullName)}${statTip ? ` · ${escapeHtml(statTip)}` : ''}">${escapeHtml(m.nickName || m.fullName)}</div>
                       <div class="text-[9.5px] leading-tight flex flex-wrap items-center gap-1 mt-[1px]">
                         <span class="font-bold" style="color:${st.hex}">${escapeHtml(formatTeamShort(m.currentTeam))}</span>
                         ${prevBadge}
@@ -20432,6 +21157,86 @@
       showToast(`Peringkat diacak berbobot Senbatsu! Center #1: ${champ ? (champ.nickName || champ.fullName) : "-"}.`, "success");
     }
 
+    function buildSskNonRankStatsMap() {
+      const unitCenterCounts = new Map();
+      const bestBlockingPosMap = new Map();
+      const recordBestBlocking = (mid, pos) => {
+        const id = String(mid || "").trim();
+        const p = Number(pos) || 0;
+        if (!id || p <= 0) return;
+        const cur = bestBlockingPosMap.get(id);
+        if (!cur || p < cur) bestBlockingPosMap.set(id, p);
+      };
+
+      (Array.isArray(releases) ? releases : []).forEach(rel => {
+        const order = rel?.mainSong?.blockingOrder;
+        if (Array.isArray(order)) {
+          order.forEach((mid, idx) => recordBestBlocking(mid, idx + 1));
+        }
+      });
+
+      (Array.isArray(theaterSetlists) ? theaterSetlists : []).forEach(sl => {
+        if (!sl) return;
+        const bMap = getSetlistMemberBlockingMap(sl);
+        bMap.forEach((info, mid) => {
+          if (info && info.pos > 0) recordBestBlocking(mid, info.pos);
+        });
+        (Array.isArray(sl.tracks) ? sl.tracks : []).forEach(tr => {
+          if (!tr || tr.kind !== "song") return;
+          if (Array.isArray(tr.blockingOrder)) {
+            tr.blockingOrder.forEach((mid, idx) => recordBestBlocking(mid, idx + 1));
+          }
+          if (tr.isUnit) {
+            const cMem = getTheaterTrackCenterMember(tr);
+            if (cMem && cMem.id) {
+              unitCenterCounts.set(cMem.id, (unitCenterCounts.get(cMem.id) || 0) + 1);
+            }
+          }
+        });
+      });
+
+      const statsMap = new Map();
+      members.forEach(m => {
+        const sum = getMemberCenterSummary(m);
+        const senbatsuCount = Number(sum.senbatsuCount) || 0;
+        const unitCenterCount = unitCenterCounts.get(m.id) || 0;
+        const couplingCenterCount = Array.isArray(sum.couplingList) ? sum.couplingList.length : 0;
+        const couplingPartCount = Number(sum.couplingParticipantCount) || 0;
+        const bestBlockingPos = bestBlockingPosMap.get(m.id) || null;
+        const parts = [];
+        parts.push(`SB ${senbatsuCount}×`);
+        parts.push(`CU ${unitCenterCount}×`);
+        parts.push(`CC ${couplingCenterCount}×`);
+        parts.push(`C ${couplingPartCount}×`);
+        parts.push(bestBlockingPos ? `Blok #${bestBlockingPos}` : "Blok -");
+        statsMap.set(m.id, {
+          senbatsuCount,
+          unitCenterCount,
+          couplingCenterCount,
+          couplingPartCount,
+          bestBlockingPos,
+          tooltip: parts.join(" · ")
+        });
+      });
+      return statsMap;
+    }
+
+    function compareSskNonRankMembers(a, b, statsMap, tieNoiseMap = null) {
+      const sa = statsMap.get(a.id) || { senbatsuCount: 0, unitCenterCount: 0, couplingCenterCount: 0, couplingPartCount: 0, bestBlockingPos: null };
+      const sb = statsMap.get(b.id) || { senbatsuCount: 0, unitCenterCount: 0, couplingCenterCount: 0, couplingPartCount: 0, bestBlockingPos: null };
+      if (sb.senbatsuCount !== sa.senbatsuCount) return sb.senbatsuCount - sa.senbatsuCount;
+      if (sb.unitCenterCount !== sa.unitCenterCount) return sb.unitCenterCount - sa.unitCenterCount;
+      if (sb.couplingCenterCount !== sa.couplingCenterCount) return sb.couplingCenterCount - sa.couplingCenterCount;
+      if (sb.couplingPartCount !== sa.couplingPartCount) return sb.couplingPartCount - sa.couplingPartCount;
+      const ba = sa.bestBlockingPos || 9999;
+      const bb = sb.bestBlockingPos || 9999;
+      if (ba !== bb) return ba - bb;
+      if (tieNoiseMap) {
+        return (tieNoiseMap.get(a.id) || 0) - (tieNoiseMap.get(b.id) || 0);
+      }
+      return String(a.nickName || a.fullName || "").localeCompare(String(b.nickName || b.fullName || ""), "id");
+    }
+
     function shuffleSskNonRank(edId) {
       const ed = sousenkyoList.find(x => x.id === edId);
       if (!ed) return;
@@ -20444,12 +21249,15 @@
         showToast("Semua member aktif sudah berada di peringkat (tidak ada sisa Non-Rank).", "info");
         return;
       }
-      const shuffled = shuffleArrayFisherYates(pool);
-      ed.nonRankEntries = shuffled.map(m => ({ memberId: m.id, votes: 0 }));
+      const statsMap = buildSskNonRankStatsMap();
+      const tieNoiseMap = new Map();
+      pool.forEach(m => tieNoiseMap.set(m.id, Math.random()));
+      const ordered = [...pool].sort((a, b) => compareSskNonRankMembers(a, b, statsMap, tieNoiseMap));
+      ed.nonRankEntries = ordered.map(m => ({ memberId: m.id, votes: 0 }));
       sskNonRankJustShuffled = true;
       saveSousenkyoData();
       renderSousenkyoView();
-      showToast(`List Non-Rank diacak (${shuffled.length} member · tidak ikut generate ke Tracklist).`, "success");
+      showToast(`List Non-Rank diurutkan (${ordered.length} member · SB, Center Unit/Coupling, Partisipan Coupling, & Bloking tertinggi).`, "success");
     }
 
     function removeSskNonRankMember(edId, memberId) {
