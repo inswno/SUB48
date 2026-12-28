@@ -12552,6 +12552,7 @@
       const unitMap = getTheaterUnitCenterMap(sl);
       const { sorted: activeSorted, firstGroupSong } = sortMembersForBlockingPicker(sl, sortMembersByHierarchy(members.filter(isActiveMember)));
       const filterTeams = ["all", "Team S", "Team U", "Team B", "Trainee"];
+      const defaultTeamFilter = filterTeams.includes(sl.category) ? sl.category : "all";
       const counts = {
         all: activeSorted.length,
         "Team S": activeSorted.filter(m => m.currentTeam === "Team S").length,
@@ -12582,8 +12583,9 @@
               <div class="flex flex-wrap items-center gap-1 text-[10px]" id="m01-slot-team-filters">
                 ${filterTeams.map(team => {
                   const isAll = team === "all";
+                  const isDefault = team === defaultTeamFilter;
                   const lbl = isAll ? `Semua (${counts.all})` : `${team} (${counts[team] || 0})`;
-                  return `<button type="button" data-m01-team="${escapeHtml(team)}" onclick="filterTheaterM01SlotTeam('${escapeHtml(team)}')" class="px-2.5 py-1 rounded-full font-semibold cursor-pointer ${isAll ? 'bg-[#17231D] text-white' : 'bg-[#EEF4F0] text-[#45564E] hover:bg-[#DCE8E1]'}">${escapeHtml(lbl)}</button>`;
+                  return `<button type="button" data-m01-team="${escapeHtml(team)}" onclick="filterTheaterM01SlotTeam('${escapeHtml(team)}')" class="px-2.5 py-1 rounded-full font-semibold cursor-pointer ${isDefault ? 'bg-[#17231D] text-white' : 'bg-[#EEF4F0] text-[#45564E] hover:bg-[#DCE8E1]'}">${escapeHtml(lbl)}</button>`;
                 }).join("")}
               </div>
               <input id="m01-slot-search" type="search" oninput="filterTheaterM01SlotSearch(this.value)" placeholder="Cari nama member..." class="field-input !py-1.5 !text-xs sm:w-48" />
@@ -12631,7 +12633,7 @@
                     data-m01-mem-team="${escapeHtml(m.currentTeam)}"
                     data-m01-mem-name="${escapeHtml(`${m.nickName} ${m.fullName}`.toLowerCase())}"
                     onclick="assignTheaterM01Slot('${sl.id}', ${pos}, '${escapeHtml(slotKey)}', '${m.id}', '${escapeHtml(track.id)}')"
-                    class="flex flex-col gap-1 p-2 rounded-xl border text-left transition-all ${isLocked ? 'opacity-55 border-dashed border-[#CBD6D0] bg-[#F4F7F5] cursor-not-allowed' : (selected ? 'ring-2 ring-[#00A86B] border-[#00A86B] bg-[#ECF9F2] cursor-pointer hover:-translate-y-0.5' : (hasCenterBadge ? 'border-[#D99B16] bg-[#FFFDF0] hover:border-[#B87F09] cursor-pointer hover:-translate-y-0.5' : (otherColHits.length ? 'border-[#EBC96B] bg-[#FFFDF5] hover:border-[#D9A31E] cursor-pointer hover:-translate-y-0.5' : 'border-[#DCE8E1] bg-white hover:border-[#8DC8A9] cursor-pointer hover:-translate-y-0.5')))}"
+                    class="${(defaultTeamFilter !== 'all' && m.currentTeam !== defaultTeamFilter) ? 'hidden ' : ''}flex flex-col gap-1 p-2 rounded-xl border text-left transition-all ${isLocked ? 'opacity-55 border-dashed border-[#CBD6D0] bg-[#F4F7F5] cursor-not-allowed' : (selected ? 'ring-2 ring-[#00A86B] border-[#00A86B] bg-[#ECF9F2] cursor-pointer hover:-translate-y-0.5' : (hasCenterBadge ? 'border-[#D99B16] bg-[#FFFDF0] hover:border-[#B87F09] cursor-pointer hover:-translate-y-0.5' : (otherColHits.length ? 'border-[#EBC96B] bg-[#FFFDF5] hover:border-[#D9A31E] cursor-pointer hover:-translate-y-0.5' : 'border-[#DCE8E1] bg-white hover:border-[#8DC8A9] cursor-pointer hover:-translate-y-0.5')))}"
                     title="${escapeHtml(cardTitle)}"
                   >
                     <div class="w-full rounded-lg px-2 py-1 text-white font-display font-bold text-xs flex items-center justify-between gap-1 ${isLocked ? 'grayscale' : ''}" style="background:${mst.hex};">
@@ -12670,8 +12672,9 @@
         `,
         "max-w-3xl"
       );
-      window._m01SlotTeamFilter = "all";
+      window._m01SlotTeamFilter = defaultTeamFilter;
       window._m01SlotQuery = "";
+      applyTheaterM01SlotFilters();
     }
 
     function applyTheaterM01SlotFilters() {
@@ -21080,7 +21083,7 @@
       };
     }
 
-    const FIRST_SSK_LOCKED_NON_RANK_NAMES = ["rani", "nova", "fatma", "rili", "tia", "ifa", "iza"];
+    const FIRST_SSK_LOCKED_NON_RANK_NAMES = ["rani", "nova", "fatma", "melia", "tia", "ifa", "iza"];
 
     function getFirstSousenkyoEdition() {
       if (!Array.isArray(sousenkyoList) || !sousenkyoList.length) return null;
@@ -21120,6 +21123,7 @@
       const r4 = pickBest(nickWord);
       if (r4) return r4;
       const aliases = {
+        melia: ["meila", "meyla"],
         rili: ["rilly", "rilli", "rilie", "rily", "aprilliana", "apriliana"],
         rani: ["ranny", "ranie"],
         ifa: ["iffa"],
