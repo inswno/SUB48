@@ -14692,6 +14692,54 @@
         .sort((a, b) => a.day - b.day);
     }
 
+    function buildSetlistFirstDayMap(list = theaterSchedules) {
+      const earliestByKey = new Map();
+      const allDatesByKey = new Map();
+      (list || []).forEach(s => {
+        if (!s || !s.date) return;
+        const d = String(s.date).trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+        const key = s.setlistId
+          ? `id:${s.setlistId}`
+          : `title:${String(s.setlistTitle || "").trim().toLowerCase()}`;
+        if (!earliestByKey.has(key) || d < earliestByKey.get(key)) {
+          earliestByKey.set(key, d);
+        }
+        if (!allDatesByKey.has(key)) allDatesByKey.set(key, new Set());
+        allDatesByKey.get(key).add(d);
+      });
+
+      const firstDayMap = new Map();
+      allDatesByKey.forEach((datesSet, key) => {
+        let premiereIso = "";
+        if (key.startsWith("id:")) {
+          const slId = key.slice(3);
+          const sl = theaterSetlists.find(x => x.id === slId);
+          if (sl && sl.premiereDate) {
+            premiereIso = formatDateToInputISO(sl.premiereDate);
+          }
+        }
+        if (premiereIso && datesSet.has(premiereIso)) {
+          firstDayMap.set(key, premiereIso);
+        } else {
+          firstDayMap.set(key, earliestByKey.get(key) || "");
+        }
+      });
+      return firstDayMap;
+    }
+
+    function isScheduleShowOnSetlistFirstDay(schItem, firstDayMapOpt) {
+      if (!schItem || !schItem.date) return false;
+      const d = String(schItem.date).trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+      const map = firstDayMapOpt || buildSetlistFirstDayMap(theaterSchedules);
+      const key = schItem.setlistId
+        ? `id:${schItem.setlistId}`
+        : `title:${String(schItem.setlistTitle || "").trim().toLowerCase()}`;
+      const firstDay = map.get(key) || "";
+      return Boolean(firstDay && d === firstDay);
+    }
+
     function renderSchedule() {
       const y = uiState.scheduleYear;
       const m = uiState.scheduleMonth;
@@ -14706,6 +14754,7 @@
       if (agBtn) agBtn.classList.toggle("is-active", uiState.scheduleViewMode === "agenda");
 
       const milestoneMap = getTheaterScheduleMilestoneMap(theaterSchedules);
+      const firstDayMap = buildSetlistFirstDayMap(theaterSchedules);
       const monthAll = theaterSchedules
         .filter(s => String(s.date).startsWith(monthPrefix))
         .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
@@ -14818,6 +14867,7 @@
                 .join(" · ");
               const msInfo = milestoneMap.get(item.id) || null;
               const isMilestone = Boolean(msInfo?.isMilestone);
+              const isFirstDay = isScheduleShowOnSetlistFirstDay(item, firstDayMap);
               const dateBoxBg = isMilestone ? "linear-gradient(125deg, #92400E 0%, #B45309 55%, #D97706 100%)" : chipBg;
               return `
                 <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${isMilestone ? 'bg-[#FFFBEB] border-l-4 border-l-[#D97706] hover:bg-[#FEF3C7]/60' : 'hover:bg-[#F9FCFA]'}">
@@ -14833,7 +14883,7 @@
                         <span aria-hidden="true">·</span>
                         <span class="${isMilestone ? 'text-[#92400E] font-bold' : (item.showType !== 'Reguler' ? 'text-[#B91B46]' : '')}">${escapeHtml(item.showType)}${sm ? ` (${escapeHtml(sm.nickName || sm.fullName)})` : ''}</span>
                         ${isMilestone ? (msInfo.allLabels || [msInfo.milestoneNote]).map(lbl => `<span class="inline-flex items-center gap-1 px-1.5 py-[1px] rounded bg-[#FEF3C7] border border-[#F5D061] text-[#92400E] text-[10px] font-extrabold tabular-nums">★ ${escapeHtml(lbl)}</span>`).join("") : (msInfo ? `<span class="text-[10px] text-[#7A8C83] tabular-nums">#${msInfo.showNumber}</span>` : '')}
-                        ${item.blockingLineupType ? `<span aria-hidden="true">·</span>${getLineupTypeBadgeHtml(item.blockingLineupType, `Line-up terkunci sesuai bloking ${getM01SlotLabel(item.blockingLineupType)}`)}` : ''}
+                        ${isFirstDay && item.blockingLineupType ? `<span aria-hidden="true">·</span>${getLineupTypeBadgeHtml(item.blockingLineupType, `Line-up terkunci sesuai bloking ${getM01SlotLabel(item.blockingLineupType)}`)}` : ''}
                         <span aria-hidden="true">·</span>
                         <span class="tabular-nums">${lineupNames.length} member${teamBreakdown ? ` (${teamBreakdown})` : ''}</span>
                       </div>
@@ -14908,8 +14958,9 @@
                 const title = getScheduleDisplayTitle(s);
                 const msInfo = milestoneMap.get(s.id) || null;
                 const isMilestone = Boolean(msInfo?.isMilestone);
+                const isFirstDay = isScheduleShowOnSetlistFirstDay(s, firstDayMap);
                 const typeTag = s.showType !== "Reguler" ? ` · ${s.showType}` : "";
-                const blkShort = s.blockingLineupType ? ` [${getLineupTypeShort(s.blockingLineupType)}]` : "";
+                const blkShort = (isFirstDay && s.blockingLineupType) ? ` [${getLineupTypeShort(s.blockingLineupType)}]` : "";
                 const msTag = isMilestone
                   ? (msInfo.isTheaterMilestone ? `★ ${formatOrdinalSuffixEn(msInfo.showNumber)} ` : `★ `)
                   : "";
@@ -14919,7 +14970,7 @@
                     onclick="openScheduleModal('${s.id}')"
                     class="cal-show-chip ${isMilestone ? 'is-milestone' : ''}"
                     style="${isMilestone ? '' : `background:${chipBg};`}"
-                    title="${escapeHtml(`${isMilestone ? `★ ${msInfo.milestoneNote} — ` : ''}${s.time} — ${title} (${teamFull}${typeTag}${s.blockingLineupType ? ` · Bloking ${getM01SlotLabel(s.blockingLineupType)}` : ''}${msInfo ? ` · Show #${msInfo.showNumber}` : ''})`)}"
+                    title="${escapeHtml(`${isMilestone ? `★ ${msInfo.milestoneNote} — ` : ''}${s.time} — ${title} (${teamFull}${typeTag}${(isFirstDay && s.blockingLineupType) ? ` · Bloking ${getM01SlotLabel(s.blockingLineupType)}` : ''}${msInfo ? ` · Show #${msInfo.showNumber}` : ''})`)}"
                   >
                     <span class="font-bold tabular-nums truncate">${escapeHtml(msTag)}${escapeHtml(s.time)} · ${escapeHtml(teamShort)}${escapeHtml(blkShort)}${escapeHtml(typeTag)}</span>
                     <span class="opacity-95 truncate font-medium">${escapeHtml(isMilestone ? msInfo.milestoneNote : title)}</span>
