@@ -10613,6 +10613,14 @@
           }, 600);
         }
       }
+      if (typeof ensureFirstSousenkyoNonRankSeed === "function") {
+        const seededSsk = ensureFirstSousenkyoNonRankSeed();
+        if (seededSsk) {
+          setTimeout(() => {
+            if (typeof scheduleServerPush === "function") scheduleServerPush("sousenkyo");
+          }, 700);
+        }
+      }
     }
 
     function rerenderAllPortalViews() {
@@ -20959,11 +20967,12 @@
         if (row.memberId) rankedIds.add(row.memberId);
         entries.push(row);
       }
+      const isNonRankLocked = Boolean(ed?.nonRankLocked);
       const seenNonRank = new Set();
       const nonRankEntries = [];
       (Array.isArray(ed?.nonRankEntries) ? ed.nonRankEntries : []).forEach(en => {
         const mid = String(typeof en === "string" ? en : (en?.memberId || "")).trim();
-        if (!mid || rankedIds.has(mid) || seenNonRank.has(mid)) return;
+        if (!mid || (!isNonRankLocked && rankedIds.has(mid)) || seenNonRank.has(mid)) return;
         seenNonRank.add(mid);
         nonRankEntries.push({ memberId: mid, votes: Math.max(0, Number(en?.votes) || 0) });
       });
@@ -20973,8 +20982,133 @@
         date: String(ed?.date || "").trim(),
         format,
         entries,
-        nonRankEntries
+        nonRankEntries,
+        nonRankLocked: isNonRankLocked
       };
+    }
+
+    const FIRST_SSK_LOCKED_NON_RANK_NAMES = ["rani", "nova", "fatma", "rili", "tia", "ifa", "iza"];
+
+    function getFirstSousenkyoEdition() {
+      if (!Array.isArray(sousenkyoList) || !sousenkyoList.length) return null;
+      const indexed = sousenkyoList.map((item, origIdx) => ({
+        item,
+        origIdx,
+        ts: parseFlexibleDate(item?.date)?.getTime() ?? null
+      }));
+      indexed.sort((a, b) => {
+        if (a.ts !== null && b.ts !== null && a.ts !== b.ts) return a.ts - b.ts;
+        return b.origIdx - a.origIdx;
+      });
+      return indexed[0]?.item || null;
+    }
+
+    function resolveMemberBySskNickname(targetName, rankedIds, usedIds) {
+      const norm = (v) => String(v || "").replace(/[\s\u00A0]+/g, " ").trim().toLowerCase();
+      const clean = norm(targetName);
+      if (!clean || !Array.isArray(members)) return null;
+      const pickBest = (candidates) => {
+        if (!candidates.length) return null;
+        return candidates.find(m => !rankedIds.has(m.id) && !usedIds.has(m.id))
+          || candidates.find(m => !usedIds.has(m.id))
+          || null;
+      };
+      const exactNick = members.filter(m => norm(m?.nickName) === clean);
+      const r1 = pickBest(exactNick);
+      if (r1) return r1;
+      const exactFull = members.filter(m => norm(m?.fullName) === clean);
+      const r2 = pickBest(exactFull);
+      if (r2) return r2;
+      const firstWord = members.filter(m => norm(m?.fullName).split(" ")[0] === clean);
+      const r3 = pickBest(firstWord);
+      if (r3) return r3;
+      const wordRe = new RegExp(`\\b${clean.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+      const nickWord = members.filter(m => wordRe.test(norm(m?.nickName)));
+      const r4 = pickBest(nickWord);
+      if (r4) return r4;
+      const aliases = {
+        rili: ["rilly", "rilli", "rilie", "rily", "aprilliana", "apriliana"],
+        rani: ["ranny", "ranie"],
+        ifa: ["iffa"],
+        iza: ["izza", "izzah"]
+      }[clean] || [];
+      for (const al of aliases) {
+        const matched = pickBest(members.filter(m =>
+          norm(m?.nickName) === al || norm(m?.fullName).split(" ")[0] === al
+        ));
+        if (matched) return matched;
+      }
+      const nickContains = members.filter(m => norm(m?.nickName).includes(clean));
+      return pickBest(nickContains);
+    }
+
+    function ensureFirstSousenkyoNonRankSeed() {
+      const firstEd = getFirstSousenkyoEdition();
+      if (!firstEd || !Array.isArray(members) || !members.length) return false;
+      const rankedIds = new Set((firstEd.entries || []).map(e => e.memberId).filter(Boolean));
+      const existingVotes = new Map();
+      (Array.isArray(firstEd.nonRankEntries) ? firstEd.nonRankEntries : []).forEach(en => {
+        if (en?.memberId) existingVotes.set(en.memberId, Math.max(0, Number(en.votes) || 0));
+      });
+      const usedIds = new Set();
+      const targetMembers = [];
+      FIRST_SSK_LOCKED_NON_RANK_NAMES.forEach(name => {
+        const mem = resolveMemberBySskNickname(name, rankedIds, usedIds);
+        if (mem) {
+          usedIds.add(mem.id);
+          targetMembers.push(mem);
+        }
+      });
+      if (!targetMembers.length) return false;
+      const curIds = (Array.isArray(firstEd.nonRankEntries) ? firstEd.nonRankEntries : []).map(en => String(en?.memberId || ""));
+      const targetIds = targetMembers.map(m => String(m.id));
+      const sameOrder = curIds.length === targetIds.length && curIds.every((id, i) => id === targetIds[i]);
+      if (firstEd.nonRankLocked && sameOrder) return false;
+      firstEd.nonRankEntries = targetMembers.map(m => ({
+        memberId: m.id,
+        votes: existingVotes.get(m.id) || 0
+      }));
+      firstEd.nonRankLocked = true;
+      return true;
+    }
+
+    function isMemberJoinedAfterSskDate(m, ed) {
+      if (!m || !ed || !ed.date || !m.joinDate) return false;
+      const edDt = parseFlexibleDate(ed.date);
+      const joinDt = parseFlexibleDate(m.joinDate);
+      if (!edDt || !joinDt) return false;
+      return joinDt.getTime() > edDt.getTime();
+    }
+
+    function getSskEligibleNonRankPool(ed, statsMapOpt = null) {
+      if (!ed) return [];
+      const rankedIds = new Set((ed.entries || []).map(e => e.memberId).filter(Boolean));
+      const basePool = members.filter(m =>
+        isActiveMember(m)
+        && !rankedIds.has(m.id)
+        && !isMemberJoinedAfterSskDate(m, ed)
+      );
+      if (!basePool.length) return [];
+      const statsMap = statsMapOpt || (typeof buildSskNonRankStatsMap === "function" ? buildSskNonRankStatsMap() : null);
+      const prevInfo = typeof getSskPreviousRankInfo === "function" ? getSskPreviousRankInfo(ed) : null;
+      const setlistHistIdx = typeof buildMemberSetlistHistoryIndex === "function" ? buildMemberSetlistHistoryIndex() : null;
+      const theaterPartIdx = typeof buildMemberTheaterParticipationIndex === "function" ? buildMemberTheaterParticipationIndex() : null;
+      const hasParticipation = (m) => {
+        if (prevInfo && (prevInfo.rankByMemberId.has(m.id) || prevInfo.nonRankMemberIds.has(m.id))) return true;
+        const st = statsMap ? statsMap.get(m.id) : null;
+        if (st && (
+          st.senbatsuCount > 0
+          || st.unitCenterCount > 0
+          || st.couplingCenterCount > 0
+          || st.couplingPartCount > 0
+          || Boolean(st.bestBlockingPos)
+        )) return true;
+        if (setlistHistIdx && (setlistHistIdx.get(m.id)?.length || 0) > 0) return true;
+        if (theaterPartIdx && (theaterPartIdx.get(m.id)?.totalShows || 0) > 0) return true;
+        return false;
+      };
+      const participatingOnly = basePool.filter(hasParticipation);
+      return participatingOnly.length > 0 ? participatingOnly : basePool;
     }
 
     function getPreviousSousenkyoEdition(ed) {
@@ -21040,10 +21174,15 @@
       if (!ed) return;
       const rankedIds = new Set((ed.entries || []).map(e => e.memberId).filter(Boolean));
       if (!Array.isArray(ed.nonRankEntries)) ed.nonRankEntries = [];
+      const isLocked = Boolean(ed.nonRankLocked);
       const seen = new Set();
       ed.nonRankEntries = ed.nonRankEntries.filter(en => {
         const mid = String(en?.memberId || "");
-        if (!mid || rankedIds.has(mid) || seen.has(mid)) return false;
+        if (!mid || (!isLocked && rankedIds.has(mid)) || seen.has(mid)) return false;
+        if (!isLocked) {
+          const mem = members.find(x => x.id === mid);
+          if (mem && isMemberJoinedAfterSskDate(mem, ed)) return false;
+        }
         seen.add(mid);
         return true;
       });
@@ -21199,10 +21338,14 @@
         return;
       }
 
+      if (ensureFirstSousenkyoNonRankSeed()) {
+        saveSousenkyoData();
+      }
       const tiers = getSskTiersForEdition(ed);
       const totalSlots = getSskTotalSlots(ed);
       if (!Array.isArray(ed.nonRankEntries)) ed.nonRankEntries = [];
       syncSskNonRankExclusion(ed);
+      const isNonRankLocked = Boolean(ed.nonRankLocked);
       const prevInfo = getSskPreviousRankInfo(ed);
       if (uiState.sskTierFilter !== "all" && uiState.sskTierFilter !== "nonrank" && !tiers.some(t => t.id === uiState.sskTierFilter)) {
         uiState.sskTierFilter = "all";
@@ -21235,9 +21378,10 @@
           </button>
           <button type="button" onclick="autoFillSousenkyo('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Isi Otomatis</button>
           <button type="button" onclick="sortSousenkyoByVotes('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Urutkan Suara</button>
-          <button type="button" onclick="shuffleSskNonRank('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5" title="Acak member aktif di luar peringkat ke list Non-Rank (tidak masuk Tracklist)">
-            <svg class="${nrSpinClass}" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
-            <span>Acak Non-Rank</span>
+          <button type="button" ${isNonRankLocked ? 'disabled aria-disabled="true"' : `onclick="shuffleSskNonRank('${ed.id}')"`} class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 ${isNonRankLocked ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}" title="${isNonRankLocked ? 'List Non-Rank edisi ini sudah dikunci' : 'Generate member berpartisipasi (tanpa member baru) di luar peringkat ke list Non-Rank (tidak masuk Tracklist)'}">
+            ${isNonRankLocked
+              ? `<span aria-hidden="true">🔒</span><span>Non-Rank Terkunci</span>`
+              : `<svg class="${nrSpinClass}" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg><span>Acak Non-Rank</span>`}
           </button>
           <button type="button" onclick="openSskGenerateSingleModal('${ed.id}')" class="gen-icon-btn is-jade" title="Generate ke Single / Album (hanya Senbatsu/UG/NG, Non-Rank tidak ikut)" aria-label="Generate Sousenkyo ke Single">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -21252,8 +21396,8 @@
 
       const filledCount = ed.entries.filter(e => e.memberId && members.some(m => m.id === e.memberId)).length;
       const validNonRankEntries = ed.nonRankEntries.filter(en => en.memberId && members.some(m => m.id === en.memberId));
-      const rankedIdsSet = new Set(ed.entries.map(e => e.memberId).filter(Boolean));
-      const availableUnrankedCount = members.filter(m => isActiveMember(m) && !rankedIdsSet.has(m.id)).length;
+      const nrStatsMap = (uiState.sskTierFilter === "all" || uiState.sskTierFilter === "nonrank") ? buildSskNonRankStatsMap() : null;
+      const availableUnrankedCount = isNonRankLocked ? 0 : getSskEligibleNonRankPool(ed, nrStatsMap).length;
       const totalVotes = ed.entries.reduce((s, e) => s + (e.memberId ? (Number(e.votes) || 0) : 0), 0);
       const championEntry = ed.entries.find(e => e.rank === 1);
       const championMem = championEntry?.memberId ? members.find(m => m.id === championEntry.memberId) : null;
@@ -21304,25 +21448,29 @@
         return m && [m.fullName, m.nickName, m.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
       });
 
-      const nrStatsMap = showNonRank ? buildSskNonRankStatsMap() : null;
       const nonRankSectionHtml = showNonRank ? `
         <section class="ssk-tier-card min-w-0 ${showRanked ? 'mt-3.5' : 'max-w-5xl mx-auto'}">
           <div class="ssk-tier-bar flex-wrap gap-2" style="background:#EEF2F0; color:#2E4037;">
             <div class="flex flex-wrap items-center gap-2 min-w-0">
               <span class="truncate">Non-Rank${validNonRankEntries.length > 0 ? ` · ${totalSlots + 1}–${totalSlots + validNonRankEntries.length}` : ' · Di luar peringkat'}</span>
-              <span class="text-[10px] font-semibold opacity-80 whitespace-nowrap shrink-0 tabular-nums">${validNonRankEntries.length} member · Urut SB / CU / CC / C / Bloking · Tidak masuk Tracklist</span>
+              ${isNonRankLocked ? `<span class="inline-flex items-center gap-1 px-2 py-[1px] rounded-full bg-[#17231D] text-white text-[9.5px] font-bold shrink-0">🔒 Terkunci</span>` : ""}
+              <span class="text-[10px] font-semibold opacity-80 whitespace-nowrap shrink-0 tabular-nums">${validNonRankEntries.length} member · Partisipan (tanpa member baru) · Urut SB / CU / CC / C / Bloking · Tidak masuk Tracklist</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onclick="shuffleSskNonRank('${ed.id}')"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-[#17231D] text-white hover:bg-[#2B3D34] transition-colors cursor-pointer whitespace-nowrap"
-                title="Urutkan & generate ulang member aktif di luar peringkat (${availableUnrankedCount} tersedia) berdasarkan Senbatsu, Center Unit Song, Center Coupling Song, Keikutsertaan Coupling, & Bloking tertinggi"
-              >
-                <svg class="${nrSpinClass}" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
-                Generate Non-Rank
-              </button>
-              ${validNonRankEntries.length > 0 ? `<button type="button" onclick="clearSskNonRank('${ed.id}')" class="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-[#B91B46] hover:bg-[#FDEEF3] cursor-pointer whitespace-nowrap">Kosongkan</button>` : ""}
+              ${isNonRankLocked ? `
+                <span class="text-[10px] font-semibold text-[#4B6156] whitespace-nowrap">Urutan paten terkunci</span>
+              ` : `
+                <button
+                  type="button"
+                  onclick="shuffleSskNonRank('${ed.id}')"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-[#17231D] text-white hover:bg-[#2B3D34] transition-colors cursor-pointer whitespace-nowrap"
+                  title="Urutkan & generate ulang member berpartisipasi (tanpa member baru) di luar peringkat (${availableUnrankedCount} tersedia) berdasarkan Senbatsu, Center Unit Song, Center Coupling Song, Keikutsertaan Coupling, & Bloking tertinggi"
+                >
+                  <svg class="${nrSpinClass}" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+                  Generate Non-Rank
+                </button>
+                ${validNonRankEntries.length > 0 ? `<button type="button" onclick="clearSskNonRank('${ed.id}')" class="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-[#B91B46] hover:bg-[#FDEEF3] cursor-pointer whitespace-nowrap">Kosongkan</button>` : ""}
+              `}
             </div>
           </div>
           ${filteredNonRank.length ? `
@@ -21346,15 +21494,15 @@
                         ${prevBadge}
                       </div>
                     </div>
-                    <button type="button" onclick="removeSskNonRankMember('${ed.id}', '${escapeHtml(m.id)}')" class="w-5 h-5 rounded-md text-[#B91B46] hover:bg-[#FDEEF3] text-xs font-bold leading-none opacity-60 group-hover:opacity-100 cursor-pointer shrink-0" title="Hapus dari Non-Rank" aria-label="Hapus ${escapeHtml(m.nickName || m.fullName)} dari Non-Rank">×</button>
+                    ${isNonRankLocked ? `<span class="text-[10px] opacity-45 shrink-0" title="Terkunci">🔒</span>` : `<button type="button" onclick="removeSskNonRankMember('${ed.id}', '${escapeHtml(m.id)}')" class="w-5 h-5 rounded-md text-[#B91B46] hover:bg-[#FDEEF3] text-xs font-bold leading-none opacity-60 group-hover:opacity-100 cursor-pointer shrink-0" title="Hapus dari Non-Rank" aria-label="Hapus ${escapeHtml(m.nickName || m.fullName)} dari Non-Rank">×</button>`}
                   </div>
                 `;
               }).join("")}
             </div>
           ` : `
             <div class="p-5 text-center space-y-2">
-              <p class="text-xs text-[#6A7D73]">${q ? 'Tidak ada member Non-Rank sesuai pencarian.' : `Belum ada list Non-Rank (${availableUnrankedCount} member aktif di luar peringkat tersedia).`}</p>
-              ${!q && availableUnrankedCount > 0 ? `<button type="button" onclick="shuffleSskNonRank('${ed.id}')" class="btn-soft px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Acak &amp; Generate Non-Rank</button>` : ""}
+              <p class="text-xs text-[#6A7D73]">${q ? 'Tidak ada member Non-Rank sesuai pencarian.' : `Belum ada list Non-Rank (${availableUnrankedCount} member berpartisipasi di luar peringkat tersedia).`}</p>
+              ${!q && !isNonRankLocked && availableUnrankedCount > 0 ? `<button type="button" onclick="shuffleSskNonRank('${ed.id}')" class="btn-soft px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Acak &amp; Generate Non-Rank</button>` : ""}
             </div>
           `}
         </section>
@@ -21716,16 +21864,19 @@
     function shuffleSskNonRank(edId) {
       const ed = sousenkyoList.find(x => x.id === edId);
       if (!ed) return;
-      const rankedIds = new Set((ed.entries || []).map(e => e.memberId).filter(Boolean));
-      const pool = members.filter(m => isActiveMember(m) && !rankedIds.has(m.id));
+      if (ed.nonRankLocked) {
+        showToast("List Non-Rank edisi ini sudah dikunci.", "info");
+        return;
+      }
+      const statsMap = buildSskNonRankStatsMap();
+      const pool = getSskEligibleNonRankPool(ed, statsMap);
       if (!pool.length) {
         ed.nonRankEntries = [];
         saveSousenkyoData();
         renderSousenkyoView();
-        showToast("Semua member aktif sudah berada di peringkat (tidak ada sisa Non-Rank).", "info");
+        showToast("Tidak ada member berpartisipasi di luar peringkat untuk Non-Rank (member baru tidak termasuk).", "info");
         return;
       }
-      const statsMap = buildSskNonRankStatsMap();
       const tieNoiseMap = new Map();
       pool.forEach(m => tieNoiseMap.set(m.id, Math.random()));
       const ordered = [...pool].sort((a, b) => compareSskNonRankMembers(a, b, statsMap, tieNoiseMap));
@@ -21733,12 +21884,16 @@
       sskNonRankJustShuffled = true;
       saveSousenkyoData();
       renderSousenkyoView();
-      showToast(`List Non-Rank diurutkan (${ordered.length} member · SB, Center Unit/Coupling, Partisipan Coupling, & Bloking tertinggi).`, "success");
+      showToast(`List Non-Rank diurutkan (${ordered.length} member berpartisipasi tanpa member baru · SB, Center Unit/Coupling, Partisipan Coupling, & Bloking tertinggi).`, "success");
     }
 
     function removeSskNonRankMember(edId, memberId) {
       const ed = sousenkyoList.find(x => x.id === edId);
       if (!ed || !Array.isArray(ed.nonRankEntries)) return;
+      if (ed.nonRankLocked) {
+        showToast("List Non-Rank edisi ini sudah dikunci.", "info");
+        return;
+      }
       ed.nonRankEntries = ed.nonRankEntries.filter(en => en.memberId !== memberId);
       saveSousenkyoData();
       renderSousenkyoView();
@@ -21747,6 +21902,10 @@
     function clearSskNonRank(edId) {
       const ed = sousenkyoList.find(x => x.id === edId);
       if (!ed) return;
+      if (ed.nonRankLocked) {
+        showToast("List Non-Rank edisi ini sudah dikunci.", "info");
+        return;
+      }
       ed.nonRankEntries = [];
       saveSousenkyoData();
       renderSousenkyoView();
