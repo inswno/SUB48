@@ -59,7 +59,7 @@
       --team-s: #2E8B57;
       --team-u: #F33A6A;
       --team-b: #111E6C;
-      --team-trainee: #D3D3D3;
+      --team-trainee: #353839;
       --team-grad: #687570;
 
       --glass-surface: rgba(255, 255, 255, 0.88);
@@ -237,9 +237,9 @@
       color: #17231D;
     }
     .center-trainee-badge {
-      background: #F2F2F2;
-      border: 1px solid #D3D3D3;
-      color: #4A4E52;
+      background: #ECEEEF;
+      border: 1px solid #C6CBCE;
+      color: #353839;
     }
     .sb-cap-k {
       width: 17px;
@@ -274,7 +274,7 @@
     }
     .sb-center-star.is-trainee {
       font-size: 13px;
-      color: #A8A8A8;
+      color: #353839;
     }
     .nickname-tile {
       background-image:
@@ -335,8 +335,8 @@
       box-shadow: 0 18px 34px -16px rgba(17, 30, 108, 0.46), 0 0 0 1px rgba(17, 30, 108, 0.24);
     }
     .member-card[data-team="Trainee"]:hover {
-      border-color: #D3D3D3;
-      box-shadow: 0 18px 34px -16px rgba(211, 211, 211, 0.72), 0 0 0 1px rgba(211, 211, 211, 0.55);
+      border-color: rgba(53, 56, 57, 0.72);
+      box-shadow: 0 18px 34px -16px rgba(53, 56, 57, 0.45), 0 0 0 1px rgba(53, 56, 57, 0.25);
     }
     .member-card[data-team="Graduated"]:hover {
       border-color: rgba(104, 117, 112, 0.5);
@@ -350,6 +350,25 @@
       inset: 0;
       pointer-events: none;
       background: linear-gradient(115deg, rgba(255, 255, 255, 0.14) 0%, transparent 36%, transparent 64%, rgba(255, 255, 255, 0.12) 100%);
+    }
+    .card-nick-text,
+    .card-nick-text-lg {
+      display: block;
+      width: 100%;
+      font-size: 1.125rem;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      padding: 2px 4px;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+    @media (min-width: 640px) {
+      .card-nick-text,
+      .card-nick-text-lg {
+        font-size: 1.25rem;
+      }
     }
 
     /* Team Visual Tokens (Exact Colors Requested) */
@@ -375,11 +394,11 @@
     .team-solid-b { background-color: #111E6C; color: #FFFFFF; }
 
     .team-chip-trainee {
-      background-color: rgba(211, 211, 211, 0.36);
-      color: #4A4E52;
-      border: 1px solid #D3D3D3;
+      background-color: rgba(53, 56, 57, 0.11);
+      color: #353839;
+      border: 1px solid rgba(53, 56, 57, 0.34);
     }
-    .team-solid-trainee { background-color: #D3D3D3; color: #26292B; }
+    .team-solid-trainee { background-color: #353839; color: #FFFFFF; }
 
     .team-chip-grad {
       background-color: #EEF2F0;
@@ -1844,11 +1863,11 @@
         <stop offset="100%" stop-color="#9EB4EB"/>
       </linearGradient>
 
-      <!-- Trainee · Light Grey Metallic Pearl Star (Rising) -->
+      <!-- Trainee · Onyx Grey Metallic Star (Rising) -->
       <linearGradient id="emb-t-sand" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#EEEEEE"/>
-        <stop offset="55%" stop-color="#D3D3D3"/>
-        <stop offset="100%" stop-color="#A8A8A8"/>
+        <stop offset="0%" stop-color="#6B7174"/>
+        <stop offset="55%" stop-color="#353839"/>
+        <stop offset="100%" stop-color="#1E2021"/>
       </linearGradient>
 
       <!-- Graduated · Brushed Silver Laurel Star (Alumni) -->
@@ -2098,8 +2117,8 @@
         <!-- Secondary Control Row: Team Color Legend + View Switch + Reset -->
         <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E1EAE5]/90">
           <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[#51625A]" id="team-legend-row">
-            <span class="inline-flex items-center gap-1.5 font-semibold text-[#216E43]" title="Ishou paten Team S: Model seperti ratu namun tetap formal untuk foto profil (kabesha dada atas)">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 28 28" aria-hidden="true">
+            <span class="inline-flex items-center gap-2 font-semibold text-[#216E43]" title="Ishou paten Team S: Model seperti ratu namun tetap formal untuk foto profil (kabesha dada atas)">
+              <svg class="w-7 h-7 shrink-0" viewBox="0 0 28 28" aria-hidden="true">
                 <path d="M4.5 19.5L3 9.5l5.5 4.2L14 6l5.5 7.7L25 9.5l-1.5 10H4.5z" fill="url(#emb-s-gold)" stroke="#9A6C12" stroke-width="0.8" stroke-linejoin="round"/>
                 <path d="M6.8 18.2l-.7-4.8 3.2 2.4L14 9.8l4.7 6 3.2-2.4-.7 4.8H6.8z" fill="url(#emb-s-pine)"/>
                 <circle cx="14" cy="5.5" r="1.7" fill="#FFF3C4" stroke="#9A6C12" stroke-width="0.6"/>
@@ -2107,10 +2126,10 @@
                 <circle cx="25" cy="9.2" r="1.2" fill="#FFE696" stroke="#9A6C12" stroke-width="0.5"/>
                 <rect x="4.5" y="20.4" width="19" height="2.4" rx="1.2" fill="url(#emb-s-gold)"/>
               </svg>
-              Team S · Pine (Queen)
+              Team S (Queen)
             </span>
-            <span class="inline-flex items-center gap-1.5 font-semibold text-[#C71F4C]" title="Ishou paten Team U: Model seperti gadis-gadis lucu Jepang namun tetap formal untuk foto profil (kabesha dada atas)">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 28 28" aria-hidden="true">
+            <span class="inline-flex items-center gap-2 font-semibold text-[#C71F4C]" title="Ishou paten Team U: Model seperti gadis-gadis lucu Jepang namun tetap formal untuk foto profil (kabesha dada atas)">
+              <svg class="w-7 h-7 shrink-0" viewBox="0 0 28 28" aria-hidden="true">
                 <path d="M12.2 14.5L7.6 23.2l3.8-1.4 2.1 2.4 1.6-8.4z" fill="#C92250"/>
                 <path d="M15.8 14.5l4.6 8.7-3.8-1.4-2.1 2.4-1.6-8.4z" fill="#B11943"/>
                 <path d="M13.5 13.5C10.8 8.2 4.6 6.2 2.8 10.6c-1.4 3.4 1.5 7 5.8 6.4 2.3-.3 4-1.5 4.9-3.5z" fill="url(#emb-u-loop-l)"/>
@@ -2118,14 +2137,14 @@
                 <path d="M5.2 11.4c1.3-1.4 3.6-1.2 5.4.6M22.8 11.4c-1.3-1.4-3.6-1.2-5.4.6" stroke="#FFD6E2" stroke-width="1" stroke-linecap="round" opacity="0.72" fill="none"/>
                 <circle cx="14" cy="13.4" r="3.1" fill="url(#emb-u-pearl)" stroke="#D88CA3" stroke-width="0.7"/>
               </svg>
-              Team U · Rose (Cute)
+              Team U (Cute)
             </span>
-            <span class="inline-flex items-center gap-1.5 font-semibold text-[#111E6C]" title="Ishou paten Team B: Model energik bebas untuk dance namun tetap profesional untuk foto profil (kabesha dada atas)">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 28 28" aria-hidden="true">
+            <span class="inline-flex items-center gap-2 font-semibold text-[#111E6C]" title="Ishou paten Team B: Model energik bebas untuk dance namun tetap profesional untuk foto profil (kabesha dada atas)">
+              <svg class="w-7 h-7 shrink-0" viewBox="0 0 28 28" aria-hidden="true">
                 <path d="M14 2.5L23.5 6.2v7.3c0 6.1-4.1 10.2-9.5 12-5.4-1.8-9.5-5.9-9.5-12V6.2L14 2.5z" fill="url(#emb-b-shield)" stroke="url(#emb-b-rim)" stroke-width="1.6" stroke-linejoin="round"/>
                 <path d="M15.4 6.8L8.8 15h4.8l-1 6.2L19.4 12.6h-4.9l.9-5.8z" fill="url(#emb-b-bolt)"/>
               </svg>
-              Team B · Royal (Strong)
+              Team B (Strong)
             </span>
           </div>
 
@@ -2477,7 +2496,7 @@
           </div>
         </section>
 
-        <!-- Secondary toolbar (search / MnG sub-tabs: 2SHOT | MnG | Online Talking) -->
+        <!-- Secondary toolbar (search / MnG sub-tabs: 2SHOT | MnG) -->
         <section id="birthday-subbar" class="glass-shell rounded-[18px] p-2.5 sm:p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2"></section>
 
         <!-- Birthday Viewport -->
@@ -2567,7 +2586,7 @@
           maxModels: 3
         }),
         "Trainee": Object.freeze({
-          color: "#D3D3D3",
+          color: "#353839",
           concept: "Rising",
           ishouRule: "Maksimal 2 model ishou seragam Trainee resmi yang senada",
           hairRule: "Wajib rambut lurus alami digerai (tanpa kuncir/kepang/styling macam-macam)",
@@ -2853,7 +2872,7 @@
       if (cat === "Team S") return { hex: "#2E8B57", dark: "#1F613C", soft: "#EAF6EF", rgb: "46, 139, 87", unitText: "#1E5B9A", label: "Team S" };
       if (cat === "Team U") return { hex: "#F33A6A", dark: "#B91B46", soft: "#FDEEF3", rgb: "243, 58, 106", unitText: "#B91B46", label: "Team U" };
       if (cat === "Team B") return { hex: "#111E6C", dark: "#0B144A", soft: "#ECEFFA", rgb: "17, 30, 108", unitText: "#2349A8", label: "Team B" };
-      if (cat === "Trainee") return { hex: "#D3D3D3", dark: "#4A4E52", soft: "#F3F3F3", rgb: "211, 211, 211", unitText: "#555A5E", label: "Trainee" };
+      if (cat === "Trainee") return { hex: "#353839", dark: "#222425", soft: "#ECEEEF", rgb: "53, 56, 57", unitText: "#353839", label: "Trainee" };
       return { hex: "#00A86B", dark: "#0A6A46", soft: "#E6F7F0", rgb: "0, 168, 107", unitText: "#0E6B8A", label: "SUB48" };
     }
 
@@ -3840,7 +3859,7 @@
       // BIRTHDAY state
       birthdaySubMenu: "concert", // concert | mng
       birthdaySearch: "",
-      birthdayMngMode: "2SHOT", // 2SHOT | MnG | Online Talking
+      birthdayMngMode: "2SHOT", // 2SHOT | MnG
       birthdayMngSelectedEventId: "",
       birthdayMngTeamFilter: "all",
       birthdayMngSearch: "",
@@ -4582,14 +4601,14 @@
         case "Team B":
           return { chip: "team-chip-b", solid: "team-solid-b", hex: "#111E6C", rgb: "17, 30, 108", label: "Team B", concept: "Strong" };
         case "Trainee":
-          return { chip: "team-chip-trainee", solid: "team-solid-trainee", hex: "#D3D3D3", rgb: "211, 211, 211", label: "Trainee", concept: "Rising" };
+          return { chip: "team-chip-trainee", solid: "team-solid-trainee", hex: "#353839", rgb: "53, 56, 57", label: "Trainee", concept: "Rising" };
         default:
           return { chip: "team-chip-grad", solid: "team-solid-grad", hex: "#687570", rgb: "104, 117, 112", label: "Graduated", concept: "Alumni" };
       }
     }
 
     // Realistic Multi-Tone Metallic-Enamel Team Emblems (shared SVG gradients avoid duplicate IDs)
-    function getTeamIconSvg(team, sizeClass = "w-4 h-4") {
+    function getTeamIconSvg(team, sizeClass = "w-5 h-5") {
       const normalized = normalizeTeamName(team);
       switch (normalized) {
         case "Team S": // Realistic emerald & champagne-gold royal tiara crown (Queen)
@@ -4615,10 +4634,10 @@
             <path d="M14 2.5L23.5 6.2v7.3c0 6.1-4.1 10.2-9.5 12-5.4-1.8-9.5-5.9-9.5-12V6.2L14 2.5z" fill="url(#emb-b-shield)" stroke="url(#emb-b-rim)" stroke-width="1.6" stroke-linejoin="round"/>
             <path d="M15.4 6.8L8.8 15h4.8l-1 6.2L19.4 12.6h-4.9l.9-5.8z" fill="url(#emb-b-bolt)"/>
           </svg>`;
-        case "Trainee": // Realistic warm champagne rising faceted star
-          return `<svg class="${sizeClass} shrink-0 drop-shadow-[0_1px_1px_rgba(118,79,49,0.22)]" viewBox="0 0 28 28" aria-hidden="true">
-            <path d="M14 2.8l2.9 8.1L25 14l-8.1 3.1L14 25.2l-2.9-8.1L3 14l8.1-3.1L14 2.8z" fill="url(#emb-t-sand)" stroke="#F5DFC9" stroke-width="0.8"/>
-            <circle cx="14" cy="14" r="2.2" fill="#FFF9F2"/>
+        case "Trainee": // Realistic onyx grey rising faceted star
+          return `<svg class="${sizeClass} shrink-0 drop-shadow-[0_1px_1.5px_rgba(53,56,57,0.34)]" viewBox="0 0 28 28" aria-hidden="true">
+            <path d="M14 2.8l2.9 8.1L25 14l-8.1 3.1L14 25.2l-2.9-8.1L3 14l8.1-3.1L14 2.8z" fill="url(#emb-t-sand)" stroke="#8C9296" stroke-width="0.8"/>
+            <circle cx="14" cy="14" r="2.2" fill="#E4E7E8"/>
           </svg>`;
         default: // Realistic brushed silver alumni star medal
           return `<svg class="${sizeClass} shrink-0" viewBox="0 0 28 28" aria-hidden="true">
@@ -4738,8 +4757,8 @@
             <p class="font-display font-bold text-sm text-[#17231D] truncate">Histori Team · ${escapeHtml(member.nickName)}</p>
             <p class="text-[11px] text-[#51625A]">${hist.length} catatan perjalanan tim</p>
           </div>
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${getTeamStyle(member.currentTeam).chip}">
-            ${getTeamIconSvg(member.currentTeam, "w-3 h-3", getTeamStyle(member.currentTeam).hex)}
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${getTeamStyle(member.currentTeam).chip}">
+            ${getTeamIconSvg(member.currentTeam, "w-4 h-4", getTeamStyle(member.currentTeam).hex)}
             ${escapeHtml(member.currentTeam)}
           </span>
         </div>
@@ -4750,8 +4769,8 @@
             return `
               <li class="flex items-start gap-2.5">
                 <div class="flex flex-col items-center pt-0.5 shrink-0">
-                  <span class="w-5 h-5 rounded-full flex items-center justify-center ${isCurrent ? 'ring-2 ring-black/10' : ''}" style="background:rgba(${st.rgb}, 0.14); color:${st.hex}">
-                    ${getTeamIconSvg(step.team, "w-3 h-3")}
+                  <span class="w-6 h-6 rounded-full flex items-center justify-center ${isCurrent ? 'ring-2 ring-black/10' : ''}" style="background:rgba(${st.rgb}, 0.14); color:${st.hex}">
+                    ${getTeamIconSvg(step.team, "w-4 h-4")}
                   </span>
                   ${idx < hist.length - 1 ? `<span class="w-px h-4 bg-[#D4E0DA] mt-1"></span>` : ""}
                 </div>
@@ -5147,13 +5166,13 @@
       el.innerHTML = `
         <span class="inline-flex items-center gap-1">Aktif <strong class="text-[#00A86B]">${active}</strong></span>
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
-        <span class="inline-flex items-center gap-1">${getTeamIconSvg("Team S", "w-3.5 h-3.5")}Team S <strong class="text-[#2E8B57]">${cS}</strong></span>
+        <span class="inline-flex items-center gap-1.5">${getTeamIconSvg("Team S", "w-5 h-5")}Team S <strong class="text-[#2E8B57]">${cS}</strong></span>
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
-        <span class="inline-flex items-center gap-1">${getTeamIconSvg("Team U", "w-3.5 h-3.5")}Team U <strong class="text-[#F33A6A]">${cU}</strong></span>
+        <span class="inline-flex items-center gap-1.5">${getTeamIconSvg("Team U", "w-5 h-5")}Team U <strong class="text-[#F33A6A]">${cU}</strong></span>
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
-        <span class="inline-flex items-center gap-1">${getTeamIconSvg("Team B", "w-3.5 h-3.5")}Team B <strong class="text-[#111E6C]">${cB}</strong></span>
+        <span class="inline-flex items-center gap-1.5">${getTeamIconSvg("Team B", "w-5 h-5")}Team B <strong class="text-[#111E6C]">${cB}</strong></span>
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
-        <span class="inline-flex items-center gap-1">${getTeamIconSvg("Trainee", "w-3.5 h-3.5")}Trainee <strong class="text-[#7A7E82]">${cT}</strong></span>
+        <span class="inline-flex items-center gap-1.5">${getTeamIconSvg("Trainee", "w-5 h-5")}Trainee <strong class="text-[#353839]">${cT}</strong></span>
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
         <span class="inline-flex items-center gap-1">Total <strong class="text-[#17231D]">${total}</strong>${inactive > 0 ? ` <span class="text-[10.5px] text-[#7A8C83]">(${inactive} nonaktif)</span>` : ''}</span>
         <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
@@ -5259,10 +5278,6 @@
       const isSub48Cap = Boolean(member.isSub48Captain) && !isGrad;
       const isTeamCap = Boolean(member.isTeamCaptain) && !isGrad;
       const nick = member.nickName || member.fullName;
-      const nickLen = String(nick).length;
-      const nickSizeClass = nickLen <= 5
-        ? "text-[20px] sm:text-[22px]"
-        : (nickLen <= 8 ? "text-[17px] sm:text-[18px]" : "text-[14.5px] sm:text-[15.5px]");
       const centerTitle = member.centerSetlist ? `Center · ${member.centerSetlist}` : (isTraineeCenter ? "Center Setlist Trainee" : "Center Setlist Team");
       const borderRing = (isCenter && !isTraineeCenter)
         ? "inset 0 0 0 2px rgba(217, 163, 30, 0.85)"
@@ -5271,8 +5286,8 @@
       const teamCapLabel = member.currentTeam === "Graduated" ? "Kapten" : `Kapten ${member.currentTeam}`;
 
       return `
-        <div class="relative w-full aspect-[3/1] rounded-[14px] overflow-hidden flex items-center justify-center px-2.5 text-center text-white nickname-tile ${isGrad ? 'opacity-90' : ''}" style="background-color:${st.hex}; box-shadow:${borderRing};">
-          <div class="absolute top-1 left-1.5 right-1.5 flex items-start justify-between gap-1 pointer-events-none z-10">
+        <div class="relative w-full min-h-[96px] rounded-[14px] overflow-hidden flex items-center justify-center px-2.5 pt-9 pb-5 text-center text-white nickname-tile ${isGrad ? 'opacity-90' : ''}" style="background-color:${st.hex}; box-shadow:${borderRing};">
+          <div class="absolute top-1.5 left-1.5 right-1.5 flex items-start justify-between gap-1 pointer-events-none z-10">
             <div class="flex flex-wrap items-center gap-0.5 min-w-0">
               ${isSub48Cap ? `
                 <span class="captain-sub48-badge rounded-full px-1.5 py-[1.5px] text-[6.5px] font-extrabold tracking-normal uppercase leading-tight whitespace-nowrap">Kapten SUB48</span>
@@ -5292,16 +5307,16 @@
                 </span>
               ` : "")}
             </div>
-            <div class="w-4.5 h-4.5 rounded-full bg-white/95 shadow-sm flex items-center justify-center shrink-0" title="${escapeHtml(st.label)} · ${escapeHtml(st.concept)}" style="color:${st.hex}; box-shadow: 0 3px 8px -2px rgba(${st.rgb}, 0.45);">
-              ${getTeamIconSvg(member.currentTeam, "w-2.5 h-2.5")}
+            <div class="w-7 h-7 rounded-full bg-white/95 shadow-sm flex items-center justify-center shrink-0" title="${escapeHtml(st.label)} · ${escapeHtml(st.concept)}" style="color:${st.hex}; box-shadow: 0 3px 8px -2px rgba(${st.rgb}, 0.45);">
+              ${getTeamIconSvg(member.currentTeam, "w-5 h-5")}
             </div>
           </div>
 
-          <span class="font-display font-extrabold ${nickSizeClass} leading-none tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.24)] truncate max-w-full ${isSub48Cap || isTeamCap || isCenter ? 'pt-2' : ''}">
+          <span class="font-display font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.24)] card-nick-text">
             ${escapeHtml(nick)}
           </span>
 
-          <div class="absolute bottom-1 left-2 right-2 flex items-center justify-between gap-1 pointer-events-none">
+          <div class="absolute bottom-1.5 left-2 right-2 flex items-center justify-between gap-1 pointer-events-none">
             <span class="text-[8px] font-semibold tracking-wide text-white/95 drop-shadow-sm tabular-nums leading-none">Gen ${escapeHtml(member.gen)}</span>
             <span class="text-[8px] font-semibold text-white/90 drop-shadow-sm leading-none inline-flex items-center gap-1">
               <span class="w-1 h-1 rounded-full bg-white/90"></span>
@@ -5328,7 +5343,7 @@
             onclick="toggleTeamHistoryPopover(event, this, '${member.id}')"
             aria-label="Lihat histori team ${escapeHtml(member.fullName)}"
           >
-            ${getTeamIconSvg(member.currentTeam, "w-3 h-3", st.hex)}
+            ${getTeamIconSvg(member.currentTeam, "w-4 h-4", st.hex)}
             <span>${escapeHtml(member.currentTeam)}</span>
             ${info.hasShuffle ? `<svg class="w-2.5 h-2.5 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 8v4l2.5 2.5"/><circle cx="12" cy="12" r="9"/></svg>` : ""}
           </button>
@@ -5482,7 +5497,7 @@
                       onclick="event.stopPropagation();toggleTeamHistoryPopover(event, this, '${m.id}')"
                       aria-label="Lihat histori team ${escapeHtml(m.fullName)}"
                     >
-                      ${getTeamIconSvg(m.currentTeam, "w-2.5 h-2.5")}
+                      ${getTeamIconSvg(m.currentTeam, "w-4 h-4")}
                       <span>${escapeHtml(m.currentTeam)}</span>
                     </button>
                   </div>
@@ -5583,7 +5598,7 @@
                             onblur="scheduleClosePopover()"
                             onclick="toggleTeamHistoryPopover(event, this, '${m.id}')"
                           >
-                            ${getTeamIconSvg(m.currentTeam, "w-3 h-3")}
+                            ${getTeamIconSvg(m.currentTeam, "w-4 h-4")}
                             ${escapeHtml(m.currentTeam)}
                           </button>
                           ${prevSt ? `<span class="text-[10px] text-[#51625A] whitespace-nowrap">Sebelum: <strong style="color:${prevSt.hex}">${escapeHtml(info.prev)}</strong></span>` : `<span class="text-[10px] text-[#7A8A82]">Tim awal</span>`}
@@ -6832,7 +6847,7 @@
           >
             <div class="px-3 py-2.5 border-b border-[#E6EEEA] flex items-center justify-between gap-2 bg-[#FAFCFB]">
               <div class="flex items-center gap-2 min-w-0">
-                ${getTeamIconSvg(team, "w-4 h-4")}
+                ${getTeamIconSvg(team, "w-6 h-6")}
                 <div class="min-w-0">
                   <h2 class="font-display font-bold text-xs text-[#17231D] truncate leading-tight">${escapeHtml(team)}</h2>
                   <p class="text-[10px] text-[#63746B] truncate leading-tight tabular-nums">${captainMember ? `Kapten: ${escapeHtml(captainMember.nickName || captainMember.fullName)}` : (team === "Trainee" ? "Calon member" : "Belum ada kapten")}${avgAgeVal > 0 ? ` · Ø ${avgAgeVal.toFixed(1)} thn` : ""}</p>
@@ -7178,8 +7193,8 @@
             </div>
 
             <!-- Auto-Synced Center Setlist Status (computed automatically from active Theater setlists) -->
-            <div class="p-3.5 rounded-2xl ${m?.currentTeam === 'Trainee' ? 'bg-[#F3F3F3] border border-[#D3D3D3]' : 'bg-[#FFFBF0] border border-[#F0DCA1]'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div class="inline-flex items-center gap-2 text-xs font-semibold ${m?.currentTeam === 'Trainee' ? 'text-[#4A4E52]' : 'text-[#6E4D00]'}">
+            <div class="p-3.5 rounded-2xl ${m?.currentTeam === 'Trainee' ? 'bg-[#ECEEEF] border border-[#C6CBCE]' : 'bg-[#FFFBF0] border border-[#F0DCA1]'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="inline-flex items-center gap-2 text-xs font-semibold ${m?.currentTeam === 'Trainee' ? 'text-[#353839]' : 'text-[#6E4D00]'}">
                 ${m?.currentTeam === 'Trainee'
                   ? `<span class="text-sm leading-none shrink-0">☆</span>`
                   : getCenterHairpinSvg("w-4 h-4 shrink-0")}
@@ -7189,7 +7204,7 @@
                     : "Center Setlist Team (otomatis dari menu TEATER)"}
                 </span>
               </div>
-              <span class="text-[10.5px] ${m?.currentTeam === 'Trainee' ? 'text-[#686E72]' : 'text-[#8C6200]'}">Otomatis sinkron dari center terbanyak group song setlist aktif</span>
+              <span class="text-[10.5px] ${m?.currentTeam === 'Trainee' ? 'text-[#525658]' : 'text-[#8C6200]'}">Otomatis sinkron dari center terbanyak group song setlist aktif</span>
             </div>
 
             <!-- Team History / Shuffle Editor -->
@@ -7339,19 +7354,18 @@
           <div class="space-y-5">
             <!-- Hero Identity Row (Team-Colored 1:3 Nickname Banner, No Photo) -->
             <div class="flex flex-col sm:flex-row gap-4 sm:gap-5 items-start">
-              <div class="relative w-full sm:w-56 aspect-[3/1] rounded-[16px] overflow-hidden shrink-0 shadow-md ring-1 ring-black/5 flex items-center justify-center px-3 text-center text-white nickname-tile ${photo.isGrad ? 'opacity-90' : ''}" style="background-color:${st.hex};">
-                <div class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/95 shadow-sm flex items-center justify-center">
-                  ${getTeamIconSvg(m.currentTeam, "w-3.5 h-3.5")}
+              <div class="relative w-full sm:w-56 min-h-[96px] rounded-[16px] overflow-hidden shrink-0 shadow-md ring-1 ring-black/5 flex items-center justify-center px-3 pt-9 pb-5 text-center text-white nickname-tile ${photo.isGrad ? 'opacity-90' : ''}" style="background-color:${st.hex};">
+                <div class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-white/95 shadow-sm flex items-center justify-center">
+                  ${getTeamIconSvg(m.currentTeam, "w-5 h-5")}
                 </div>
-                <span class="font-display font-extrabold text-xl leading-none tracking-tight drop-shadow-sm truncate max-w-full">
+                <span class="font-display font-extrabold drop-shadow-sm card-nick-text-lg">
                   ${escapeHtml(m.nickName || m.fullName)}
                 </span>
-                <span class="absolute bottom-1 right-2 text-[9px] font-semibold text-white/90 leading-none">${escapeHtml(st.concept)}</span>
+                <span class="absolute bottom-1.5 right-2 text-[9px] font-semibold text-white/90 leading-none">${escapeHtml(st.concept)}</span>
               </div>
               <div class="flex-1 min-w-0 space-y-3 w-full">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${st.chip}">
-                    ${getTeamIconSvg(m.currentTeam, "w-3.5 h-3.5")}
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${st.chip}">
                     ${escapeHtml(m.currentTeam)}
                   </span>
                   <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EEF4F0] text-[#45564E] tabular-nums">Gen ${escapeHtml(m.gen)}</span>
@@ -7634,7 +7648,7 @@
         const sep = idx > 0 ? `<span class="text-[#7A8A82] font-bold">-</span>` : "";
         if (ce.member) {
           const st = getTeamStyle(ce.member.currentTeam);
-          return `${sep}<button type="button" onclick="openMemberDetailModal('${ce.member.id}')" class="inline-flex items-center gap-0.5 font-bold hover:underline cursor-pointer" style="color:${st.hex}" title="${escapeHtml(ce.member.fullName)} (${escapeHtml(ce.member.currentTeam)})">${getTeamIconSvg(ce.member.currentTeam, 'w-2.5 h-2.5')}<span>${escapeHtml(ce.name)}</span></button>`;
+          return `${sep}<button type="button" onclick="openMemberDetailModal('${ce.member.id}')" class="inline-flex items-center gap-0.5 font-bold hover:underline cursor-pointer" style="color:${st.hex}" title="${escapeHtml(ce.member.fullName)} (${escapeHtml(ce.member.currentTeam)})">${getTeamIconSvg(ce.member.currentTeam, 'w-3.5 h-3.5')}<span>${escapeHtml(ce.name)}</span></button>`;
         }
         return `${sep}<strong class="text-[#17231D]">${escapeHtml(ce.name)}</strong>`;
       }).join("");
@@ -8178,7 +8192,7 @@
           if (bt === "Team S") b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#2E8B57] text-white";
           else if (bt === "Team U") b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#F33A6A] text-white";
           else if (bt === "Team B") b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#111E6C] text-white";
-          else if (bt === "Trainee") b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#D3D3D3] text-[#17231D]";
+          else if (bt === "Trainee") b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#353839] text-white";
           else b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#17231D] text-white";
         } else {
           b.className = "picker-filter-btn px-2 py-0.5 rounded-full font-semibold cursor-pointer transition-all bg-[#EEF4F0] text-[#45564E] hover:bg-[#DCE8E1]";
@@ -10591,6 +10605,14 @@
       if (typeof syncShuffleTeamByReferenceDate === "function") {
         syncShuffleTeamByReferenceDate({ silent: true });
       }
+      if (typeof ensureGen1BirthdayConcert2021Schedules === "function") {
+        const addedBmng = ensureGen1BirthdayConcert2021Schedules();
+        if (addedBmng > 0) {
+          setTimeout(() => {
+            if (typeof scheduleServerPush === "function") scheduleServerPush("birthday_mng");
+          }, 600);
+        }
+      }
     }
 
     function rerenderAllPortalViews() {
@@ -11788,7 +11810,7 @@
                     <td class="py-2 px-2.5 text-center font-semibold text-[#17231D] whitespace-nowrap">${row.age !== null ? `${row.age}` : "—"}</td>
                     <td class="py-2 px-2.5 text-center whitespace-nowrap">
                       <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${st.chip}">
-                        ${getTeamIconSvg(m.currentTeam, "w-2.5 h-2.5")}
+                        ${getTeamIconSvg(m.currentTeam, "w-4 h-4")}
                         <span>${escapeHtml(m.currentTeam)}</span>
                       </span>
                     </td>
@@ -12527,7 +12549,7 @@
                     class="flex flex-col gap-1 p-2 rounded-xl border text-left transition-all ${isLocked ? 'opacity-55 border-dashed border-[#CBD6D0] bg-[#F4F7F5] cursor-not-allowed' : (selected ? 'ring-2 ring-[#00A86B] border-[#00A86B] bg-[#ECF9F2] cursor-pointer hover:-translate-y-0.5' : (hasCenterBadge ? 'border-[#D99B16] bg-[#FFFDF0] hover:border-[#B87F09] cursor-pointer hover:-translate-y-0.5' : (otherColHits.length ? 'border-[#EBC96B] bg-[#FFFDF5] hover:border-[#D9A31E] cursor-pointer hover:-translate-y-0.5' : 'border-[#DCE8E1] bg-white hover:border-[#8DC8A9] cursor-pointer hover:-translate-y-0.5')))}"
                     title="${escapeHtml(cardTitle)}"
                   >
-                    <div class="w-full rounded-lg px-2 py-1 ${isTrainee ? 'text-[#26292B]' : 'text-white'} font-display font-bold text-xs flex items-center justify-between gap-1 ${isLocked ? 'grayscale' : ''}" style="background:${mst.hex};">
+                    <div class="w-full rounded-lg px-2 py-1 text-white font-display font-bold text-xs flex items-center justify-between gap-1 ${isLocked ? 'grayscale' : ''}" style="background:${mst.hex};">
                       <span class="truncate">${escapeHtml(m.nickName || m.fullName)}</span>
                       ${(uList.length || hasCenterBadge) ? `<span class="tb-unit-badge" title="${escapeHtml(hasCenterBadge ? `Center di ${blockInfo.centerCount} bloking setlist ini` : uTip)}">★${blockInfo.centerCount > 1 ? blockInfo.centerCount : (uList.length > 1 ? uList.length : '')}</span>` : ''}
                     </div>
@@ -12544,7 +12566,7 @@
                     ` : ''}
                     ${isLocked
                       ? `<span class="text-[9px] font-bold text-[#B61D48] truncate w-full">🔒 ${escapeHtml(lockReason)}</span>`
-                      : `<span class="text-[9px] font-semibold truncate w-full" style="color:${isTrainee ? '#575C60' : mst.hex}">${escapeHtml(m.currentTeam)}${isCenterAllowed ? ' · Center lain terisi' : (uList.length ? ' · Center Unit' : (hasCenterBadge ? ' · Center' : ''))}</span>`}
+                      : `<span class="text-[9px] font-semibold truncate w-full" style="color:${mst.hex}">${escapeHtml(m.currentTeam)}${isCenterAllowed ? ' · Center lain terisi' : (uList.length ? ' · Center Unit' : (hasCenterBadge ? ' · Center' : ''))}</span>`}
                   </button>
                 `;
               }).join("")}
@@ -12733,15 +12755,13 @@
         const defTip = defInfo ? ` · Default Bloking (${defTrack.code}): Blok ${defPos}` : "";
         const movedLock = getMemberMovedLockForSetlist(selected, mem);
         const movedTip = movedLock ? ` · 🔒 Dikunci: pindah ${movedLock.fromTeam} → ${movedLock.toTeam}${movedLock.date ? ` (${formatShortDateID(movedLock.date)})` : ""} · disembunyikan dari jadwal` : "";
-        const defBadgeCls = mem.currentTeam === "Trainee"
-          ? "bg-black/15 text-[#17231D]"
-          : "bg-black/25 text-white";
+        const defBadgeCls = "bg-black/25 text-white";
         return `
           <button
             type="button"
             onclick="openTheaterM01SlotModal('${selected.id}', ${row.pos}, '${escapeHtml(slotKey)}', '${escapeHtml(activeTrack ? activeTrack.id : '')}')"
             class="tb-nick-tile ${isUnitCenter ? 'is-unit-center' : ''} ${movedLock ? 'is-moved-locked' : ''}"
-            style="background-color:${mst.hex};${mem.currentTeam === 'Trainee' ? 'color:#26292B;' : ''}"
+            style="background-color:${mst.hex};"
             title="${escapeHtml(`${mem.fullName} (${mem.currentTeam})${movedTip}${defTip}${unitTip} · Klik untuk ${movedLock ? 'lihat status kunci' : 'ubah'}`)}"
           >
             ${movedLock ? `<span class="shrink-0 text-[9px] leading-none" aria-label="Bloking terkunci">🔒</span>` : ''}
@@ -12796,12 +12816,12 @@
           <div class="flex justify-center">
           <article class="theater-card ${selected.isInactive ? 'is-inactive' : ''} rounded-[22px] overflow-hidden w-fit max-w-full">
             <!-- Curtain Header -->
-            <div class="theater-curtain-header px-3.5 py-2.5 ${selected.category === 'Trainee' ? 'text-[#26292B]' : 'text-white'} flex flex-wrap items-center justify-between gap-2" style="background-color:${st.hex};">
+            <div class="theater-curtain-header px-3.5 py-2.5 text-white flex flex-wrap items-center justify-between gap-2" style="background-color:${st.hex};">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="px-2 py-0.5 rounded-lg ${selected.category === 'Trainee' ? 'bg-black/10 ring-black/15' : 'bg-white/25 ring-white/30'} font-display font-extrabold text-xs tracking-wide ring-1 shrink-0">${escapeHtml(selected.code || selected.category)}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-white/25 ring-white/30 font-display font-extrabold text-xs tracking-wide ring-1 shrink-0">${escapeHtml(selected.code || selected.category)}</span>
                 <div class="min-w-0">
                   <h2 class="font-display font-extrabold text-sm leading-tight truncate">${escapeHtml(selected.title)}</h2>
-                  <p class="text-[10.5px] ${selected.category === 'Trainee' ? 'text-[#3B4044]' : 'text-white/90'} truncate">${escapeHtml(activeTrack ? `${activeTrack.code} · ${activeTrack.title || 'Tanpa Judul'}` : 'M01')}${isDefaultActiveTrack ? ' · ★ Default Bloking' : ''} · Shonichi ${escapeHtml(formatCompactDateSlash(selected.premiereDate))}${selected.senshuurakuDate ? ` · Senshuuraku ${escapeHtml(formatCompactDateSlash(selected.senshuurakuDate))}` : ''}</p>
+                  <p class="text-[10.5px] text-white/90 truncate">${escapeHtml(activeTrack ? `${activeTrack.code} · ${activeTrack.title || 'Tanpa Judul'}` : 'M01')}${isDefaultActiveTrack ? ' · ★ Default Bloking' : ''} · Shonichi ${escapeHtml(formatCompactDateSlash(selected.premiereDate))}${selected.senshuurakuDate ? ` · Senshuuraku ${escapeHtml(formatCompactDateSlash(selected.senshuurakuDate))}` : ''}</p>
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -12815,7 +12835,7 @@
                     ★ ${escapeHtml(winnerMember.nickName || winnerMember.fullName)} (${winnerInfo.count})
                   </span>
                 ` : ''}
-                <button type="button" onclick="openTheaterSetlistModal('${selected.id}')" class="px-2 py-0.5 rounded-lg ${selected.category === 'Trainee' ? 'bg-black/10 hover:bg-black/20 text-[#26292B] ring-black/15' : 'bg-white/20 hover:bg-white/30 text-white ring-white/30'} text-[10px] font-bold cursor-pointer ring-1">Edit</button>
+                <button type="button" onclick="openTheaterSetlistModal('${selected.id}')" class="px-2 py-0.5 rounded-lg bg-white/20 hover:bg-white/30 text-white ring-white/30 text-[10px] font-bold cursor-pointer ring-1">Edit</button>
               </div>
             </div>
 
@@ -13128,13 +13148,13 @@
                   onclick="toggleTheaterCard('${sl.id}')"
                   onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTheaterCard('${sl.id}');}"
                   aria-expanded="${isExpanded}"
-                  class="theater-curtain-header px-3 py-2.5 ${sl.category === 'Trainee' ? 'text-[#26292B]' : 'text-white'} cursor-pointer select-none"
+                  class="theater-curtain-header px-3 py-2.5 text-white cursor-pointer select-none"
                   style="background-color:${st.hex};"
                 >
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="px-1.5 py-[1px] rounded-md ${sl.category === 'Trainee' ? 'bg-black/10 ring-black/15' : 'bg-white/25 ring-white/30'} font-display font-extrabold text-[10px] tracking-wide shrink-0 ring-1">
+                        <span class="px-1.5 py-[1px] rounded-md bg-white/25 ring-white/30 font-display font-extrabold text-[10px] tracking-wide shrink-0 ring-1">
                           ${escapeHtml(sl.code || sl.category)}
                         </span>
                         <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full shrink-0 ${sl.isInactive ? 'theater-status-inactive' : 'theater-status-active'}" title="${sl.isInactive ? 'Nonaktif' : 'Aktif'}" aria-label="${sl.isInactive ? 'Nonaktif' : 'Aktif'}">
@@ -13142,26 +13162,26 @@
                             ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`
                             : `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`}
                         </span>
-                        <span class="text-[9.5px] font-semibold ${sl.category === 'Trainee' ? 'text-[#3B4044]' : 'text-white/90'} tabular-nums">${escapeHtml(formatCompactDateSlash(sl.premiereDate))}</span>
+                        <span class="text-[9.5px] font-semibold text-white/90 tabular-nums">${escapeHtml(formatCompactDateSlash(sl.premiereDate))}</span>
                       </div>
-                      <h2 class="font-display font-extrabold text-sm leading-tight truncate mt-1 ${sl.category === 'Trainee' ? '' : 'drop-shadow-sm'}" title="${escapeHtml(sl.title)}">
+                      <h2 class="font-display font-extrabold text-sm leading-tight truncate mt-1 drop-shadow-sm" title="${escapeHtml(sl.title)}">
                         ${escapeHtml(sl.title)}
                       </h2>
-                      <p class="text-[9.5px] ${sl.category === 'Trainee' ? 'text-[#4A4E52]' : 'text-white/85'} mt-0.5 tabular-nums truncate">
+                      <p class="text-[9.5px] text-white/85 mt-0.5 tabular-nums truncate">
                         ${songsOnly.length} lagu · ${showCount} show${winnerMem && !sl.isInactive ? ` · ★ ${escapeHtml(winnerMem.nickName)}` : ''}
                       </p>
                     </div>
                     <div class="flex items-center gap-1 shrink-0 pt-0.5">
-                      <button type="button" onclick="event.stopPropagation();duplicateTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg ${sl.category === 'Trainee' ? 'bg-black/10 hover:bg-black/20 text-[#26292B]' : 'bg-white/18 hover:bg-white/30 text-white'} flex items-center justify-center cursor-pointer transition-colors" title="Duplikasi Setlist" aria-label="Duplikasi ${escapeHtml(sl.title)}">
+                      <button type="button" onclick="event.stopPropagation();duplicateTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Duplikasi Setlist" aria-label="Duplikasi ${escapeHtml(sl.title)}">
                         <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                       </button>
-                      <button type="button" onclick="event.stopPropagation();openTheaterSetlistModal('${sl.id}')" class="w-6 h-6 rounded-lg ${sl.category === 'Trainee' ? 'bg-black/10 hover:bg-black/20 text-[#26292B]' : 'bg-white/18 hover:bg-white/30 text-white'} flex items-center justify-center cursor-pointer transition-colors" title="Edit Setlist" aria-label="Edit ${escapeHtml(sl.title)}">
+                      <button type="button" onclick="event.stopPropagation();openTheaterSetlistModal('${sl.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Edit Setlist" aria-label="Edit ${escapeHtml(sl.title)}">
                         <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
                       </button>
-                      <button type="button" onclick="event.stopPropagation();deleteTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg ${sl.category === 'Trainee' ? 'bg-black/10 hover:bg-[#B91B46] text-[#26292B] hover:text-white' : 'bg-white/18 hover:bg-[#B91B46] text-white'} flex items-center justify-center cursor-pointer transition-colors" title="Hapus Setlist" aria-label="Hapus ${escapeHtml(sl.title)}">
+                      <button type="button" onclick="event.stopPropagation();deleteTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-[#B91B46] text-white flex items-center justify-center cursor-pointer transition-colors" title="Hapus Setlist" aria-label="Hapus ${escapeHtml(sl.title)}">
                         <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
                       </button>
-                      <span class="w-6 h-6 rounded-lg ${sl.category === 'Trainee' ? 'bg-black/10 text-[#26292B]' : 'bg-white/15'} flex items-center justify-center transition-transform ${isExpanded ? 'rotate-180' : ''}" title="${isExpanded ? 'Sembunyikan' : 'Tampilkan'} setlist">
+                      <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center transition-transform ${isExpanded ? 'rotate-180' : ''}" title="${isExpanded ? 'Sembunyikan' : 'Tampilkan'} setlist">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
                       </span>
                     </div>
@@ -16204,22 +16224,38 @@
         `
           <form onsubmit="handleAutoGenerateSchedule(event)" class="space-y-4">
             <div class="space-y-2">
-              <p class="text-xs font-bold text-[#17231D]">Pola Hari Pertunjukan</p>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <p class="text-xs font-bold text-[#17231D]">Pola Hari &amp; Waktu Pertunjukan</p>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#DCE8E1] bg-white cursor-pointer">
-                  <input type="checkbox" name="days" value="4" checked class="accent-[#00A86B]" />
+                  <input type="checkbox" name="daySlots" value="2|19:00" class="accent-[#00A86B]" />
+                  <span><strong>Selasa</strong> · 19:00</span>
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#DCE8E1] bg-white cursor-pointer">
+                  <input type="checkbox" name="daySlots" value="3|19:00" class="accent-[#00A86B]" />
+                  <span><strong>Rabu</strong> · 19:00</span>
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#DCE8E1] bg-white cursor-pointer">
+                  <input type="checkbox" name="daySlots" value="4|19:00" class="accent-[#00A86B]" />
                   <span><strong>Kamis</strong> · 19:00</span>
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#DCE8E1] bg-white cursor-pointer">
-                  <input type="checkbox" name="days" value="5" checked class="accent-[#00A86B]" />
+                  <input type="checkbox" name="daySlots" value="5|19:00" class="accent-[#00A86B]" />
                   <span><strong>Jumat</strong> · 19:00</span>
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#DCE8E1] bg-white cursor-pointer">
-                  <input type="checkbox" name="days" value="6" checked class="accent-[#00A86B]" />
-                  <span><strong>Sabtu</strong> · 14:00 &amp; 18:30</span>
+                  <input type="checkbox" name="daySlots" value="6|14:00" class="accent-[#00A86B]" />
+                  <span><strong>Sabtu</strong> · 14:00</span>
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#DCE8E1] bg-white cursor-pointer">
-                  <input type="checkbox" name="days" value="0" checked class="accent-[#00A86B]" />
+                  <input type="checkbox" name="daySlots" value="6|18:30" class="accent-[#00A86B]" />
+                  <span><strong>Sabtu</strong> · 18:30</span>
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#DCE8E1] bg-white cursor-pointer">
+                  <input type="checkbox" name="daySlots" value="0|14:00" class="accent-[#00A86B]" />
+                  <span><strong>Minggu</strong> · 14:00</span>
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[#DCE8E1] bg-white cursor-pointer">
+                  <input type="checkbox" name="daySlots" value="0|18:30" class="accent-[#00A86B]" />
                   <span><strong>Minggu</strong> · 18:30</span>
                 </label>
               </div>
@@ -16307,7 +16343,18 @@
     function handleAutoGenerateSchedule(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const selectedDays = new Set(fd.getAll("days").map(Number));
+      const rawDaySlots = fd.getAll("daySlots").map(String).filter(Boolean);
+      const dayTimeMap = new Map();
+      rawDaySlots.forEach(token => {
+        const [dowStr, timeStr] = token.split("|");
+        const dow = Number(dowStr);
+        const safeTime = /^\d{2}:\d{2}$/.test(String(timeStr || "").trim()) ? String(timeStr).trim() : "";
+        if (!Number.isInteger(dow) || dow < 0 || dow > 6 || !safeTime) return;
+        const arr = dayTimeMap.get(dow) || [];
+        if (!arr.includes(safeTime)) arr.push(safeTime);
+        arr.sort();
+        dayTimeMap.set(dow, arr);
+      });
       const setlistIds = fd.getAll("setlistIds").map(String);
       const autoLineup = Boolean(fd.get("autoLineup"));
       const autoSeitansai = Boolean(fd.get("autoSeitansai"));
@@ -16317,8 +16364,8 @@
       const presetId = String(fd.get("teamPresetId") || "");
       const chosenPreset = teamMode === "preset" ? theaterTeamMgmt.presets.find(p => p.id === presetId) : null;
 
-      if (!selectedDays.size || !setlistIds.length) {
-        showToast("Pilih minimal 1 hari dan 1 setlist.", "error");
+      if (!dayTimeMap.size || !setlistIds.length) {
+        showToast("Pilih minimal 1 pola hari & waktu serta 1 setlist.", "error");
         return;
       }
       if (teamMode === "custom" && !customTeams.length) {
@@ -16396,15 +16443,12 @@
         const dt = new Date(y, m, d);
         const dow = dt.getDay();
         const iso = toISODateLocal(dt);
-        if (!selectedDays.has(dow)) continue;
-        if (dow === 6) {
-          addSlot(iso, "14:00", "Show Siang");
-          addSlot(iso, "18:30", "");
-        } else if (dow === 0) {
-          addSlot(iso, "18:30", "");
-        } else {
-          addSlot(iso, "19:00", "");
-        }
+        const slotTimes = dayTimeMap.get(dow);
+        if (!slotTimes || !slotTimes.length) continue;
+        slotTimes.forEach(time => {
+          const note = ((dow === 6 || dow === 0) && time === "14:00") ? "Show Siang" : "";
+          addSlot(iso, time, note);
+        });
       }
 
       // Tandai milestone (100, 500, 1000, 1500+) sebelum & sesudah deteksi Seitansai
@@ -16585,6 +16629,10 @@
       { id: "janken", label: "Janken" }
     ];
     const MNG_MODES = ["2SHOT", "MnG", "Online Talking"];
+    const BIRTHDAY_MNG_MODES = ["2SHOT", "MnG"];
+    function getAllowedMngModes(source = "events") {
+      return source === "birthday" ? BIRTHDAY_MNG_MODES : MNG_MODES;
+    }
 
     function getEventCategoryStyle(cat) {
       if (cat === "birthday") return { hex: "#C92A63", soft: "#FDF0F5", dark: "#8C1642", label: "Concert" };
@@ -16610,7 +16658,7 @@
         id: `ediv_${code.toLowerCase()}_${Math.random().toString(36).slice(2, 6)}`,
         kind: "divider",
         code,
-        title: code
+        title: code === "ENC" ? "Encore Stage" : "Talk Session"
       });
       if (preset === "concert") {
         return [
@@ -16698,7 +16746,11 @@
       }
       if (tr?.kind === "divider") {
         const code = String(tr.code || "MC").toUpperCase() === "ENC" ? "ENC" : "MC";
-        return { id: tr.id || uid("ediv"), kind: "divider", code, title: code };
+        const rawTitle = String(tr?.title || "").trim();
+        const resolvedTitle = code === "ENC"
+          ? ((rawTitle && rawTitle.toUpperCase() !== "ENC") ? rawTitle : "Encore Stage")
+          : ((rawTitle && rawTitle.toUpperCase() !== "MC") ? rawTitle : "Talk Session");
+        return { id: tr.id || uid("ediv"), kind: "divider", code, title: resolvedTitle };
       }
       const code = String(tr?.code || `M${String(idx).padStart(2, "0")}`).trim().toUpperCase();
       const title = String(tr?.title || "").trim();
@@ -16954,6 +17006,254 @@
       if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("birthday_mng");
     }
 
+    const DELETED_SEED_BMNG_KEY = "sub48_deleted_seed_bmng_v1";
+    const BD2021_TWO_SHOT_ID = "bmng_bd2021_2shot";
+    const BD2021_MNG_ID = "bmng_bd2021_mng";
+    const BD2021_SESSION_TIMES = [
+      "10:00 - 11:00",
+      "11:15 - 12:15",
+      "13:30 - 14:30",
+      "14:45 - 15:45",
+      "16:00 - 17:00",
+      "17:15 - 18:15",
+      "18:30 - 19:30",
+      "19:45 - 20:45"
+    ];
+
+    function getDeletedSeedBmngIds() {
+      try {
+        const raw = localStorage.getItem(DELETED_SEED_BMNG_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr.map(String) : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function markSeedBmngDeleted(id) {
+      if (id !== BD2021_TWO_SHOT_ID && id !== BD2021_MNG_ID) return;
+      try {
+        const s = getDeletedSeedBmngIds();
+        s.add(id);
+        localStorage.setItem(DELETED_SEED_BMNG_KEY, JSON.stringify([...s]));
+      } catch {}
+    }
+
+    function isGen1MemberFor2021Birthday(m) {
+      if (!m || Number(m.gen) !== 1) return false;
+      if (isActiveMember(m)) return true;
+      const gdt = parseFlexibleDate(m.gradDate);
+      if (gdt && gdt > new Date(2021, 11, 21, 23, 59, 59)) return true;
+      return false;
+    }
+
+    function getGen1Birthday2021SenbatsuStats(gen1Members, cutoffIso = "2021-12-21") {
+      const allReleases = Array.isArray(releases) ? releases.filter(Boolean) : [];
+      const cutoffDt = parseFlexibleDate(cutoffIso);
+      const preReleases = cutoffDt
+        ? allReleases.filter(r => {
+            const rd = parseFlexibleDate(r.releaseDate);
+            return rd && rd.getTime() <= cutoffDt.getTime() && getReleaseSenbatsuMemberIdSet(r).size > 0;
+          })
+        : [];
+      const poolReleases = preReleases.length > 0
+        ? preReleases
+        : allReleases.filter(r => getReleaseSenbatsuMemberIdSet(r).size > 0);
+
+      const stats = new Map();
+      gen1Members.forEach(m => stats.set(m.id, { senbatsu: 0, center: 0 }));
+      poolReleases.forEach(rel => {
+        const senSet = getReleaseSenbatsuMemberIdSet(rel);
+        senSet.forEach(mid => {
+          if (stats.has(mid)) stats.get(mid).senbatsu++;
+        });
+        const centers = rel.mainSong ? getSongCentersResolved(rel.mainSong) : [];
+        centers.forEach(ce => {
+          if (ce?.memberId && stats.has(ce.memberId)) stats.get(ce.memberId).center++;
+        });
+      });
+
+      const ranked = [...gen1Members].map(m => ({
+        member: m,
+        senbatsu: stats.get(m.id)?.senbatsu || 0,
+        center: stats.get(m.id)?.center || 0
+      })).sort((a, b) => {
+        if (b.senbatsu !== a.senbatsu) return b.senbatsu - a.senbatsu;
+        if (b.center !== a.center) return b.center - a.center;
+        return String(a.member.nickName || a.member.fullName).localeCompare(String(b.member.nickName || b.member.fullName), "id");
+      });
+
+      let frequentCount = Math.ceil(ranked.length / 2);
+      if (ranked.length >= 2) {
+        const midThresh = ranked[Math.floor(ranked.length / 2) - 1].senbatsu;
+        if (midThresh > 0) {
+          const naturalCount = ranked.filter(x => x.senbatsu >= midThresh).length;
+          if (naturalCount > 0 && naturalCount < ranked.length) {
+            frequentCount = naturalCount;
+          }
+        }
+      }
+      const frequentIds = new Set(ranked.slice(0, frequentCount).map(x => x.member.id));
+      return { ranked, frequentIds, poolReleases };
+    }
+
+    function buildGen1BirthdayConcert2021Events() {
+      const gen1 = (Array.isArray(members) ? members : []).filter(isGen1MemberFor2021Birthday);
+      if (!gen1.length) return { twoShot: null, mng: null };
+
+      const { ranked, frequentIds, poolReleases } = getGen1Birthday2021SenbatsuStats(gen1, "2021-12-21");
+      const sortedRelFor2Shot = [...poolReleases].sort((a, b) => {
+        const da = parseFlexibleDate(a.releaseDate);
+        const db = parseFlexibleDate(b.releaseDate);
+        return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+      });
+      const twoShotRefRel = sortedRelFor2Shot[0] || null;
+
+      // 1) 2SHOT — 21 Des 2021, Graha Unesa (Gen 1 only; sering senbatsu = 2 sesi, jarang senbatsu = 1 sesi)
+      const frequentMembers = ranked.filter(x => frequentIds.has(x.member.id)).map(x => x.member);
+      const rareMembers = ranked.filter(x => !frequentIds.has(x.member.id)).map(x => x.member);
+      const total2ShotSlots = frequentMembers.length * 2 + rareMembers.length;
+
+      let bestSes = 4;
+      let bestLanes = Math.max(1, Math.ceil(total2ShotSlots / 4));
+      let bestWaste = Number.POSITIVE_INFINITY;
+      for (const sCnt of [4, 5, 6, 3]) {
+        const lCnt = Math.max(1, Math.ceil(total2ShotSlots / sCnt));
+        if (lCnt > 12) continue;
+        const waste = sCnt * lCnt - total2ShotSlots;
+        if (waste < bestWaste || (waste === bestWaste && sCnt === 4)) {
+          bestWaste = waste;
+          bestSes = sCnt;
+          bestLanes = lCnt;
+        }
+      }
+
+      const tsSessions = Array.from({ length: bestSes }, (_, i) => ({
+        id: `ses${i + 1}`,
+        label: `Sesi ${i + 1}`,
+        time: BD2021_SESSION_TIMES[i] || "10:00 - 11:00"
+      }));
+      const tsLanes = Array.from({ length: bestLanes }, (_, i) => `Jalur ${i + 1}`);
+      const tsSlots = {};
+      const tsSesCounts = Array(bestSes).fill(0);
+      const tsMemberSessions = new Map();
+
+      const placeMemberIn2Shot = (m, targetCount) => {
+        const used = tsMemberSessions.get(m.id) || new Set();
+        for (let k = 0; k < targetCount; k++) {
+          const candidates = [];
+          for (let si = 0; si < bestSes; si++) {
+            if (used.has(si)) continue;
+            if (tsSesCounts[si] >= bestLanes) continue;
+            const hasTh = typeof findMemberTheaterConflicts === "function"
+              ? findMemberTheaterConflicts(m.id, "2021-12-21", tsSessions[si].time).length > 0
+              : false;
+            const isAdj = [...used].some(u => Math.abs(u - si) === 1);
+            candidates.push({ si, hasTh, isAdj, load: tsSesCounts[si] });
+          }
+          candidates.sort((a, b) => {
+            if (a.hasTh !== b.hasTh) return a.hasTh ? 1 : -1;
+            if (a.isAdj !== b.isAdj) return a.isAdj ? 1 : -1;
+            if (a.load !== b.load) return a.load - b.load;
+            return a.si - b.si;
+          });
+          if (!candidates.length) break;
+          const chosenSi = candidates[0].si;
+          let chosenLi = -1;
+          for (let li = 0; li < bestLanes; li++) {
+            const key = `${li}|${tsSessions[chosenSi].id}`;
+            if (!tsSlots[key]) {
+              chosenLi = li;
+              break;
+            }
+          }
+          if (chosenLi < 0) break;
+          tsSlots[`${chosenLi}|${tsSessions[chosenSi].id}`] = { memberId: m.id, status: "Tersedia", note: "" };
+          used.add(chosenSi);
+          tsSesCounts[chosenSi]++;
+        }
+        tsMemberSessions.set(m.id, used);
+      };
+
+      // First place frequent (2 sessions) then rare (1 session) so counts stay strictly 2:1
+      frequentMembers.forEach(m => placeMemberIn2Shot(m, 2));
+      rareMembers.forEach(m => placeMemberIn2Shot(m, 1));
+
+      const twoShot = normalizeMngEvent({
+        id: BD2021_TWO_SHOT_ID,
+        mode: "2SHOT",
+        title: "Birthday Concert 2SHOT (Gen 1)",
+        date: "2021-12-21",
+        venue: "Graha Unesa",
+        releaseId: twoShotRefRel ? twoShotRefRel.id : "",
+        lanes: tsLanes,
+        sessions: tsSessions,
+        slots: tsSlots
+      });
+
+      // 2) MnG — 11 Des 2021, Tunjungan Plaza Convention Hall (Gen 1 only; pukul rata = 2 sesi per member, jalur tetap)
+      const gen1Alpha = [...gen1].sort((a, b) =>
+        String(a.nickName || a.fullName).localeCompare(String(b.nickName || b.fullName), "id")
+      );
+      const mngSessions = Array.from({ length: 4 }, (_, i) => ({
+        id: `ses${i + 1}`,
+        label: `Sesi ${i + 1}`,
+        time: BD2021_SESSION_TIMES[i]
+      }));
+      const waveASize = Math.ceil(gen1Alpha.length / 2);
+      const mngLaneCount = Math.max(1, waveASize);
+      const mngLanes = Array.from({ length: mngLaneCount }, (_, i) => `Jalur ${i + 1}`);
+      const mngSlots = {};
+
+      // Wave A: Sesi 1 & 2 (fixed lane per member)
+      gen1Alpha.slice(0, waveASize).forEach((m, li) => {
+        mngSlots[`${li}|ses1`] = { memberId: m.id, status: "Tersedia", note: "" };
+        mngSlots[`${li}|ses2`] = { memberId: m.id, status: "Tersedia", note: "" };
+      });
+      // Wave B: Sesi 3 & 4 (fixed lane per member)
+      gen1Alpha.slice(waveASize).forEach((m, li) => {
+        mngSlots[`${li}|ses3`] = { memberId: m.id, status: "Tersedia", note: "" };
+        mngSlots[`${li}|ses4`] = { memberId: m.id, status: "Tersedia", note: "" };
+      });
+
+      const mng = normalizeMngEvent({
+        id: BD2021_MNG_ID,
+        mode: "MnG",
+        title: "Birthday Concert MnG (Gen 1)",
+        date: "2021-12-11",
+        venue: "Tunjungan Plaza Convention Hall",
+        releaseId: "",
+        lanes: mngLanes,
+        sessions: mngSessions,
+        slots: mngSlots
+      });
+
+      return { twoShot, mng };
+    }
+
+    function ensureGen1BirthdayConcert2021Schedules() {
+      if (!Array.isArray(birthdayMngEvents)) birthdayMngEvents = [];
+      if (!Array.isArray(members) || !members.some(isGen1MemberFor2021Birthday)) return 0;
+      const deletedSet = getDeletedSeedBmngIds();
+      const hasTwoShot = birthdayMngEvents.some(e => e && e.id === BD2021_TWO_SHOT_ID);
+      const hasMng = birthdayMngEvents.some(e => e && e.id === BD2021_MNG_ID);
+      const needTwoShot = !hasTwoShot && !deletedSet.has(BD2021_TWO_SHOT_ID);
+      const needMng = !hasMng && !deletedSet.has(BD2021_MNG_ID);
+      if (!needTwoShot && !needMng) return 0;
+
+      const built = buildGen1BirthdayConcert2021Events();
+      let added = 0;
+      if (needMng && built.mng) {
+        birthdayMngEvents.push(built.mng);
+        added++;
+      }
+      if (needTwoShot && built.twoShot) {
+        birthdayMngEvents.push(built.twoShot);
+        added++;
+      }
+      return added;
+    }
+
     let birthdayEventsList = loadBirthdayEventsData();
     let birthdayMngEvents = loadBirthdayMngData();
 
@@ -17022,7 +17322,7 @@
     }
 
     function setBirthdayMngMode(mode) {
-      if (!MNG_MODES.includes(mode)) return;
+      if (!BIRTHDAY_MNG_MODES.includes(mode)) return;
       uiState.birthdayMngMode = mode;
       uiState.birthdayMngSelectedEventId = "";
       renderBirthday();
@@ -17614,7 +17914,10 @@
       ].filter((v, i) => i < 3 ? Boolean(v) : true);
       (ev.tracks || []).forEach(tr => {
         if (tr.kind === "divider") {
-          lines.push(`--- ${tr.code} ---`);
+          const divLabel = tr.code === "ENC"
+            ? ((tr.title && tr.title.toUpperCase() !== "ENC") ? tr.title : "Encore Stage")
+            : ((tr.title && tr.title.toUpperCase() !== "MC") ? tr.title : "Talk Session");
+          lines.push(`--- ${tr.code}: ${divLabel} ---`);
         } else if (tr.kind === "anc") {
           const tag = String(tr.code || "").toUpperCase() === "VTR" ? "VTR" : "ANC";
           lines.push(`[${tag}] ${tr.title || (tag === "VTR" ? "Video / VTR" : "Announcement")}`);
@@ -17961,10 +18264,13 @@
                         `;
                       }
                       if (tr.kind === "divider") {
+                        const divLabel = tr.code === "ENC"
+                          ? ((tr.title && tr.title.toUpperCase() !== "ENC") ? tr.title : "Encore Stage")
+                          : ((tr.title && tr.title.toUpperCase() !== "MC") ? tr.title : "Talk Session");
                         return `
                           <div class="px-3 py-1 bg-[#F5F9F7] grid grid-cols-[52px_1fr] items-center text-[9.5px] font-extrabold tracking-widest uppercase text-[#667D71]">
                             <span class="text-center">${escapeHtml(tr.code)}</span>
-                            <span class="px-1.5 opacity-75 font-semibold">${tr.code === "ENC" ? "Encore Stage" : "Talk Session"}</span>
+                            <span class="px-1.5 opacity-75 font-semibold truncate" title="${escapeHtml(divLabel)}">${escapeHtml(divLabel)}</span>
                           </div>
                         `;
                       }
@@ -18047,8 +18353,11 @@
       if (!viewport) return;
 
       if (sub === "mng") {
+        if (!BIRTHDAY_MNG_MODES.includes(uiState.birthdayMngMode)) {
+          uiState.birthdayMngMode = "2SHOT";
+        }
         if (uiState.activeMenu === "birthday") updateFooterMenuNote();
-        if (kicker) kicker.textContent = "Timetable Birthday 2SHOT, MnG & Online Talking";
+        if (kicker) kicker.textContent = "Timetable Birthday 2SHOT & MnG";
         const modeEvents = birthdayMngEvents.filter(e => e.mode === uiState.birthdayMngMode);
         let selected = modeEvents.find(e => e.id === uiState.birthdayMngSelectedEventId) || modeEvents[0] || null;
         if (selected) uiState.birthdayMngSelectedEventId = selected.id;
@@ -18082,7 +18391,7 @@
           subbar.innerHTML = `
             <div class="flex flex-wrap items-center gap-2.5">
               <div class="subtab-bar" role="tablist" aria-label="Kategori Birthday Meet and Greet">
-                ${MNG_MODES.map(mode => `
+                ${BIRTHDAY_MNG_MODES.map(mode => `
                   <button type="button" onclick="setBirthdayMngMode('${mode}')" class="subtab-btn ${uiState.birthdayMngMode === mode ? 'is-active' : ''}">${escapeHtml(mode)}</button>
                 `).join("")}
               </div>
@@ -18685,14 +18994,19 @@
         `;
       }
       if (tr.kind === "divider") {
+        const isEnc = String(tr.code || "MC").toUpperCase() === "ENC";
+        const rawDivTitle = String(tr.title || "").trim();
+        const divTitle = isEnc
+          ? ((rawDivTitle && rawDivTitle.toUpperCase() !== "ENC") ? rawDivTitle : "Encore Stage")
+          : ((rawDivTitle && rawDivTitle.toUpperCase() !== "MC") ? rawDivTitle : "Talk Session");
         return `
           <div class="ev-ed-row flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-[#F2F7F4] border border-[#DCE8E1]" data-kind="divider" data-id="${escapeHtml(tr.id)}">
             ${moveBtns}
-            <select data-field="code" class="w-16 text-[11px] font-bold bg-white border border-[#D4E2DA] rounded-lg px-1.5 py-1 cursor-pointer shrink-0">
-              <option value="MC" ${tr.code !== "ENC" ? "selected" : ""}>MC</option>
-              <option value="ENC" ${tr.code === "ENC" ? "selected" : ""}>ENC</option>
+            <select data-field="code" onchange="handleEventDividerCodeChange(this)" class="w-16 text-[11px] font-bold bg-white border border-[#D4E2DA] rounded-lg px-1.5 py-1 cursor-pointer shrink-0">
+              <option value="MC" ${!isEnc ? "selected" : ""}>MC</option>
+              <option value="ENC" ${isEnc ? "selected" : ""}>ENC</option>
             </select>
-            <span class="text-[11px] text-[#5D7267] flex-1">Pemisah panggung</span>
+            <input data-field="title" value="${escapeHtml(divTitle)}" class="flex-1 text-[11.5px] font-medium text-[#3C5046] bg-white border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-0" placeholder="${isEnc ? 'Encore Stage' : 'Talk Session'}" />
             <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
           </div>
         `;
@@ -18848,6 +19162,21 @@
       }
     }
 
+    function handleEventDividerCodeChange(sel) {
+      const row = sel.closest(".ev-ed-row");
+      if (!row) return;
+      const isEnc = String(sel.value || "").toUpperCase() === "ENC";
+      const input = row.querySelector('[data-field="title"]');
+      if (!input) return;
+      const cur = String(input.value || "").trim();
+      const prevDefault = isEnc ? "Talk Session" : "Encore Stage";
+      const nextDefault = isEnc ? "Encore Stage" : "Talk Session";
+      input.placeholder = nextDefault;
+      if (!cur || cur === prevDefault || cur.toUpperCase() === "MC" || cur.toUpperCase() === "ENC") {
+        input.value = nextDefault;
+      }
+    }
+
     function addEventEditorRow(kind) {
       const box = document.getElementById("ev-editor-rows");
       if (!box) return;
@@ -18855,7 +19184,7 @@
       const tr = kind === "anc"
         ? { id: uid("eanc"), kind: "anc", code: "ANC", title: "" }
         : (kind === "divider"
-          ? { id: uid("ediv"), kind: "divider", code: "MC", title: "MC" }
+          ? { id: uid("ediv"), kind: "divider", code: "MC", title: "Talk Session" }
           : { id: uid("etr"), kind: "song", code: `M${String(songCount).padStart(2, "0")}`, title: "", centerMemberId: "", centerName: "", participantsCount: 16, _isDefaultCount: true });
       box.insertAdjacentHTML("beforeend", createEventEditorRowHtml(tr));
       box.scrollTop = box.scrollHeight;
@@ -18901,7 +19230,8 @@
         }
         if (kind === "divider") {
           const code = row.querySelector('[data-field="code"]')?.value || "MC";
-          return normalizeEventTrack({ id, kind: "divider", code }, idx);
+          const title = row.querySelector('[data-field="title"]')?.value || "";
+          return normalizeEventTrack({ id, kind: "divider", code, title }, idx);
         }
         const prev = oldMap.get(id);
         const code = row.querySelector('[data-field="code"]')?.value || `M${String(idx).padStart(2, "0")}`;
@@ -19093,7 +19423,7 @@
                 ${activeMembers.map(m => {
                   const st = getTeamStyle(m.currentTeam);
                   const isTr = m.currentTeam === "Trainee";
-                  return `<button type="button" data-team="${escapeHtml(m.currentTeam)}" onclick="addEventBlockingMember('${escapeHtml(m.id)}')" class="evb-pick-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[#DCE8E1] bg-white hover:bg-[#EAF6EF] cursor-pointer" style="color:${isTr ? '#575C60' : st.hex}">${escapeHtml(m.nickName || m.fullName)}</button>`;
+                  return `<button type="button" data-team="${escapeHtml(m.currentTeam)}" onclick="addEventBlockingMember('${escapeHtml(m.id)}')" class="evb-pick-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[#DCE8E1] bg-white hover:bg-[#EAF6EF] cursor-pointer" style="color:${st.hex}">${escapeHtml(m.nickName || m.fullName)}</button>`;
                 }).join("")}
               </div>
             </div>
@@ -19586,7 +19916,9 @@
       const store = getMngStore(source);
       const list = store.getList();
       const ev = mngId ? list.find(x => x.id === mngId) : null;
-      const mode = ev ? ev.mode : store.getMode();
+      const allowedModes = getAllowedMngModes(source);
+      const rawMode = ev ? ev.mode : store.getMode();
+      const mode = allowedModes.includes(rawMode) ? rawMode : allowedModes[0];
       const sortedReleases = [...(releases || [])].sort((a, b) => {
         const da = parseFlexibleDate(a.releaseDate);
         const db = parseFlexibleDate(b.releaseDate);
@@ -19602,7 +19934,7 @@
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Kategori</label>
                 <select name="mode" class="field-input cursor-pointer">
-                  ${MNG_MODES.map(m => `<option value="${m}" ${mode === m ? 'selected' : ''}>${m}</option>`).join("")}
+                  ${allowedModes.map(m => `<option value="${m}" ${mode === m ? 'selected' : ''}>${m}</option>`).join("")}
                 </select>
               </div>
               <div>
@@ -19653,7 +19985,9 @@
       const store = getMngStore(source);
       const list = store.getList();
       const fd = new FormData(e.target);
-      const mode = String(fd.get("mode") || store.getMode());
+      const allowedModes = getAllowedMngModes(source);
+      const rawMode = String(fd.get("mode") || store.getMode());
+      const mode = allowedModes.includes(rawMode) ? rawMode : allowedModes[0];
       const releaseId = String(fd.get("releaseId") || "").trim();
       if (editId) {
         const ev = list.find(x => x.id === editId);
@@ -19733,6 +20067,7 @@
       const list = store.getList();
       const target = list.find(x => x.id === id);
       if (!target) return;
+      if (store.isBirthday) markSeedBmngDeleted(id);
       store.setList(list.filter(x => x.id !== id));
       store.setSelectedId("");
       store.save();
