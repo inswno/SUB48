@@ -1531,124 +1531,90 @@
     }
     .ssk-row {
       display: grid;
-      grid-template-columns: 30px minmax(0, 1fr) auto;
+      grid-template-columns: 28px minmax(0, 1fr) auto;
       align-items: center;
-      gap: 6px;
-      padding: 5px 7px;
-      border-bottom: 1px solid #F0F5F2;
-      transition: background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
-      min-height: 40px;
+      gap: 7px;
+      margin: 2px 5px;
+      padding: 5px 8px;
+      height: 46px;
+      min-height: 46px;
+      border-radius: 9px;
+      border-bottom: none;
+      box-shadow: inset 0 -1px 0 #F0F5F2;
+      transition: background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .ssk-row:last-child { border-bottom: none; }
+    .ssk-row:last-child { box-shadow: none; }
     .ssk-row:hover { background: #F4FAF7; }
 
-    /* Prestige Hierarchy: #1 > #2 > #3 > #4-#7 (Kami 7) > #8+ */
+    /* Uniform row size across all ranks; only color/border highlights Top 3 & Kami 7 */
     .ssk-row.is-rank-1 {
-      margin: 4px 5px 4px;
-      padding: 7px 8px;
-      border-bottom: none;
-      border-radius: 11px;
       background: linear-gradient(128deg, #FFFDF3 0%, #FFF0B3 52%, #FCDC7E 100%);
-      box-shadow: inset 0 0 0 1px rgba(190, 134, 0, 0.44), 0 8px 18px -12px rgba(168, 114, 0, 0.42);
+      box-shadow: inset 0 0 0 1px rgba(190, 134, 0, 0.44);
     }
     .ssk-row.is-rank-1:hover {
       background: linear-gradient(128deg, #FFFDF6 0%, #FFECA0 52%, #FAD367 100%);
     }
     .ssk-row.is-rank-2 {
-      margin: 3px 5px;
-      padding: 6px 8px;
-      border-bottom: none;
-      border-radius: 10px;
       background: linear-gradient(128deg, #FFFFFF 0%, #EEF3F9 55%, #DCE5F1 100%);
-      box-shadow: inset 0 0 0 1px rgba(88, 108, 136, 0.34), 0 5px 12px -10px rgba(45, 62, 88, 0.28);
+      box-shadow: inset 0 0 0 1px rgba(88, 108, 136, 0.34);
     }
     .ssk-row.is-rank-2:hover {
       background: linear-gradient(128deg, #FFFFFF 0%, #E7EEF6 55%, #D2DDEA 100%);
     }
     .ssk-row.is-rank-3 {
-      margin: 3px 5px;
-      padding: 6px 8px;
-      border-bottom: none;
-      border-radius: 10px;
-      background: linear-gradient(128deg, #FFFFFF 0%, #FCF0E7 55%, #F2D7C5 100%);
-      box-shadow: inset 0 0 0 1px rgba(166, 100, 62, 0.30), 0 4px 10px -9px rgba(124, 68, 36, 0.24);
+      background: linear-gradient(128deg, #FFFFFF 0%, #F4F5F6 55%, #E1E4E7 100%);
+      box-shadow: inset 0 0 0 1px rgba(112, 120, 128, 0.34);
     }
     .ssk-row.is-rank-3:hover {
-      background: linear-gradient(128deg, #FFFFFF 0%, #F9E9DC 55%, #ECCBB6 100%);
+      background: linear-gradient(128deg, #FFFFFF 0%, #ECEFF1 55%, #D8DCE0 100%);
     }
     .ssk-row.is-kami7 {
-      margin: 2px 5px;
-      padding: 5px 7px;
-      border-bottom: none;
-      border-radius: 9px;
       background: linear-gradient(128deg, #FFFFFF 0%, #EDF8F2 100%);
-      box-shadow: inset 0 0 0 1px rgba(0, 168, 107, 0.22);
+      box-shadow: inset 0 0 0 1px rgba(0, 168, 107, 0.24);
     }
     .ssk-row.is-kami7:hover {
       background: linear-gradient(128deg, #FFFFFF 0%, #E2F4EA 100%);
     }
-    .ssk-row.is-tier-center {
-      background: #FAFBFD;
-      box-shadow: inset 0 0 0 1px rgba(17, 30, 108, 0.14);
-      margin: 3px 5px 2px;
-      border-bottom: none;
-      border-radius: 9px;
-    }
-    .ssk-row.is-tier-center-ug {
-      background: linear-gradient(128deg, #FFFFFF 0%, #FEF3F6 100%);
-      box-shadow: inset 0 0 0 1px rgba(243, 58, 106, 0.22);
-      margin: 3px 5px 2px;
-      border-bottom: none;
-      border-radius: 9px;
-    }
+    .ssk-row.is-tier-center,
+    .ssk-row.is-tier-center-ug,
     .ssk-row.is-tier-center-ng {
-      background: linear-gradient(128deg, #FFFFFF 0%, #EFF1FB 100%);
-      box-shadow: inset 0 0 0 1px rgba(17, 30, 108, 0.22);
-      margin: 3px 5px 2px;
-      border-bottom: none;
-      border-radius: 9px;
+      background: transparent;
+      box-shadow: inset 0 -1px 0 #F0F5F2;
     }
     .ssk-badge {
       width: 28px;
       height: 28px;
       border-radius: 8px;
       display: inline-flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       line-height: 1;
+      font-size: 11.5px;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
       flex-shrink: 0;
     }
     .ssk-badge-1 {
       background: linear-gradient(145deg, #FFE88A 0%, #F0B429 100%);
       color: #4A2E00;
-      box-shadow: 0 2px 6px -2px rgba(164, 104, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      box-shadow: inset 0 0 0 1px rgba(168, 114, 0, 0.35);
     }
     .ssk-badge-2 {
-      background: linear-gradient(145deg, #F1F5F9 0%, #C6D2E0 100%);
+      background: linear-gradient(145deg, #F5F7FA 0%, #C6D2E0 100%);
       color: #1E293B;
-      box-shadow: 0 2px 5px -2px rgba(51, 65, 85, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      box-shadow: inset 0 0 0 1px rgba(71, 85, 105, 0.28);
     }
     .ssk-badge-3 {
-      background: linear-gradient(145deg, #F7DEC9 0%, #DFA27E 100%);
-      color: #54240D;
-      box-shadow: 0 2px 5px -2px rgba(120, 58, 24, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      background: linear-gradient(145deg, #F3F4F6 0%, #D1D5DB 100%);
+      color: #374151;
+      box-shadow: inset 0 0 0 1px rgba(75, 85, 99, 0.28);
     }
     .ssk-badge-kami {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
       background: #E4F5EC;
       color: #0B5D3E;
       box-shadow: inset 0 0 0 1px rgba(0, 168, 107, 0.28);
-      font-weight: 800;
-      font-size: 11px;
     }
     .ssk-badge-std {
-      width: 28px;
-      height: 24px;
-      font-size: 11px;
       font-weight: 700;
       color: #5D7267;
     }
@@ -17215,19 +17181,13 @@
                           </div>
                         `;
                       }
-                      const blkType = normalizeLineupTypeKey(tr.blockingLineupType);
-                      const blkShort = blkType ? getLineupTypeShort(blkType) : "";
-                      const blkTip = blkType
-                        ? `Bloking ${getM01SlotLabel(blkType)}${tr.blockingSourceLabel ? ` · ${tr.blockingSourceLabel}` : ''}${tr.blockingLocked ? ' (Terkunci)' : ''} — Klik untuk atur`
-                        : "Klik untuk atur Center & Partisipan";
                       return `
-                        <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_54px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors">
+                        <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_44px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors">
                           <span class="text-center text-[10.5px] font-bold text-[#5A6F64]">${escapeHtml(tr.code)}</span>
                           <span class="px-1.5 font-medium text-[#17231D] truncate">${escapeHtml(tr.title || "—")}</span>
                           <div class="px-1 text-[10.5px] font-semibold text-center truncate" title="${escapeHtml(cTitle)}">${cHtml}</div>
-                          <div class="flex items-center justify-center gap-0.5">
-                            ${blkShort ? `<span class="px-1 py-[1px] rounded text-[8.5px] font-extrabold border ${blkType === 'sonichi' ? 'bg-[#E7F7EF] text-[#0C6442] border-[#B4DEC8]' : (blkType === 'backup1' ? 'bg-[#EDF5FC] text-[#1D5687] border-[#B7D5EE]' : (blkType === 'backup2' ? 'bg-[#FFF6DF] text-[#8A5A00] border-[#ECD18A]' : 'bg-[#F4EEFC] text-[#5B328A] border-[#D4C0EE]'))}" title="${escapeHtml(blkTip)}">${escapeHtml(blkShort)}</span>` : ''}
-                            <button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[26px] px-1.5 py-0.5 rounded-lg text-[10.5px] font-bold cursor-pointer transition-colors ${validIds.length ? (srcArg === 'birthday' ? 'bg-[#FDEEF3] text-[#8C1642] hover:bg-[#FADBE7]' : 'bg-[#EAF6EF] text-[#1D6A40] hover:bg-[#D7EFE1]') : 'bg-[#F1F5F3] text-[#5D7267] hover:bg-[#E4EDE8]'}" title="${escapeHtml(blkTip)}">${count || '+'}</button>
+                          <div class="flex items-center justify-center">
+                            <button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[26px] px-1.5 py-0.5 rounded-lg text-[10.5px] font-bold cursor-pointer transition-colors ${validIds.length ? (srcArg === 'birthday' ? 'bg-[#FDEEF3] text-[#8C1642] hover:bg-[#FADBE7]' : 'bg-[#EAF6EF] text-[#1D6A40] hover:bg-[#D7EFE1]') : 'bg-[#F1F5F3] text-[#5D7267] hover:bg-[#E4EDE8]'}" title="Klik untuk atur Center &amp; Partisipan">${count || '+'}</button>
                           </div>
                         </div>
                       `;
@@ -17855,13 +17815,6 @@
       const rawIds = btn?.dataset?.centerIds || "";
       const ids = rawIds.split(",").filter(id => id && members.some(m => m.id === id && isActiveMember(m)));
       if (!ids.length) return;
-      if (uiState.eventBlockLocked && uiState.eventBlockLineupType && uiState.eventBlockAllowedSet) {
-        const outside = ids.filter(id => !uiState.eventBlockAllowedSet.has(id));
-        if (outside.length > 0) {
-          showToast(`Bloking terkunci ke ${getM01SlotLabel(uiState.eventBlockLineupType)} — Center asli tidak dicampur agar tidak silang data. Klik Buka Kunci jika ingin mengubah manual.`, "warning");
-          return;
-        }
-      }
       if (!Array.isArray(uiState.eventBlockOrder)) uiState.eventBlockOrder = [];
       ids.forEach(id => {
         if (!uiState.eventBlockOrder.includes(id)) uiState.eventBlockOrder.unshift(id);
@@ -18171,9 +18124,9 @@
           centerMemberIds: cData.centerMemberIds,
           centerNames: cData.centerNames,
           blockingOrder,
-          blockingLineupType: prev?.blockingLineupType || "",
-          blockingLocked: Boolean(prev?.blockingLocked),
-          blockingSourceLabel: prev?.blockingSourceLabel || ""
+          blockingLineupType: "",
+          blockingLocked: false,
+          blockingSourceLabel: ""
         }, idx);
       });
 
@@ -18255,86 +18208,14 @@
       return best;
     }
 
-    function applyTheaterBlockingToEventModal() {
-      const match = uiState.eventBlockTheaterMatch;
-      if (!match) return;
-      const sel = document.getElementById("evb-lineup-type");
-      const slotKey = normalizeLineupTypeKey(sel?.value) || "sonichi";
-      const lineup = match.lineups.find(l => l.key === slotKey);
-      if (!lineup || !lineup.ids.length) {
-        showToast(`Slot ${getM01SlotLabel(slotKey)} pada ${match.sourceLabel} masih kosong. Isi dulu di menu Teater → Bloking.`, "warning");
-        return;
-      }
-      const activeIds = lineup.ids.filter(id => members.some(m => m.id === id && isActiveMember(m)));
-      if (!activeIds.length) {
-        showToast(`Semua member pada ${getM01SlotLabel(slotKey)} (${match.sourceLabel}) sudah Graduated.`, "warning");
-        return;
-      }
-      const skipped = lineup.ids.length - activeIds.length;
-      uiState.eventBlockOrder = [...activeIds];
-      uiState.eventBlockCenterIds = [activeIds[0]];
-      uiState.eventBlockLineupType = slotKey;
-      uiState.eventBlockLocked = true;
-      uiState.eventBlockSourceLabel = match.sourceLabel;
-      uiState.eventBlockAllowedSet = new Set(activeIds);
-      renderEventBlockingLockBanner();
-      renderEventBlockingSlots();
-      showToast(`Bloking ${getM01SlotLabel(slotKey)} (${match.sourceLabel}) diterapkan & dikunci (${activeIds.length} member${skipped > 0 ? `, ${skipped} grad dilewati` : ''}).`, "success");
-    }
-
-    function toggleEventBlockingLock() {
-      uiState.eventBlockLocked = !uiState.eventBlockLocked;
-      if (uiState.eventBlockLocked && uiState.eventBlockLineupType && uiState.eventBlockTheaterMatch) {
-        const lineup = uiState.eventBlockTheaterMatch.lineups.find(l => l.key === uiState.eventBlockLineupType);
-        if (lineup) {
-          uiState.eventBlockAllowedSet = new Set(lineup.ids.filter(id => members.some(m => m.id === id && isActiveMember(m))));
-        }
-      }
-      renderEventBlockingLockBanner();
-      renderEventBlockingSlots();
-    }
-
     function clearEventBlockingSelection() {
-      if (uiState.eventBlockLocked) {
-        showToast("Bloking sedang terkunci. Klik Buka Kunci dulu jika ingin mengosongkan.", "warning");
-        return;
-      }
       uiState.eventBlockOrder = [];
       uiState.eventBlockCenterIds = [];
       uiState.eventBlockLineupType = "";
       uiState.eventBlockSourceLabel = "";
       uiState.eventBlockAllowedSet = null;
-      renderEventBlockingLockBanner();
+      uiState.eventBlockLocked = false;
       renderEventBlockingSlots();
-    }
-
-    function renderEventBlockingLockBanner() {
-      const box = document.getElementById("evb-lock-status");
-      if (!box) return;
-      const typeKey = normalizeLineupTypeKey(uiState.eventBlockLineupType);
-      if (!typeKey) {
-        box.innerHTML = "";
-        box.classList.add("hidden");
-        return;
-      }
-      box.classList.remove("hidden");
-      const label = getM01SlotLabel(typeKey);
-      const src = uiState.eventBlockSourceLabel ? ` · ${escapeHtml(uiState.eventBlockSourceLabel)}` : "";
-      if (uiState.eventBlockLocked) {
-        box.innerHTML = `
-          <div class="px-3 py-1.5 rounded-xl bg-[#FFF6DF] border border-[#EBC96B] flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#7A4F00]">
-            <span>🔒 Terkunci ke <strong>${escapeHtml(label)}</strong>${src} — mencegah silang data dengan line-up lain.</span>
-            <button type="button" onclick="toggleEventBlockingLock()" class="px-2 py-0.5 rounded-lg bg-white border border-[#DEC06B] font-bold hover:bg-[#FFFBF0] cursor-pointer">Buka Kunci</button>
-          </div>
-        `;
-      } else {
-        box.innerHTML = `
-          <div class="px-3 py-1.5 rounded-xl bg-[#F4F8F6] border border-[#D4E2DA] flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#45564E]">
-            <span>Mode bebas (asal jenis: <strong>${escapeHtml(label)}</strong>${src}).</span>
-            <button type="button" onclick="toggleEventBlockingLock()" class="px-2 py-0.5 rounded-lg bg-white border border-[#C6D9CF] font-bold hover:bg-[#EAF6EF] cursor-pointer">Kunci Lagi</button>
-          </div>
-        `;
-      }
     }
 
     // --- Event Song Center & Partisipan Modal (Bloking 1 = Center) ---
@@ -18351,18 +18232,11 @@
       uiState.eventBlockCenterIds = existingCenterIds.length
         ? existingCenterIds
         : (uiState.eventBlockOrder.length ? [uiState.eventBlockOrder[0]] : []);
-      uiState.eventBlockLineupType = normalizeLineupTypeKey(tr.blockingLineupType);
-      uiState.eventBlockLocked = Boolean(tr.blockingLocked && uiState.eventBlockLineupType);
-      uiState.eventBlockSourceLabel = String(tr.blockingSourceLabel || "").trim();
-
-      const theaterMatch = tr.title ? findTheaterSongBlockingMatch(tr.title) : null;
-      uiState.eventBlockTheaterMatch = theaterMatch;
-      if (uiState.eventBlockLocked && theaterMatch) {
-        const matchedLineup = theaterMatch.lineups.find(l => l.key === uiState.eventBlockLineupType);
-        uiState.eventBlockAllowedSet = matchedLineup ? new Set(matchedLineup.ids.filter(id => members.some(m => m.id === id && isActiveMember(m)))) : null;
-      } else {
-        uiState.eventBlockAllowedSet = uiState.eventBlockLocked ? new Set(uiState.eventBlockOrder) : null;
-      }
+      uiState.eventBlockLineupType = "";
+      uiState.eventBlockLocked = false;
+      uiState.eventBlockSourceLabel = "";
+      uiState.eventBlockTheaterMatch = null;
+      uiState.eventBlockAllowedSet = null;
 
       const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
 
@@ -18378,26 +18252,12 @@
             </div>`
       ) : "";
 
-      const theaterSyncHtml = theaterMatch ? `
-        <div class="px-3 py-2 rounded-xl bg-[#EDF5FC] border border-[#B7D5EE] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span class="text-[#1D5687]">Sinkron Bloking Teater (<strong>${escapeHtml(theaterMatch.sourceLabel)}</strong>):</span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <select id="evb-lineup-type" class="field-input !py-0.5 !px-2 !text-[10.5px] font-bold w-auto cursor-pointer bg-white">
-              ${theaterMatch.lineups.map(l => `<option value="${escapeHtml(l.key)}" ${(uiState.eventBlockLineupType || "sonichi") === l.key ? "selected" : ""}>${escapeHtml(l.label)} (${l.filledCount})</option>`).join("")}
-            </select>
-            <button type="button" onclick="applyTheaterBlockingToEventModal()" class="px-2.5 py-0.5 rounded-lg bg-[#1D5687] text-white font-semibold hover:bg-[#164269] cursor-pointer">Terapkan &amp; Kunci</button>
-          </div>
-        </div>
-      ` : "";
-
       openModal(
         `Bloking ${tr.code} · ${tr.title || ev.title}`,
         "Klik ikon ★ pada kartu member untuk memilih/menambah Center (bisa lebih dari 1 / W-Center).",
         `
           <form onsubmit="handleSaveEventBlocking(event)" class="space-y-3.5">
             ${origHintHtml}
-            ${theaterSyncHtml}
-            <div id="evb-lock-status" class="hidden"></div>
             <div class="p-3 rounded-2xl bg-[#F6FAF8] border border-[#DCE8E1] space-y-2">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-bold text-[#17231D]">Susunan Panggung (<span id="evb-count">0</span>)</span>
@@ -18434,7 +18294,6 @@
         `,
         "max-w-2xl"
       );
-      renderEventBlockingLockBanner();
       renderEventBlockingSlots();
     }
 
@@ -18446,23 +18305,6 @@
     }
 
     function addEventBlockingMember(mid) {
-      if (uiState.eventBlockLocked && uiState.eventBlockLineupType) {
-        const allowed = uiState.eventBlockAllowedSet;
-        if (allowed && !allowed.has(mid)) {
-          const match = uiState.eventBlockTheaterMatch;
-          const otherPos = [];
-          if (match) {
-            match.lineups.forEach(l => {
-              if (l.key === uiState.eventBlockLineupType) return;
-              const idx = l.ids.indexOf(mid);
-              if (idx >= 0) otherPos.push(`${l.label} Blok ${idx + 1}`);
-            });
-          }
-          const extra = otherPos.length ? ` (terdaftar di ${otherPos.join(", ")})` : "";
-          showToast(`Terkunci ke ${getM01SlotLabel(uiState.eventBlockLineupType)}${extra}. Klik Buka Kunci jika ingin mengubah manual.`, "warning");
-          return;
-        }
-      }
       if (!uiState.eventBlockOrder.includes(mid)) {
         uiState.eventBlockOrder.push(mid);
         if (!Array.isArray(uiState.eventBlockCenterIds)) uiState.eventBlockCenterIds = [];
@@ -18485,10 +18327,6 @@
     }
 
     function moveEventBlockingSlot(idx, dir) {
-      if (uiState.eventBlockLocked) {
-        showToast("Bloking sedang terkunci. Klik Buka Kunci untuk menggeser urutan.", "warning");
-        return;
-      }
       const arr = uiState.eventBlockOrder;
       const to = idx + dir;
       if (to < 0 || to >= arr.length) return;
@@ -18497,10 +18335,6 @@
     }
 
     function removeEventBlockingSlot(idx) {
-      if (uiState.eventBlockLocked) {
-        showToast("Bloking sedang terkunci. Klik Buka Kunci untuk menghapus member.", "warning");
-        return;
-      }
       const removed = uiState.eventBlockOrder[idx];
       uiState.eventBlockOrder.splice(idx, 1);
       if (Array.isArray(uiState.eventBlockCenterIds)) {
@@ -18531,9 +18365,9 @@
             <span class="w-1.5 h-1.5 rounded-full" style="background:${st.hex}"></span>
             <span>${escapeHtml(m.nickName || m.fullName)}</span>
             <button type="button" onclick="toggleEventBlockingCenter('${escapeHtml(mid)}')" class="w-4 h-4 rounded hover:bg-[#FCEEC2] cursor-pointer ${isC ? 'text-[#B88412]' : 'text-[#A6B3AC]'}" title="${isC ? 'Batal jadikan Center' : 'Jadikan Center'}">★</button>
-            <button type="button" onclick="moveEventBlockingSlot(${idx}, -1)" class="w-4 h-4 rounded hover:bg-[#EAF3EE] cursor-pointer ${idx === 0 || uiState.eventBlockLocked ? 'opacity-30 pointer-events-none' : ''}">‹</button>
-            <button type="button" onclick="moveEventBlockingSlot(${idx}, 1)" class="w-4 h-4 rounded hover:bg-[#EAF3EE] cursor-pointer ${idx === order.length - 1 || uiState.eventBlockLocked ? 'opacity-30 pointer-events-none' : ''}">›</button>
-            <button type="button" onclick="removeEventBlockingSlot(${idx})" class="w-4 h-4 rounded hover:bg-[#FFEBEF] text-[#B91B46] cursor-pointer ${uiState.eventBlockLocked ? 'opacity-30 pointer-events-none' : ''}">×</button>
+            <button type="button" onclick="moveEventBlockingSlot(${idx}, -1)" class="w-4 h-4 rounded hover:bg-[#EAF3EE] cursor-pointer ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}">‹</button>
+            <button type="button" onclick="moveEventBlockingSlot(${idx}, 1)" class="w-4 h-4 rounded hover:bg-[#EAF3EE] cursor-pointer ${idx === order.length - 1 ? 'opacity-30 pointer-events-none' : ''}">›</button>
+            <button type="button" onclick="removeEventBlockingSlot(${idx})" class="w-4 h-4 rounded hover:bg-[#FFEBEF] text-[#B91B46] cursor-pointer">×</button>
           </div>
         `;
       }).join("");
@@ -18565,14 +18399,13 @@
       tr.centerNames = centerNamesArr;
       tr.centerMemberId = chosenCenterIds[0] || "";
       tr.centerName = centerNamesArr.join("-");
-      const savedLineupType = order.length > 0 ? normalizeLineupTypeKey(uiState.eventBlockLineupType) : "";
-      tr.blockingLineupType = savedLineupType;
-      tr.blockingLocked = Boolean(uiState.eventBlockLocked && savedLineupType);
-      tr.blockingSourceLabel = savedLineupType ? String(uiState.eventBlockSourceLabel || "").trim() : "";
+      tr.blockingLineupType = "";
+      tr.blockingLocked = false;
+      tr.blockingSourceLabel = "";
       store.save();
       closeModal();
       store.render();
-      showToast(`Bloking ${tr.code} (${order.length} member${tr.blockingLineupType ? ` · ${getM01SlotLabel(tr.blockingLineupType)}` : ''}${chosenCenterIds.length > 1 ? ` · ${chosenCenterIds.length} Center` : ""}) disimpan.`, "success");
+      showToast(`Bloking ${tr.code} (${order.length} member${chosenCenterIds.length > 1 ? ` · ${chosenCenterIds.length} Center` : ""}) disimpan.`, "success");
     }
 
     // --- Meet & Greet Timetable Conflict Detection & Automation (Cross-Menu: Events + Birthday) ---
@@ -19922,16 +19755,100 @@
         }
       });
       const entries = [];
+      const rankedIds = new Set();
       for (let r = 1; r <= total; r++) {
-        entries.push(rawMap.get(r) || { rank: r, memberId: "", votes: 0 });
+        const row = rawMap.get(r) || { rank: r, memberId: "", votes: 0 };
+        if (row.memberId) rankedIds.add(row.memberId);
+        entries.push(row);
       }
+      const seenNonRank = new Set();
+      const nonRankEntries = [];
+      (Array.isArray(ed?.nonRankEntries) ? ed.nonRankEntries : []).forEach(en => {
+        const mid = String(typeof en === "string" ? en : (en?.memberId || "")).trim();
+        if (!mid || rankedIds.has(mid) || seenNonRank.has(mid)) return;
+        seenNonRank.add(mid);
+        nonRankEntries.push({ memberId: mid, votes: Math.max(0, Number(en?.votes) || 0) });
+      });
       return {
         id: ed?.id || `ssk_${Date.now()}_${idx}`,
         title: String(ed?.title || "Sousenkyo Baru").trim(),
         date: String(ed?.date || "").trim(),
         format,
-        entries
+        entries,
+        nonRankEntries
       };
+    }
+
+    function getPreviousSousenkyoEdition(ed) {
+      if (!ed || !Array.isArray(sousenkyoList) || sousenkyoList.length < 2) return null;
+      const indexed = sousenkyoList.map((item, origIdx) => ({
+        item,
+        origIdx,
+        ts: parseFlexibleDate(item?.date)?.getTime() ?? null
+      }));
+      // Chronological ascending: older editions first; list uses unshift (higher origIdx = older)
+      indexed.sort((a, b) => {
+        if (a.ts !== null && b.ts !== null && a.ts !== b.ts) return a.ts - b.ts;
+        return b.origIdx - a.origIdx;
+      });
+      const pos = indexed.findIndex(x => x.item.id === ed.id);
+      if (pos <= 0) return null;
+      return indexed[pos - 1].item || null;
+    }
+
+    function getSskPreviousRankInfo(ed) {
+      const prevEd = getPreviousSousenkyoEdition(ed);
+      const rankByMemberId = new Map();
+      const nonRankMemberIds = new Set();
+      if (prevEd) {
+        (prevEd.entries || []).forEach(en => {
+          if (en?.memberId && Number(en.rank) >= 1) rankByMemberId.set(en.memberId, Number(en.rank));
+        });
+        (prevEd.nonRankEntries || []).forEach(en => {
+          if (en?.memberId) nonRankMemberIds.add(en.memberId);
+        });
+      }
+      return { prevEd, rankByMemberId, nonRankMemberIds };
+    }
+
+    function renderSskPrevRankBadgeHtml(prevInfo, memberId, currentRank, isCompact = false, isNonRank = false) {
+      if (!prevInfo?.prevEd || !memberId) return "";
+      const prevRank = prevInfo.rankByMemberId.get(memberId);
+      const prevTitle = prevInfo.prevEd.title;
+      if (isNonRank) {
+        if (prevRank) {
+          return `<span class="inline-flex items-center px-1.5 py-[1px] rounded text-[9px] font-bold bg-[#FFF0F4] text-[#B91B46] border border-[#F5CEDB] tabular-nums shrink-0" title="Sebelumnya #${prevRank} di ${escapeHtml(prevTitle)} (keluar peringkat)">Prev #${prevRank}</span>`;
+        }
+        if (prevInfo.nonRankMemberIds.has(memberId)) {
+          return `<span class="inline-flex items-center px-1.5 py-[1px] rounded text-[9px] font-semibold bg-[#F2F5F3] text-[#64776D] shrink-0" title="Sebelumnya juga Non-Rank di ${escapeHtml(prevTitle)}">Prev NR</span>`;
+        }
+        return `<span class="inline-flex items-center px-1.5 py-[1px] rounded text-[9px] font-semibold bg-[#EEF4FF] text-[#1E4B94] shrink-0" title="Pertama kali masuk data Sousenkyo">Baru</span>`;
+      }
+      if (prevRank) {
+        const diff = prevRank - currentRank;
+        const prefix = isCompact ? `#${prevRank}` : `Prev #${prevRank}`;
+        if (diff > 0) {
+          return `<span class="inline-flex items-center px-1 py-[1px] rounded text-[9px] font-bold bg-[#EAF7F1] text-[#0C6442] tabular-nums shrink-0" title="Naik ${diff} peringkat dari #${prevRank} di ${escapeHtml(prevTitle)}">${prefix} ▲${diff}</span>`;
+        }
+        if (diff < 0) {
+          return `<span class="inline-flex items-center px-1 py-[1px] rounded text-[9px] font-bold bg-[#FFF0F4] text-[#B91B46] tabular-nums shrink-0" title="Turun ${Math.abs(diff)} peringkat dari #${prevRank} di ${escapeHtml(prevTitle)}">${prefix} ▼${Math.abs(diff)}</span>`;
+        }
+        return `<span class="inline-flex items-center px-1 py-[1px] rounded text-[9px] font-bold bg-[#F0F4F2] text-[#4E6359] tabular-nums shrink-0" title="Tetap di peringkat #${prevRank} dari ${escapeHtml(prevTitle)}">${prefix} =</span>`;
+      }
+      return `<span class="inline-flex items-center px-1 py-[1px] rounded text-[9px] font-bold bg-[#EEF4FF] text-[#1E4B94] shrink-0" title="Sebelumnya Non-Rank / baru masuk peringkat dari ${escapeHtml(prevTitle)}">NEW</span>`;
+    }
+
+    function syncSskNonRankExclusion(ed) {
+      if (!ed) return;
+      const rankedIds = new Set((ed.entries || []).map(e => e.memberId).filter(Boolean));
+      if (!Array.isArray(ed.nonRankEntries)) ed.nonRankEntries = [];
+      const seen = new Set();
+      ed.nonRankEntries = ed.nonRankEntries.filter(en => {
+        const mid = String(en?.memberId || "");
+        if (!mid || rankedIds.has(mid) || seen.has(mid)) return false;
+        seen.add(mid);
+        return true;
+      });
     }
 
     function loadSousenkyoData() {
@@ -19944,6 +19861,7 @@
 
     let sousenkyoList = loadSousenkyoData();
     let sskJustShuffled = false;
+    let sskNonRankJustShuffled = false;
 
     function getCurrentSousenkyo() {
       let ed = sousenkyoList.find(x => x.id === uiState.sskSelectedId) || sousenkyoList[0] || null;
@@ -19952,7 +19870,7 @@
     }
 
     function setSskTierFilter(tier) {
-      uiState.sskTierFilter = ["all", "senbatsu", "undergirls", "nextgirls"].includes(tier) ? tier : "all";
+      uiState.sskTierFilter = ["all", "senbatsu", "undergirls", "nextgirls", "nonrank"].includes(tier) ? tier : "all";
       renderSousenkyoView();
     }
 
@@ -19982,31 +19900,13 @@
 
     function renderSskRankBadge(rank, isKami7) {
       if (rank === 1) {
-        return `
-          <span class="ssk-badge ssk-badge-1" aria-label="Peringkat 1 Center">
-            <svg width="11" height="9" viewBox="0 0 16 12" fill="currentColor" aria-hidden="true">
-              <path d="M1 10.5L0 2.5L4.5 6L8 0.5L11.5 6L16 2.5L15 10.5H1Z"/>
-            </svg>
-            <span class="text-[9px] font-extrabold leading-none mt-[1px]">1</span>
-          </span>`;
+        return `<span class="ssk-badge ssk-badge-1" aria-label="Peringkat 1 Center">1</span>`;
       }
       if (rank === 2) {
-        return `
-          <span class="ssk-badge ssk-badge-2" aria-label="Peringkat 2">
-            <svg width="9" height="6" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 6L6 2L10 6"/>
-            </svg>
-            <span class="text-[9.5px] font-extrabold leading-none">2</span>
-          </span>`;
+        return `<span class="ssk-badge ssk-badge-2" aria-label="Peringkat 2">2</span>`;
       }
       if (rank === 3) {
-        return `
-          <span class="ssk-badge ssk-badge-3" aria-label="Peringkat 3">
-            <svg width="8" height="8" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-              <path d="M6 1L7.6 4.4L11.3 4.9L8.6 7.4L9.3 11L6 9.2L2.7 11L3.4 7.4L0.7 4.9L4.4 4.4L6 1Z"/>
-            </svg>
-            <span class="text-[9px] font-extrabold leading-none">3</span>
-          </span>`;
+        return `<span class="ssk-badge ssk-badge-3" aria-label="Peringkat 3">3</span>`;
       }
       if (isKami7) {
         return `<span class="ssk-badge ssk-badge-kami" aria-label="Kami 7 Peringkat ${rank}">${rank}</span>`;
@@ -20014,7 +19914,7 @@
       return `<span class="ssk-badge ssk-badge-std">${rank}</span>`;
     }
 
-    function renderSskRowHtml(ed, entry, tier, totalSlots, isCompact) {
+    function renderSskRowHtml(ed, entry, tier, totalSlots, isCompact, prevInfo = null) {
       const m = entry.memberId ? members.find(x => x.id === entry.memberId) : null;
       const st = m ? getTeamStyle(m.currentTeam) : null;
       const sum = m ? getMemberCenterSummary(m) : null;
@@ -20030,8 +19930,6 @@
       else if (isRank2) rowClass += " is-rank-2";
       else if (isRank3) rowClass += " is-rank-3";
       else if (isKami7) rowClass += " is-kami7";
-      else if (isTierCenter && tier.id === "undergirls") rowClass += " is-tier-center-ug";
-      else if (isTierCenter && tier.id === "nextgirls") rowClass += " is-tier-center-ng";
 
       let roleLabel = "";
       if (isRank1) roleLabel = `<span class="text-[9.5px] font-extrabold text-[#7D5300] shrink-0">Center</span>`;
@@ -20039,12 +19937,13 @@
       else if (isKami7 && !isCompact) roleLabel = `<span class="text-[9.5px] font-bold text-[#0C6442] shrink-0">Kami 7</span>`;
 
       const nameSize = isRank1
-        ? "text-[12.5px] font-extrabold text-[#3B2600]"
-        : (isRank2 ? "text-[12px] font-extrabold text-[#172336]" : (isRank3 ? "text-[12px] font-bold text-[#3D1F11]" : "text-[11.5px] font-semibold text-[#17231D]"));
+        ? "text-[11.5px] font-extrabold text-[#3B2600]"
+        : (isRank2 ? "text-[11.5px] font-extrabold text-[#172336]" : (isRank3 ? "text-[11.5px] font-extrabold text-[#374151]" : "text-[11.5px] font-semibold text-[#17231D]"));
 
       const votesText = isCompact ? formatShortVotes(entry.votes) : (entry.votes > 0 ? `${entry.votes.toLocaleString("id-ID")} suara` : "");
       const teamText = m ? (isCompact ? escapeHtml(formatTeamShort(m.currentTeam)) : escapeHtml(m.currentTeam)) : "";
-      const sbHint = (!isCompact && sum && sum.senbatsuCount > 0) ? `<span aria-hidden="true">·</span><span>SB ${sum.senbatsuCount}×</span>` : "";
+      const sbHint = (!isCompact && sum && sum.senbatsuCount > 0) ? `<span aria-hidden="true">·</span><span class="shrink-0">SB ${sum.senbatsuCount}×</span>` : "";
+      const prevRankBadge = m ? renderSskPrevRankBadgeHtml(prevInfo, m.id, entry.rank, isCompact, false) : "";
 
       return `
         <div class="${rowClass}">
@@ -20057,10 +19956,11 @@
                 </button>
                 ${roleLabel}
               </div>
-              <div class="text-[9.5px] leading-tight text-[#5E7368] flex items-center gap-1 tabular-nums truncate mt-[1px]">
-                <span class="font-bold" style="color:${st.hex}">${teamText}</span>
-                ${votesText ? `<span aria-hidden="true">·</span><span>${votesText}</span>` : ""}
+              <div class="text-[9.5px] leading-tight text-[#5E7368] flex items-center gap-1 tabular-nums overflow-hidden whitespace-nowrap mt-[1px]">
+                <span class="font-bold shrink-0" style="color:${st.hex}">${teamText}</span>
+                ${votesText ? `<span aria-hidden="true">·</span><span class="shrink-0">${votesText}</span>` : ""}
                 ${sbHint}
+                ${prevRankBadge}
               </div>
             ` : `
               <button type="button" onclick="openSskSlotModal('${ed.id}', ${entry.rank})" class="text-[11px] font-medium text-[#7A8C83] hover:text-[#00A86B] truncate cursor-pointer text-left">
@@ -20103,16 +20003,21 @@
 
       const tiers = getSskTiersForEdition(ed);
       const totalSlots = getSskTotalSlots(ed);
-      if (uiState.sskTierFilter !== "all" && !tiers.some(t => t.id === uiState.sskTierFilter)) {
+      if (!Array.isArray(ed.nonRankEntries)) ed.nonRankEntries = [];
+      syncSskNonRankExclusion(ed);
+      const prevInfo = getSskPreviousRankInfo(ed);
+      if (uiState.sskTierFilter !== "all" && uiState.sskTierFilter !== "nonrank" && !tiers.some(t => t.id === uiState.sskTierFilter)) {
         uiState.sskTierFilter = "all";
       }
 
       if (uiState.activeMenu === "events") updateFooterMenuNote();
       const fmtSummary = tiers.map(t => `${t.label} ${t.count}`).join(" · ");
-      if (kicker) kicker.textContent = fmtSummary;
+      if (kicker) kicker.textContent = fmtSummary + (prevInfo.prevEd ? ` · Acuan: ${prevInfo.prevEd.title}` : "");
 
       const spinClass = sskJustShuffled ? "ssk-spin" : "";
       sskJustShuffled = false;
+      const nrSpinClass = sskNonRankJustShuffled ? "ssk-spin" : "";
+      sskNonRankJustShuffled = false;
 
       if (headerActions) {
         headerActions.innerHTML = `
@@ -20132,7 +20037,11 @@
           </button>
           <button type="button" onclick="autoFillSousenkyo('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Isi Otomatis</button>
           <button type="button" onclick="sortSousenkyoByVotes('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Urutkan Suara</button>
-          <button type="button" onclick="openSskGenerateSingleModal('${ed.id}')" class="gen-icon-btn is-jade" title="Generate ke Single / Album" aria-label="Generate Sousenkyo ke Single">
+          <button type="button" onclick="shuffleSskNonRank('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5" title="Acak member aktif di luar peringkat ke list Non-Rank (tidak masuk Tracklist)">
+            <svg class="${nrSpinClass}" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+            <span>Acak Non-Rank</span>
+          </button>
+          <button type="button" onclick="openSskGenerateSingleModal('${ed.id}')" class="gen-icon-btn is-jade" title="Generate ke Single / Album (hanya Senbatsu/UG/NG, Non-Rank tidak ikut)" aria-label="Generate Sousenkyo ke Single">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9"/>
               <circle cx="12" cy="12" r="2.5"/>
@@ -20144,6 +20053,9 @@
       }
 
       const filledCount = ed.entries.filter(e => e.memberId && members.some(m => m.id === e.memberId)).length;
+      const validNonRankEntries = ed.nonRankEntries.filter(en => en.memberId && members.some(m => m.id === en.memberId));
+      const rankedIdsSet = new Set(ed.entries.map(e => e.memberId).filter(Boolean));
+      const availableUnrankedCount = members.filter(m => isActiveMember(m) && !rankedIdsSet.has(m.id)).length;
       const totalVotes = ed.entries.reduce((s, e) => s + (e.memberId ? (Number(e.votes) || 0) : 0), 0);
       const championEntry = ed.entries.find(e => e.rank === 1);
       const championMem = championEntry?.memberId ? members.find(m => m.id === championEntry.memberId) : null;
@@ -20153,6 +20065,7 @@
           <span><strong class="text-[#17231D] tabular-nums">${filledCount}/${totalSlots}</strong> terisi</span>
           <span aria-hidden="true">·</span>
           <span>Center #1: <strong class="text-[#8C6200]">${championMem ? escapeHtml(championMem.nickName || championMem.fullName) : '—'}</strong></span>
+          ${validNonRankEntries.length > 0 ? `<span aria-hidden="true">·</span><span class="tabular-nums">Non-Rank: <strong class="text-[#4B6156]">${validNonRankEntries.length}</strong></span>` : ""}
           ${totalVotes > 0 ? `<span aria-hidden="true">·</span><span class="tabular-nums">${totalVotes.toLocaleString("id-ID")} suara</span>` : ""}
         `;
       }
@@ -20166,6 +20079,7 @@
             <div class="subtab-bar" role="tablist" aria-label="Filter Tier Sousenkyo">
               <button type="button" onclick="setSskTierFilter('all')" class="subtab-btn ${uiState.sskTierFilter === 'all' ? 'is-active' : ''}">Semua (1–${totalSlots})</button>
               ${tiers.map(t => `<button type="button" onclick="setSskTierFilter('${t.id}')" class="subtab-btn ${uiState.sskTierFilter === t.id ? 'is-active' : ''}">${escapeHtml(t.label)} (${t.start}–${t.end})</button>`).join("")}
+              <button type="button" onclick="setSskTierFilter('nonrank')" class="subtab-btn ${uiState.sskTierFilter === 'nonrank' ? 'is-active' : ''}">Non-Rank (${validNonRankEntries.length})</button>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -20177,55 +20091,119 @@
       }
 
       const q = uiState.sskSearch.trim().toLowerCase();
-      const visibleTiers = tiers.filter(t => uiState.sskTierFilter === "all" || uiState.sskTierFilter === t.id);
+      const showRanked = uiState.sskTierFilter !== "nonrank";
+      const showNonRank = uiState.sskTierFilter === "all" || uiState.sskTierFilter === "nonrank";
+      const visibleTiers = showRanked ? tiers.filter(t => uiState.sskTierFilter === "all" || uiState.sskTierFilter === t.id) : [];
       const isCompact = uiState.sskTierFilter === "all" && visibleTiers.length >= 3;
 
       let gridColsClass = "max-w-4xl mx-auto grid-cols-1";
       if (visibleTiers.length === 3) gridColsClass = "grid-cols-1 md:grid-cols-2 xl:grid-cols-3";
       else if (visibleTiers.length === 2) gridColsClass = "grid-cols-1 lg:grid-cols-2";
 
-      viewport.innerHTML = `
-        <div class="grid ${gridColsClass} gap-3 items-start">
-          ${visibleTiers.map(tier => {
-            const tierRows = ed.entries
-              .filter(e => e.rank >= tier.start && e.rank <= tier.end)
-              .filter(e => {
-                if (!q) return true;
-                const m = e.memberId ? members.find(x => x.id === e.memberId) : null;
-                return m && [m.fullName, m.nickName, m.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
-              });
+      const filteredNonRank = validNonRankEntries.filter(en => {
+        if (!q) return true;
+        const m = members.find(x => x.id === en.memberId);
+        return m && [m.fullName, m.nickName, m.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
+      });
 
-            const splitIdx = Math.ceil(tierRows.length / 2);
-            const leftCol = tierRows.slice(0, splitIdx);
-            const rightCol = tierRows.slice(splitIdx);
-            const useTwoCols = tierRows.length > 1;
-            const cEntry = ed.entries.find(e => e.rank === tier.centerRank);
-            const cMem = cEntry?.memberId ? members.find(m => m.id === cEntry.memberId) : null;
-
-            return `
-              <section class="ssk-tier-card min-w-0">
-                <div class="ssk-tier-bar" style="background:${tier.soft}; color:${tier.dark};">
-                  <span class="truncate">${escapeHtml(tier.label)} · ${tier.start}–${tier.end}</span>
-                  <span class="text-[10px] font-semibold opacity-85 whitespace-nowrap shrink-0 tabular-nums">Center #${tier.centerRank}${cMem ? ` · ${escapeHtml(cMem.nickName || cMem.fullName)}` : ""}</span>
-                </div>
-                ${tierRows.length ? `
-                  <div class="grid ${useTwoCols ? 'grid-cols-1 sm:grid-cols-2 sm:divide-x divide-[#E8EFEA]' : 'grid-cols-1'}">
-                    <div class="ssk-col-list min-w-0">
-                      ${leftCol.map(entry => renderSskRowHtml(ed, entry, tier, totalSlots, isCompact)).join("")}
-                    </div>
-                    ${useTwoCols ? `
-                      <div class="ssk-col-list min-w-0 border-t sm:border-t-0 border-[#E8EFEA]">
-                        ${rightCol.map(entry => renderSskRowHtml(ed, entry, tier, totalSlots, isCompact)).join("")}
+      const nonRankSectionHtml = showNonRank ? `
+        <section class="ssk-tier-card min-w-0 ${showRanked ? 'mt-3.5' : 'max-w-5xl mx-auto'}">
+          <div class="ssk-tier-bar flex-wrap gap-2" style="background:#EEF2F0; color:#2E4037;">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <span class="truncate">Non-Rank${validNonRankEntries.length > 0 ? ` · ${totalSlots + 1}–${totalSlots + validNonRankEntries.length}` : ' · Di luar peringkat'}</span>
+              <span class="text-[10px] font-semibold opacity-80 whitespace-nowrap shrink-0 tabular-nums">${validNonRankEntries.length} member · Tidak masuk Tracklist</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onclick="shuffleSskNonRank('${ed.id}')"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-[#17231D] text-white hover:bg-[#2B3D34] transition-colors cursor-pointer whitespace-nowrap"
+                title="Acak ulang seluruh member aktif yang tidak masuk peringkat (${availableUnrankedCount} tersedia)"
+              >
+                <svg class="${nrSpinClass}" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+                Generate Non-Rank
+              </button>
+              ${validNonRankEntries.length > 0 ? `<button type="button" onclick="clearSskNonRank('${ed.id}')" class="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-[#B91B46] hover:bg-[#FDEEF3] cursor-pointer whitespace-nowrap">Kosongkan</button>` : ""}
+            </div>
+          </div>
+          ${filteredNonRank.length ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1.5 p-2.5">
+              ${filteredNonRank.map((en, idx) => {
+                const m = members.find(x => x.id === en.memberId);
+                if (!m) return "";
+                const st = getTeamStyle(m.currentTeam);
+                const prevBadge = renderSskPrevRankBadgeHtml(prevInfo, m.id, 0, true, true);
+                const origNrPos = validNonRankEntries.findIndex(x => x.memberId === m.id) + 1;
+                const displayRank = totalSlots + (origNrPos || (idx + 1));
+                return `
+                  <div class="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#F8FAF9] border border-[#E4ECE7] min-w-0">
+                    <span class="min-w-[26px] text-center px-1.5 py-0.5 rounded-md bg-[#E6ECE8] text-[#42554C] text-[10px] font-extrabold tabular-nums shrink-0">${displayRank}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="font-display text-[11.5px] font-semibold text-[#17231D] truncate leading-tight" title="${escapeHtml(m.fullName)}">${escapeHtml(m.nickName || m.fullName)}</div>
+                      <div class="text-[9.5px] leading-tight flex flex-wrap items-center gap-1 mt-[1px]">
+                        <span class="font-bold" style="color:${st.hex}">${escapeHtml(formatTeamShort(m.currentTeam))}</span>
+                        ${prevBadge}
                       </div>
-                    ` : ""}
+                    </div>
+                    <button type="button" onclick="removeSskNonRankMember('${ed.id}', '${escapeHtml(m.id)}')" class="w-5 h-5 rounded-md text-[#B91B46] hover:bg-[#FDEEF3] text-xs font-bold leading-none opacity-60 group-hover:opacity-100 cursor-pointer shrink-0" title="Hapus dari Non-Rank" aria-label="Hapus ${escapeHtml(m.nickName || m.fullName)} dari Non-Rank">×</button>
                   </div>
-                ` : `<div class="p-6 text-center text-xs text-[#7A8C83]">Tidak ada member sesuai pencarian.</div>`}
-              </section>
-            `;
-          }).join("")}
-        </div>
+                `;
+              }).join("")}
+            </div>
+          ` : `
+            <div class="p-5 text-center space-y-2">
+              <p class="text-xs text-[#6A7D73]">${q ? 'Tidak ada member Non-Rank sesuai pencarian.' : `Belum ada list Non-Rank (${availableUnrankedCount} member aktif di luar peringkat tersedia).`}</p>
+              ${!q && availableUnrankedCount > 0 ? `<button type="button" onclick="shuffleSskNonRank('${ed.id}')" class="btn-soft px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Acak &amp; Generate Non-Rank</button>` : ""}
+            </div>
+          `}
+        </section>
+      ` : "";
+
+      viewport.innerHTML = `
+        ${showRanked ? `
+          <div class="grid ${gridColsClass} gap-3 items-start">
+            ${visibleTiers.map(tier => {
+              const tierRows = ed.entries
+                .filter(e => e.rank >= tier.start && e.rank <= tier.end)
+                .filter(e => {
+                  if (!q) return true;
+                  const m = e.memberId ? members.find(x => x.id === e.memberId) : null;
+                  return m && [m.fullName, m.nickName, m.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
+                });
+
+              const splitIdx = Math.ceil(tierRows.length / 2);
+              const leftCol = tierRows.slice(0, splitIdx);
+              const rightCol = tierRows.slice(splitIdx);
+              const useTwoCols = tierRows.length > 1;
+              const cEntry = ed.entries.find(e => e.rank === tier.centerRank);
+              const cMem = cEntry?.memberId ? members.find(m => m.id === cEntry.memberId) : null;
+
+              return `
+                <section class="ssk-tier-card min-w-0">
+                  <div class="ssk-tier-bar" style="background:${tier.soft}; color:${tier.dark};">
+                    <span class="truncate">${escapeHtml(tier.label)} · ${tier.start}–${tier.end}</span>
+                    <span class="text-[10px] font-semibold opacity-85 whitespace-nowrap shrink-0 tabular-nums">Center #${tier.centerRank}${cMem ? ` · ${escapeHtml(cMem.nickName || cMem.fullName)}` : ""}</span>
+                  </div>
+                  ${tierRows.length ? `
+                    <div class="grid ${useTwoCols ? 'grid-cols-1 sm:grid-cols-2 sm:divide-x divide-[#E8EFEA]' : 'grid-cols-1'}">
+                      <div class="ssk-col-list min-w-0">
+                        ${leftCol.map(entry => renderSskRowHtml(ed, entry, tier, totalSlots, isCompact, prevInfo)).join("")}
+                      </div>
+                      ${useTwoCols ? `
+                        <div class="ssk-col-list min-w-0 border-t sm:border-t-0 border-[#E8EFEA]">
+                          ${rightCol.map(entry => renderSskRowHtml(ed, entry, tier, totalSlots, isCompact, prevInfo)).join("")}
+                        </div>
+                      ` : ""}
+                    </div>
+                  ` : `<div class="p-6 text-center text-xs text-[#7A8C83]">Tidak ada member sesuai pencarian.</div>`}
+                </section>
+              `;
+            }).join("")}
+          </div>
+        ` : ""}
+        ${nonRankSectionHtml}
         <p class="mt-2.5 text-[11px] text-[#60756A] text-center">
-          #1 Juara &amp; Center · #2 Silver · #3 Bronze · #4–#7 Kami 7 · Klik nama untuk ubah slot · Acak otomatis memberi bobot lebih besar untuk langganan Senbatsu
+          #1 Juara &amp; Center · #2 Silver · #3 Bronze · #4–#7 Kami 7 · Klik nama untuk ubah slot · Acak otomatis memberi bobot lebih besar untuk langganan Senbatsu · Non-Rank tidak ikut generate ke Tracklist
         </p>
       `;
     }
@@ -20349,6 +20327,7 @@
       const tier = getSskTierForRank(rank, ed);
       const isTierCenter = rank === tier.centerRank;
       const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
+      const prevInfo = getSskPreviousRankInfo(ed);
 
       openModal(
         `Peringkat #${rank} · ${tier.label}${isTierCenter ? " (Center)" : ""}`,
@@ -20362,7 +20341,9 @@
                 ${activeMembers.map(m => {
                   const other = ed.entries.find(x => x.memberId === m.id && x.rank !== rank);
                   const sbCnt = getMemberCenterSummary(m).senbatsuCount || 0;
-                  return `<option value="${escapeHtml(m.id)}" ${entry.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)}${sbCnt > 0 ? ` · SB ${sbCnt}×` : ""})${other ? ` [Sekarang #${other.rank}]` : ''}</option>`;
+                  const pRank = prevInfo.rankByMemberId.get(m.id);
+                  const prevTxt = prevInfo.prevEd ? (pRank ? ` · Prev #${pRank}` : " · Prev NR") : "";
+                  return `<option value="${escapeHtml(m.id)}" ${entry.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)}${sbCnt > 0 ? ` · SB ${sbCnt}×` : ""}${prevTxt})${other ? ` [Sekarang #${other.rank}]` : ''}</option>`;
                 }).join("")}
               </select>
             </div>
@@ -20399,6 +20380,7 @@
       }
       entry.memberId = memberId;
       entry.votes = memberId ? votes : 0;
+      syncSskNonRankExclusion(ed);
       saveSousenkyoData();
       closeModal();
       renderSousenkyoView();
@@ -20442,11 +20424,49 @@
           entry.votes = 0;
         }
       });
+      syncSskNonRankExclusion(ed);
       sskJustShuffled = true;
       saveSousenkyoData();
       renderSousenkyoView();
       const champ = shuffled[0];
       showToast(`Peringkat diacak berbobot Senbatsu! Center #1: ${champ ? (champ.nickName || champ.fullName) : "-"}.`, "success");
+    }
+
+    function shuffleSskNonRank(edId) {
+      const ed = sousenkyoList.find(x => x.id === edId);
+      if (!ed) return;
+      const rankedIds = new Set((ed.entries || []).map(e => e.memberId).filter(Boolean));
+      const pool = members.filter(m => isActiveMember(m) && !rankedIds.has(m.id));
+      if (!pool.length) {
+        ed.nonRankEntries = [];
+        saveSousenkyoData();
+        renderSousenkyoView();
+        showToast("Semua member aktif sudah berada di peringkat (tidak ada sisa Non-Rank).", "info");
+        return;
+      }
+      const shuffled = shuffleArrayFisherYates(pool);
+      ed.nonRankEntries = shuffled.map(m => ({ memberId: m.id, votes: 0 }));
+      sskNonRankJustShuffled = true;
+      saveSousenkyoData();
+      renderSousenkyoView();
+      showToast(`List Non-Rank diacak (${shuffled.length} member · tidak ikut generate ke Tracklist).`, "success");
+    }
+
+    function removeSskNonRankMember(edId, memberId) {
+      const ed = sousenkyoList.find(x => x.id === edId);
+      if (!ed || !Array.isArray(ed.nonRankEntries)) return;
+      ed.nonRankEntries = ed.nonRankEntries.filter(en => en.memberId !== memberId);
+      saveSousenkyoData();
+      renderSousenkyoView();
+    }
+
+    function clearSskNonRank(edId) {
+      const ed = sousenkyoList.find(x => x.id === edId);
+      if (!ed) return;
+      ed.nonRankEntries = [];
+      saveSousenkyoData();
+      renderSousenkyoView();
+      showToast("List Non-Rank dikosongkan.", "info");
     }
 
     function autoFillSousenkyo(edId) {
@@ -20464,6 +20484,7 @@
         if (!e.votes) e.votes = generateSskVotesForRank(e.rank, total);
         filled++;
       }
+      syncSskNonRankExclusion(ed);
       saveSousenkyoData();
       renderSousenkyoView();
       showToast(filled > 0 ? `${filled} slot kosong diisi otomatis (berbobot histori Senbatsu).` : "Semua slot atau member aktif sudah terisi.", filled > 0 ? "success" : "info");
@@ -20527,6 +20548,7 @@
               <div><strong>Senbatsu (${sbIds.length} member)</strong> · Center #1: <strong>${escapeHtml(centerSb ? (centerSb.nickName || centerSb.fullName) : "-")}</strong></div>
               ${ugIds.length ? `<div><strong>Undergirls (${ugIds.length} member)</strong> · Center: ${escapeHtml(centerUg ? (centerUg.nickName || centerUg.fullName) : "-")}</div>` : ""}
               ${ngIds.length ? `<div><strong>Next Girls (${ngIds.length} member)</strong> · Center: ${escapeHtml(centerNg ? (centerNg.nickName || centerNg.fullName) : "-")}</div>` : ""}
+              ${(Array.isArray(ed.nonRankEntries) && ed.nonRankEntries.length > 0) ? `<div class="text-[10.5px] text-[#5C7066] pt-0.5 border-t border-[#DCE7E1]">List Non-Rank (${ed.nonRankEntries.length} member) otomatis tidak ikut digenerate ke Tracklist.</div>` : ""}
             </div>
 
             <div class="flex items-center gap-4 text-xs font-semibold text-[#33483E]">
@@ -20712,7 +20734,8 @@
       const ed = sousenkyoList.find(x => x.id === edId);
       if (!ed) return;
       const tiers = getSskTiersForEdition(ed);
-      const lines = [`HASIL ${ed.title.toUpperCase()}`, ""];
+      const prevInfo = getSskPreviousRankInfo(ed);
+      const lines = [`HASIL ${ed.title.toUpperCase()}${prevInfo.prevEd ? ` (Acuan: ${prevInfo.prevEd.title})` : ""}`, ""];
       tiers.forEach(t => {
         lines.push(`=== ${t.label.toUpperCase()} (${t.start}-${t.end}) ===`);
         ed.entries.filter(e => e.rank >= t.start && e.rank <= t.end).forEach(e => {
@@ -20721,10 +20744,33 @@
           const isC = e.rank === t.centerRank;
           const isK7 = t.id === "senbatsu" && e.rank >= 4 && e.rank <= 7;
           const tag = isC ? " [CENTER]" : (isK7 ? " [KAMI 7]" : "");
-          lines.push(`#${e.rank} ${m.nickName || m.fullName} (${m.currentTeam})${tag}${e.votes > 0 ? ` — ${e.votes.toLocaleString("id-ID")} suara` : ""}`);
+          let prevTxt = "";
+          if (prevInfo.prevEd) {
+            const p = prevInfo.rankByMemberId.get(m.id);
+            if (p) {
+              const diff = p - e.rank;
+              prevTxt = ` [Prev #${p}${diff > 0 ? ` ▲${diff}` : (diff < 0 ? ` ▼${Math.abs(diff)}` : " =")}]`;
+            } else {
+              prevTxt = " [NEW]";
+            }
+          }
+          lines.push(`#${e.rank} ${m.nickName || m.fullName} (${m.currentTeam})${tag}${prevTxt}${e.votes > 0 ? ` — ${e.votes.toLocaleString("id-ID")} suara` : ""}`);
         });
         lines.push("");
       });
+      const validNonRank = (ed.nonRankEntries || []).filter(en => en.memberId && members.some(m => m.id === en.memberId));
+      if (validNonRank.length > 0) {
+        const lastRank = getSskTotalSlots(ed);
+        lines.push(`=== NON-RANK (${lastRank + 1}-${lastRank + validNonRank.length}) ===`);
+        validNonRank.forEach((en, idx) => {
+          const m = members.find(x => x.id === en.memberId);
+          if (!m) return;
+          const p = prevInfo.prevEd ? prevInfo.rankByMemberId.get(m.id) : null;
+          const prevTxt = p ? ` [Prev #${p}]` : "";
+          lines.push(`#${lastRank + idx + 1} ${m.nickName || m.fullName} (${m.currentTeam})${prevTxt}`);
+        });
+        lines.push("");
+      }
       copyTextToClipboardSafe(lines.join("\n"), `Hasil ${ed.title} berhasil disalin!`);
     }
 
