@@ -17432,64 +17432,156 @@
       return s;
     }
 
-    function buildEventSongTitlesDatalistHtml(listId = "dl-event-song-titles") {
-      const seen = new Set();
-      const items = [];
-      const addTitle = (t, meta = "") => {
-        const clean = String(t || "").trim();
-        const k = clean.toLowerCase();
-        if (!clean || k === "overture" || seen.has(k)) return;
-        seen.add(k);
-        items.push({ title: clean, meta });
+    function getReleaseOrdinalLabelMap() {
+      const map = new Map();
+      const sortChrono = (arr) => [...arr].sort((a, b) => {
+        const da = parseFlexibleDate(a?.releaseDate)?.getTime() ?? Number.POSITIVE_INFINITY;
+        const db = parseFlexibleDate(b?.releaseDate)?.getTime() ?? Number.POSITIVE_INFINITY;
+        if (da !== db) return da - db;
+        return String(a?.code || a?.title || "").localeCompare(String(b?.code || b?.title || ""), "id", { numeric: true, sensitivity: "base" });
+      });
+      const assignGroup = (items, typeLabel) => {
+        sortChrono(items).forEach((rel, idx) => {
+          const ordinal = idx + 1;
+          const shortLabel = `${typeLabel} ke-${ordinal}`;
+          const relTitle = String(rel?.title || "").trim();
+          const hasDistinctTitle = relTitle && relTitle.toLowerCase() !== shortLabel.toLowerCase();
+          map.set(rel.id, {
+            ordinal,
+            type: typeLabel,
+            shortLabel,
+            fullLabel: hasDistinctTitle ? `${shortLabel} · ${relTitle}` : shortLabel
+          });
+        });
       };
+      const singles = (releases || []).filter(r => String(r?.type || "Single").toLowerCase() !== "album");
+      const albums = (releases || []).filter(r => String(r?.type || "").toLowerCase() === "album");
+      assignGroup(singles, "Single");
+      assignGroup(albums, "Album");
+      return map;
+    }
+
+    function getTheaterSetlistSourceLabel(sl) {
+      if (!sl) return "Setlist";
+      const code = String(sl.code || "").trim();
+      const title = String(sl.title || "").trim();
+      if (code && title && !title.toLowerCase().startsWith(code.toLowerCase())) {
+        return `Setlist ${code} ${title}`;
+      }
+      return `Setlist ${title || code}`.trim();
+    }
+
+    function getEventRowTrackDisplayCode(row, fallbackIdx = 0) {
+      const code = String(row?.querySelector('[data-field="code"]')?.value || "").trim().toUpperCase();
+      return code || `M${String(fallbackIdx).padStart(2, "0")}`;
+    }
+
+    function getUsedEventSongKeys(excludeRow = null) {
+      const map = new Map();
+      const rows = [...document.querySelectorAll('#ev-editor-rows .ev-ed-row[data-kind="song"]')];
+      rows.forEach((row, idx) => {
+        if (row === excludeRow) return;
+        const title = String(row.querySelector('[data-field="title"]')?.value || "").trim();
+        const code = getEventRowTrackDisplayCode(row, idx);
+        if (!title || isOvertureTrack({ kind: "song", code, title })) return;
+        const key = normalizeSongLookupKey(title, false);
+        if (key && !map.has(key)) map.set(key, { code, title, row });
+      });
+      return map;
+    }
+
+    function getEventSongCatalogItems() {
+      const relMap = getReleaseOrdinalLabelMap();
+      const byKey = new Map();
       const posInt = (v) => {
         const n = parseInt(v, 10);
         return Number.isFinite(n) && n > 0 ? n : 0;
       };
+      const addEntry = (rawTitle, sourceTag, cnt) => {
+        const clean = String(rawTitle || "").trim();
+        const k = normalizeSongLookupKey(clean, false);
+        if (!clean || !k || k === "overture") return;
+        let existing = byKey.get(k);
+        if (!existing) {
+          existing = { key: k, title: clean, sources: [], count: 0 };
+          byKey.set(k, existing);
+        }
+        if (sourceTag && !existing.sources.includes(sourceTag)) existing.sources.push(sourceTag);
+        if (!existing.count && cnt > 0) existing.count = cnt;
+      };
       (releases || []).forEach(rel => {
+        const info = relMap.get(rel.id);
+        const relTag = info ? info.shortLabel : (String(rel?.type || "").toLowerCase() === "album" ? "Album" : "Single");
+        const relTitle = String(rel?.title || "").trim();
+        const relFullTag = (relTitle && relTitle.toLowerCase() !== relTag.toLowerCase()) ? `${relTag} (${relTitle})` : relTag;
         if (rel?.mainSong?.title) {
           const mIds = Array.isArray(rel.mainSong.memberIds) ? rel.mainSong.memberIds.filter(Boolean) : [];
           const bIds = Array.isArray(rel.mainSong.blockingOrder) ? rel.mainSong.blockingOrder.filter(Boolean) : [];
           const cnt = mIds.length || bIds.length || posInt(rel.mainSong.participantsCount);
-          addTitle(rel.mainSong.title, cnt ? `Tracklist · ${cnt} member` : "Tracklist");
+          const tag = rel.mainSong.title.trim().toLowerCase() === relTitle.toLowerCase() ? relTag : relFullTag;
+          addEntry(rel.mainSong.title, tag, cnt);
         }
         (rel?.couplingSongs || []).forEach(cs => {
           if (!cs?.title) return;
           const cIds = Array.isArray(cs.memberIds) ? cs.memberIds.filter(Boolean) : [];
           const cnt = cIds.length || posInt(cs.participantsCount);
-          addTitle(cs.title, cnt ? `Tracklist · ${cnt} member` : "Tracklist");
+          addEntry(cs.title, relFullTag, cnt);
         });
       });
-      (theaterSetlists || []).forEach(sl => {
+      const sortedSetlists = [...(theaterSetlists || [])].sort((a, b) => Number(Boolean(a.isInactive)) - Number(Boolean(b.isInactive)));
+      sortedSetlists.forEach(sl => {
+        const slTag = getTheaterSetlistSourceLabel(sl);
         (sl?.tracks || []).forEach(tr => {
           if (tr?.kind !== "song" || isOvertureTrack(tr)) return;
           const cnt = posInt(tr.participantsCount) || (Array.isArray(tr.blockingOrder) ? tr.blockingOrder.filter(Boolean).length : 0);
-          addTitle(tr.title, cnt ? `Teater · ${cnt} member` : "Teater");
+          addEntry(tr.title, slTag, cnt);
         });
       });
+      const items = [...byKey.values()].map(it => {
+        const srcText = it.sources.slice(0, 2).join(" · ") + (it.sources.length > 2 ? ` +${it.sources.length - 2}` : "");
+        const meta = [srcText, it.count ? `${it.count} member` : ""].filter(Boolean).join(" · ");
+        return { key: it.key, title: it.title, meta };
+      });
       items.sort((a, b) => a.title.localeCompare(b.title, "id", { sensitivity: "base" }));
+      return items;
+    }
+
+    function buildEventSongTitlesDatalistHtml(listId = "dl-event-song-titles", excludeKeys = null) {
+      const items = getEventSongCatalogItems().filter(it => !excludeKeys || !excludeKeys.has(it.key));
       return `<datalist id="${escapeHtml(listId)}">${items.map(it => `<option value="${escapeHtml(it.title)}">${escapeHtml(it.meta)}</option>`).join("")}</datalist>`;
+    }
+
+    function refreshEventSongDatalistForRow(titleInput) {
+      const dl = document.getElementById("dl-event-song-titles");
+      if (!dl) return;
+      const row = titleInput?.closest(".ev-ed-row");
+      const usedKeys = getUsedEventSongKeys(row);
+      const items = getEventSongCatalogItems().filter(it => !usedKeys.has(it.key));
+      dl.innerHTML = items.map(it => `<option value="${escapeHtml(it.title)}">${escapeHtml(it.meta)}</option>`).join("");
     }
 
     function lookupOriginalSongCenters(rawTitle) {
       const keyExact = normalizeSongLookupKey(rawTitle, false);
       if (!keyExact || keyExact === "overture") return null;
       const keyLoose = normalizeSongLookupKey(rawTitle, true);
+      const relMap = getReleaseOrdinalLabelMap();
       const posInt = (v) => {
         const n = parseInt(v, 10);
         return Number.isFinite(n) && n > 0 ? n : 0;
       };
 
       const tracklistCandidates = [];
-      // Priority 1: Tracklist (Main Song & Coupling Songs)
+      // Priority 1: Single / Album (Main Song & Coupling Songs)
       (releases || []).forEach(rel => {
+        const relInfo = relMap.get(rel.id);
+        const relSourceLabel = relInfo ? relInfo.fullLabel : `${rel.type} · ${rel.title}`;
         if (rel?.mainSong?.title) {
           const mIds = Array.isArray(rel.mainSong.memberIds) ? rel.mainSong.memberIds.filter(Boolean) : [];
           const bIds = Array.isArray(rel.mainSong.blockingOrder) ? rel.mainSong.blockingOrder.filter(Boolean) : [];
           const cnt = mIds.length || bIds.length || posInt(rel.mainSong.participantsCount);
           tracklistCandidates.push({
             title: rel.mainSong.title,
-            sourceLabel: `Tracklist · ${rel.title}`,
+            sourceLabel: relSourceLabel,
             entries: getSongCentersResolved(rel.mainSong),
             participantsCount: cnt
           });
@@ -17500,17 +17592,18 @@
             const cnt = cIds.length || posInt(cs.participantsCount);
             tracklistCandidates.push({
               title: cs.title,
-              sourceLabel: `Tracklist · ${rel.title}`,
+              sourceLabel: relSourceLabel,
               entries: getSongCentersResolved(cs),
               participantsCount: cnt
             });
           }
         });
       });
-      // Priority 2: Teater (Active setlists first, then inactive)
+      // Priority 2: Theater Setlists (Active setlists first, then inactive)
       const theaterCandidates = [];
       const sortedSetlists = [...(theaterSetlists || [])].sort((a, b) => Number(Boolean(a.isInactive)) - Number(Boolean(b.isInactive)));
       sortedSetlists.forEach(sl => {
+        const slSourceLabel = getTheaterSetlistSourceLabel(sl);
         (sl?.tracks || []).forEach(tr => {
           if (tr?.kind !== "song" || isOvertureTrack(tr) || !tr.title) return;
           let entries = getSongCentersResolved(tr);
@@ -17532,7 +17625,7 @@
           }
           theaterCandidates.push({
             title: tr.title,
-            sourceLabel: `Teater · ${sl.title}`,
+            sourceLabel: slSourceLabel,
             entries,
             participantsCount: cnt
           });
@@ -17582,6 +17675,68 @@
       };
     }
 
+    function refreshEventEditorSongStates() {
+      const rows = [...document.querySelectorAll('#ev-editor-rows .ev-ed-row[data-kind="song"]')];
+      const keyToRows = new Map();
+      rows.forEach((row, idx) => {
+        const title = String(row.querySelector('[data-field="title"]')?.value || "").trim();
+        const code = getEventRowTrackDisplayCode(row, idx);
+        if (!title || isOvertureTrack({ kind: "song", code, title })) return;
+        const key = normalizeSongLookupKey(title, false);
+        if (!key) return;
+        if (!keyToRows.has(key)) keyToRows.set(key, []);
+        keyToRows.get(key).push({ row, code, title });
+      });
+
+      rows.forEach((row, idx) => {
+        const titleInput = row.querySelector('[data-field="title"]');
+        const metaEl = row.querySelector('[data-role="ev-song-meta"]');
+        const title = String(titleInput?.value || "").trim();
+        const code = getEventRowTrackDisplayCode(row, idx);
+        const isOv = isOvertureTrack({ kind: "song", code, title });
+        const key = (!isOv && title) ? normalizeSongLookupKey(title, false) : "";
+        const group = key ? (keyToRows.get(key) || []) : [];
+        const others = group.filter(g => g.row !== row);
+
+        if (others.length > 0) {
+          row.classList.add("border-[#E11D48]", "bg-[#FFF5F7]");
+          row.classList.remove("border-[#E2ECE6]", "bg-white");
+          if (titleInput) titleInput.classList.add("border-[#E11D48]");
+          if (metaEl) {
+            metaEl.textContent = `Duplikat dengan ${others.map(o => o.code).join(", ")} — setiap M wajib berbeda`;
+            metaEl.className = "text-[9.5px] leading-tight text-[#B91B46] font-semibold truncate";
+          }
+          return;
+        }
+
+        row.classList.remove("border-[#E11D48]", "bg-[#FFF5F7]");
+        row.classList.add("border-[#E2ECE6]", "bg-white");
+        if (titleInput) titleInput.classList.remove("border-[#E11D48]");
+
+        if (!metaEl) return;
+        if (isOv || !title) {
+          metaEl.textContent = "";
+          metaEl.className = "text-[9.5px] leading-tight text-[#2F6B50] truncate hidden";
+          return;
+        }
+        const found = lookupOriginalSongCenters(title);
+        if (found) {
+          const metaParts = [found.sourceLabel];
+          if (found.participantsCount > 0) metaParts.push(`${found.participantsCount} member`);
+          metaEl.textContent = metaParts.join(" · ");
+          metaEl.className = "text-[9.5px] leading-tight text-[#2F6B50] truncate";
+        } else {
+          metaEl.textContent = "";
+          metaEl.className = "text-[9.5px] leading-tight text-[#2F6B50] truncate hidden";
+        }
+      });
+    }
+
+    function removeEventEditorRow(btn) {
+      btn?.closest(".ev-ed-row")?.remove();
+      refreshEventEditorSongStates();
+    }
+
     function handleEventSongTitleAutoCenter(titleInput, isBlurOrChange = false) {
       const row = titleInput?.closest(".ev-ed-row");
       if (!row || row.dataset.kind !== "song") return;
@@ -17589,6 +17744,7 @@
       const countInput = row.querySelector('[data-field="count"]');
 
       const rawTitle = String(titleInput.value || "").trim();
+      const rowCode = getEventRowTrackDisplayCode(row);
       if (!rawTitle) {
         if (widget && widget.getAttribute("data-center-autofilled") === "1") {
           const chipsWrap = widget.querySelector("[data-role='mc-chips']");
@@ -17599,13 +17755,43 @@
           countInput.value = "";
           countInput.removeAttribute("data-count-autofilled");
         }
+        refreshEventEditorSongStates();
         return;
       }
 
+      if (!isOvertureTrack({ kind: "song", code: rowCode, title: rawTitle })) {
+        const key = normalizeSongLookupKey(rawTitle, false);
+        const usedMap = getUsedEventSongKeys(row);
+        const dup = key ? usedMap.get(key) : null;
+        if (dup) {
+          if (isBlurOrChange) {
+            titleInput.value = "";
+            if (widget && widget.getAttribute("data-center-autofilled") === "1") {
+              const chipsWrap = widget.querySelector("[data-role='mc-chips']");
+              if (chipsWrap) chipsWrap.innerHTML = "";
+              widget.removeAttribute("data-center-autofilled");
+            }
+            if (countInput && countInput.getAttribute("data-count-autofilled") === "1") {
+              countInput.value = "";
+              countInput.removeAttribute("data-count-autofilled");
+            }
+            showToast(`Lagu "${rawTitle}" sudah dipakai di ${dup.code}! Setiap lagu antar M harus berbeda.`, "error");
+          }
+          refreshEventEditorSongStates();
+          return;
+        }
+      }
+
       const found = lookupOriginalSongCenters(rawTitle);
-      if (!found) return;
+      if (!found) {
+        refreshEventEditorSongStates();
+        return;
+      }
       // On typing (not blur/change), only trigger on exact match to avoid premature fills while typing
-      if (!isBlurOrChange && normalizeSongLookupKey(rawTitle, false) !== normalizeSongLookupKey(found.matchedTitle, false)) return;
+      if (!isBlurOrChange && normalizeSongLookupKey(rawTitle, false) !== normalizeSongLookupKey(found.matchedTitle, false)) {
+        refreshEventEditorSongStates();
+        return;
+      }
 
       let filledCenter = false;
       let filledCount = false;
@@ -17649,6 +17835,8 @@
           filledCount = true;
         }
       }
+
+      refreshEventEditorSongStates();
 
       if (isBlurOrChange) {
         const parts = [];
@@ -17754,16 +17942,23 @@
       }
       const rawCnt = tr.participantsCount;
       const countVal = isOv || rawCnt === undefined || rawCnt === null || rawCnt === "" || Number(rawCnt) === 0 ? "" : String(rawCnt);
+      const songMetaFound = (!isOv && tr.title) ? lookupOriginalSongCenters(tr.title) : null;
+      const songMetaText = songMetaFound
+        ? [songMetaFound.sourceLabel, songMetaFound.participantsCount > 0 ? `${songMetaFound.participantsCount} member` : ""].filter(Boolean).join(" · ")
+        : "";
       return `
         <div class="ev-ed-row flex flex-wrap sm:flex-nowrap items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#E2ECE6]" data-kind="song" data-is-overture="${isOv ? '1' : '0'}" data-id="${escapeHtml(tr.id)}">
           ${moveBtns}
-          <input data-field="code" value="${escapeHtml(tr.code)}" oninput="syncEventRowOvertureMode(this)" class="w-16 text-[11px] font-bold text-center border border-[#D4E2DA] rounded-lg px-1.5 py-1 uppercase tabular-nums shrink-0" placeholder="M01" />
-          <input data-field="title" list="dl-event-song-titles" value="${escapeHtml(tr.title)}" oninput="syncEventRowOvertureMode(this);handleEventSongTitleAutoCenter(this, false)" onchange="syncEventRowOvertureMode(this);handleEventSongTitleAutoCenter(this, true)" class="flex-1 text-[11.5px] border border-[#D4E2DA] rounded-lg px-2 py-1 min-w-[110px]" placeholder="Judul lagu (auto-center dari Tracklist/Teater)..." />
+          <input data-field="code" value="${escapeHtml(tr.code)}" oninput="syncEventRowOvertureMode(this);refreshEventEditorSongStates()" class="w-16 text-[11px] font-bold text-center border border-[#D4E2DA] rounded-lg px-1.5 py-1 uppercase tabular-nums shrink-0" placeholder="M01" />
+          <div class="flex-1 min-w-[120px] flex flex-col gap-0.5">
+            <input data-field="title" list="dl-event-song-titles" value="${escapeHtml(tr.title)}" onfocus="refreshEventSongDatalistForRow(this)" oninput="syncEventRowOvertureMode(this);handleEventSongTitleAutoCenter(this, false)" onchange="syncEventRowOvertureMode(this);handleEventSongTitleAutoCenter(this, true)" class="w-full text-[11.5px] border border-[#D4E2DA] rounded-lg px-2 py-1" placeholder="Judul lagu (Single/Album/Setlist)..." />
+            <span data-role="ev-song-meta" class="text-[9.5px] leading-tight text-[#2F6B50] truncate ${songMetaText ? '' : 'hidden'}">${escapeHtml(songMetaText)}</span>
+          </div>
           <div class="${ovHideClass} w-full sm:w-52 shrink-0">
             ${buildMultiCenterWidgetHtml({ scope: "event", listId: "dl-event-center", entries: centerEntries, placeholder: "+ Center...", compact: true })}
           </div>
-          <input data-field="count" type="number" min="1" value="${escapeHtml(countVal)}" placeholder="" ${tr._isDefaultCount ? 'data-count-is-default="1"' : ''} oninput="this.removeAttribute('data-count-autofilled');this.removeAttribute('data-count-is-default')" class="${ovHideClass} no-spin w-12 text-[11px] text-center border border-[#D4E2DA] rounded-lg px-1 py-1 tabular-nums shrink-0" title="Jumlah partisipan (otomatis dari Tracklist/Teater)" />
-          <button type="button" onclick="this.closest('.ev-ed-row').remove()" class="text-[#B91B46] font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
+          <input data-field="count" type="number" min="1" value="${escapeHtml(countVal)}" placeholder="" ${tr._isDefaultCount ? 'data-count-is-default="1"' : ''} oninput="this.removeAttribute('data-count-autofilled');this.removeAttribute('data-count-is-default')" class="${ovHideClass} no-spin w-12 text-[11px] text-center border border-[#D4E2DA] rounded-lg px-1 py-1 tabular-nums shrink-0" title="Jumlah partisipan (otomatis dari Single/Album/Setlist)" />
+          <button type="button" onclick="removeEventEditorRow(this)" class="text-[#B91B46] font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
         </div>
       `;
     }
@@ -17865,12 +18060,14 @@
         `,
         "max-w-4xl"
       );
+      refreshEventEditorSongStates();
     }
 
     function applyEventPreset(preset) {
       const box = document.getElementById("ev-editor-rows");
       if (!box) return;
       box.innerHTML = createEventTemplateTracks(preset).map(t => createEventEditorRowHtml(t)).join("");
+      refreshEventEditorSongStates();
     }
 
     function handleEventVtrAncCodeChange(sel) {
@@ -17909,6 +18106,26 @@
       if (oldEv) (oldEv.tracks || []).forEach(t => oldMap.set(t.id, t));
 
       const rows = [...document.querySelectorAll("#ev-editor-rows .ev-ed-row")];
+      // Guard: prevent saving duplicate songs across different M-tracks
+      const seenSongKeys = new Map();
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        if (row.dataset.kind !== "song") continue;
+        const code = getEventRowTrackDisplayCode(row, i);
+        const title = String(row.querySelector('[data-field="title"]')?.value || "").trim();
+        if (!title || isOvertureTrack({ kind: "song", code, title })) continue;
+        const key = normalizeSongLookupKey(title, false);
+        if (!key) continue;
+        if (seenSongKeys.has(key)) {
+          const prevHit = seenSongKeys.get(key);
+          refreshEventEditorSongStates();
+          row.scrollIntoView({ behavior: "smooth", block: "center" });
+          row.querySelector('[data-field="title"]')?.focus();
+          showToast(`Tidak bisa disimpan: lagu "${title}" duplikat di ${prevHit.code} dan ${code}. Pastikan setiap M berbeda!`, "error");
+          return;
+        }
+        seenSongKeys.set(key, { code, title, row });
+      }
       const tracks = rows.map((row, idx) => {
         const id = row.dataset.id || uid("etr");
         const kind = row.dataset.kind;
