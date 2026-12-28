@@ -3585,9 +3585,78 @@
         defaultBlockingTrackId: validDefId,
         defaultMemberCount,
         lockedMovedMembers,
+        m03AitakattaRestoredV1: Boolean(sl?.m03AitakattaRestoredV1),
         m01Blocking,
         tracks
       };
+    }
+
+    function ensureTra1M03AitakattaBlockingRestored({ persist = false } = {}) {
+      if (!Array.isArray(theaterSetlists) || !theaterSetlists.length) return false;
+      let changed = false;
+      theaterSetlists.forEach(sl => {
+        if (!sl || sl.m03AitakattaRestoredV1) return;
+        const isTra1Aitakatta = /^tra1$/i.test(String(sl.code || "").trim())
+          || /aitakatt?a/i.test(String(sl.title || "").trim());
+        if (!isTra1Aitakatta || !Array.isArray(sl.tracks)) return;
+
+        const m03 = sl.tracks.find(t =>
+          t && t.kind === "song" && !t.isUnit && !isOvertureTrack(t)
+          && /^m0?3$/i.test(String(t.code || "").trim())
+          && /aitakatt?a/i.test(String(t.title || "").trim())
+        );
+        if (!m03 || m03.blockingSonichiCleared) return;
+
+        const targetRows = getM01BlockingMaxRows(m03);
+        if (targetRows < 12) return;
+
+        const curRows = Array.isArray(m03.blockingMatrix) ? m03.blockingMatrix : [];
+        const curSonichiFilled = curRows.slice(0, targetRows).filter(r => String(r?.sonichi || "").trim() !== "").length;
+        if (curSonichiFilled >= targetRows) {
+          sl.m03AitakattaRestoredV1 = true;
+          return;
+        }
+
+        const otherGroupTracks = sl.tracks.filter(t =>
+          t && t.id !== m03.id && t.kind === "song" && !t.isUnit && !isOvertureTrack(t)
+          && getM01BlockingMaxRows(t) === targetRows
+          && Array.isArray(t.blockingMatrix) && t.blockingMatrix.length >= targetRows
+          && t.blockingMatrix.slice(0, targetRows).every(r => String(r?.sonichi || "").trim() !== "")
+        );
+        const srcTrack = otherGroupTracks.find(t => /^m0?9$/i.test(String(t.code || "").trim())) || otherGroupTracks[0] || null;
+        if (!srcTrack) return;
+
+        const srcExtraCount = getTrackExtraBackupCount(sl, srcTrack);
+        const cloned = [];
+        for (let i = 0; i < targetRows; i++) {
+          const sr = srcTrack.blockingMatrix.find(r => Number(r?.pos) === i + 1) || srcTrack.blockingMatrix[i] || {};
+          const extras = [];
+          for (let ei = 0; ei < srcExtraCount; ei++) {
+            extras.push(Array.isArray(sr.extras) ? String(sr.extras[ei] || "").trim() : "");
+          }
+          cloned.push({
+            pos: i + 1,
+            sonichi: String(sr.sonichi || "").trim(),
+            backup1: String(sr.backup1 || "").trim(),
+            backup2: String(sr.backup2 || "").trim(),
+            extras
+          });
+        }
+
+        m03.extraBackupCount = srcExtraCount;
+        m03.blockingMatrix = cloned;
+        m03.blockingSonichiCleared = false;
+        syncTrackBlockingToMeta(sl, m03);
+        sl.m03AitakattaRestoredV1 = true;
+        changed = true;
+      });
+
+      if (changed && persist) {
+        if (typeof saveTheaterSetlists === "function") saveTheaterSetlists();
+        if (typeof syncCenterHistoryToMembers === "function") syncCenterHistoryToMembers();
+        if (typeof saveMembers === "function") saveMembers();
+      }
+      return changed;
     }
 
     function setlistHasMemberInBlocking(sl, memberId) {
@@ -10621,6 +10690,14 @@
           }, 700);
         }
       }
+      if (typeof ensureTra1M03AitakattaBlockingRestored === "function") {
+        const restoredM03 = ensureTra1M03AitakattaBlockingRestored({ persist: false });
+        if (restoredM03) {
+          setTimeout(() => {
+            if (typeof scheduleServerPush === "function") scheduleServerPush("theater");
+          }, 750);
+        }
+      }
     }
 
     function rerenderAllPortalViews() {
@@ -12894,11 +12971,22 @@
               const otherSongs = songList.filter(sg => sg.id !== activeTrack.id);
               const savedSrcId = (window._tbLastCopySourceBySetlist && window._tbLastCopySourceBySetlist[selected.id]) || "";
               const validSavedSrc = otherSongs.find(sg => sg.id === savedSrcId) || null;
-              const firstFilledSrc = otherSongs.find(sg => {
+              const activeMaxRows = getM01BlockingMaxRows(activeTrack);
+              const isFilledSrc = (sg) => {
                 const cols = getM01ColumnMetaList(selected, sg);
                 return cols.some(c => countFilledInM01Column(selected, c.key, sg) > 0);
-              }) || null;
-              const defaultSrc = validSavedSrc || firstFilledSrc || otherSongs[0];
+              };
+              const firstMatchedFilledSrc = otherSongs.find(sg =>
+                Boolean(sg.isUnit) === Boolean(activeTrack.isUnit)
+                && getM01BlockingMaxRows(sg) === activeMaxRows
+                && isFilledSrc(sg)
+              ) || null;
+              const firstSameTypeFilledSrc = otherSongs.find(sg =>
+                Boolean(sg.isUnit) === Boolean(activeTrack.isUnit)
+                && isFilledSrc(sg)
+              ) || null;
+              const firstFilledSrc = otherSongs.find(isFilledSrc) || null;
+              const defaultSrc = validSavedSrc || firstMatchedFilledSrc || firstSameTypeFilledSrc || firstFilledSrc || otherSongs[0];
               return `
                 <div class="px-3 py-1.5 border-b border-[#DCE8E1] bg-[#F7FBF9] flex flex-wrap items-center justify-center gap-1.5 text-[10.5px]">
                   <span class="font-bold text-[#496054] whitespace-nowrap">Samakan dengan:</span>
@@ -13046,6 +13134,10 @@
     }
 
     function renderTheater() {
+      if (typeof ensureTra1M03AitakattaBlockingRestored === "function" && !window._restoringTra1M03) {
+        window._restoringTra1M03 = true;
+        try { ensureTra1M03AitakattaBlockingRestored({ persist: true }); } finally { window._restoringTra1M03 = false; }
+      }
       const tabsEl = document.getElementById("theater-category-tabs");
       if (tabsEl) {
         tabsEl.innerHTML = renderTheaterCategoryTabsHtml();
@@ -13700,6 +13792,7 @@
         defaultBlockingTrackId: rawDefTrackId,
         defaultMemberCount,
         lockedMovedMembers: existingSl && existingSl.lockedMovedMembers ? existingSl.lockedMovedMembers : {},
+        m03AitakattaRestoredV1: Boolean(existingSl?.m03AitakattaRestoredV1),
         m01Blocking: existingSl && Array.isArray(existingSl.m01Blocking) ? existingSl.m01Blocking : [],
         tracks
       };
