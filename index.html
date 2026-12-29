@@ -6450,6 +6450,73 @@
       showToast("Draf Shuffle Team otomatis berhasil disusun.", "success");
     }
 
+    function isJan2022GrandShuffleTeamSRecord(rec) {
+      if (!rec || typeof rec !== "object") return false;
+      const iso = formatDateToInputISO(String(rec.dateIso || rec.dateLabel || "").trim());
+      if (iso !== "2022-01-01") return false;
+      if (!/grand shuffle team/i.test(String(rec.title || "").trim())) return false;
+      const moves = Array.isArray(rec.moves) ? rec.moves : [];
+      return moves.length === 0 || moves.some(mv => normalizeTeamName(mv?.toTeam) === "Team S");
+    }
+
+    function ensureJan2022TeamSShuffleRemoved({ persist = false } = {}) {
+      let touchedHistory = false;
+      let touchedMembers = false;
+      let touchedSetlists = false;
+
+      if (Array.isArray(shuffleHistory) && shuffleHistory.length) {
+        const nextHist = shuffleHistory.filter(h => !isJan2022GrandShuffleTeamSRecord(h));
+        if (nextHist.length !== shuffleHistory.length) {
+          shuffleHistory = nextHist;
+          touchedHistory = true;
+        }
+      }
+
+      if (Array.isArray(members) && members.length) {
+        members.forEach(m => {
+          if (!m || !Array.isArray(m.teamHistory) || !m.teamHistory.length) return;
+          const nextTh = m.teamHistory.filter(h => {
+            const iso = formatDateToInputISO(String(h?.date || "").trim());
+            const isTarget = iso === "2022-01-01"
+              && normalizeTeamName(h?.team) === "Team S"
+              && /grand shuffle team/i.test(String(h?.note || "").trim());
+            return !isTarget;
+          });
+          if (nextTh.length !== m.teamHistory.length) {
+            m.teamHistory = nextTh;
+            touchedMembers = true;
+          }
+        });
+      }
+
+      if (Array.isArray(theaterSetlists) && theaterSetlists.length) {
+        theaterSetlists.forEach(sl => {
+          if (!sl || !sl.lockedMovedMembers || typeof sl.lockedMovedMembers !== "object") return;
+          Object.values(sl.lockedMovedMembers).forEach(lk => {
+            if (!lk || typeof lk !== "object") return;
+            const iso = formatDateToInputISO(String(lk.date || "").trim());
+            if (
+              iso === "2022-01-01"
+              && normalizeTeamName(lk.toTeam) === "Team S"
+              && /grand shuffle team/i.test(String(lk.reason || "").trim())
+            ) {
+              lk.date = "2022-02-01";
+              lk.reason = "SUB48 Team S Formation (Promosi)";
+              touchedSetlists = true;
+            }
+          });
+        });
+      }
+
+      const changed = touchedHistory || touchedMembers || touchedSetlists;
+      if (changed && persist) {
+        if (touchedHistory && typeof saveShuffleHistory === "function") saveShuffleHistory();
+        if (touchedMembers && typeof saveMembers === "function") saveMembers();
+        if (touchedSetlists && typeof saveTheaterSetlists === "function") saveTheaterSetlists();
+      }
+      return { changed, touchedHistory, touchedMembers, touchedSetlists };
+    }
+
     function syncShuffleTeamByReferenceDate(opts = {}) {
       const silent = Boolean(opts.silent);
       const result = { changed: false, activatedCount: 0, revertedCount: 0, activatedTitles: [], revertedTitles: [] };
@@ -6817,20 +6884,124 @@
       copyTextToClipboardSafe(lines.join("\n").trim(), "Teks pengumuman Shuffle Team berhasil disalin.");
     }
 
-    function deleteShuffleHistoryItem(id) {
-      const before = shuffleHistory.length;
-      shuffleHistory = shuffleHistory.filter(h => h.id !== id);
-      if (shuffleHistory.length !== before) {
-        saveShuffleHistory();
-        renderShuffleTeamView();
-        showToast("Catatan riwayat shuffle dihapus.", "info");
+    function setShuffleSubTab(tab) {
+      uiState.shuffleSubTab = tab === "history" ? "history" : "draft";
+      renderShuffleTeamView();
+    }
+
+    function handleShuffleHistorySearch(val) {
+      uiState.shuffleHistorySearch = String(val || "");
+      renderShuffleTeamView();
+      const input = document.getElementById("shuffle-history-search-input");
+      if (input) {
+        input.focus();
+        const len = input.value.length;
+        try { input.setSelectionRange(len, len); } catch (e) {}
       }
     }
 
+    function setShuffleHistoryStatusFilter(status) {
+      uiState.shuffleHistoryStatus = status || "all";
+      renderShuffleTeamView();
+    }
+
+    function copyShuffleHistoryItemText(id) {
+      const h = shuffleHistory.find(x => x.id === id);
+      if (!h) return;
+      const lines = [
+        `${h.title || "Shuffle Team"}`,
+        `Tanggal Berlaku: ${h.dateLabel || formatShortDateID(h.dateIso)}`,
+        `Total Perubahan: ${h.totalChanges || (Array.isArray(h.moves) ? h.moves.length : 0)}`,
+        ""
+      ];
+      (Array.isArray(h.moves) ? h.moves : []).forEach(mv => {
+        const label = mv.kind === "kapten"
+          ? `Kapten ${mv.toTeam}`
+          : `${mv.fromTeam} → ${mv.toTeam} (${mv.kind === "promosi" ? "Promosi" : (mv.kind === "demosi" ? "Demosi" : "Transfer")})`;
+        const capNote = mv.capChanged && mv.kind !== "kapten" ? (mv.toCap ? " [Kapten Baru]" : " [Lepas Kapten]") : "";
+        lines.push(`- ${mv.name}: ${label}${capNote}`);
+      });
+      copyTextToClipboardSafe(lines.join("\n").trim(), "Detail histori shuffle berhasil disalin.");
+    }
+
+    function deleteShuffleHistoryItem(id) {
+      const h = shuffleHistory.find(x => x.id === id);
+      if (!h) return;
+      openModal(
+        "Hapus Arsip Histori Shuffle",
+        `${h.title || "Shuffle Team"} · ${h.dateLabel || formatShortDateID(h.dateIso)}`,
+        `
+          <form onsubmit="confirmDeleteShuffleHistoryItem(event, '${escapeHtml(h.id)}')" class="space-y-4">
+            <p class="text-xs text-[#374840] leading-relaxed">
+              Yakin ingin menghapus arsip shuffle <strong>${escapeHtml(h.title || "Shuffle Team")}</strong> (${escapeHtml(h.dateLabel || formatShortDateID(h.dateIso))}, <strong>${h.totalChanges || (Array.isArray(h.moves) ? h.moves.length : 0)}</strong> perubahan)?
+            </p>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-[#FFF6F8] border border-[#F3CFD9] text-xs text-[#45564E] cursor-pointer">
+              <input type="checkbox" name="removeMemberHistory" checked class="mt-0.5 accent-[#C71F4C]" />
+              <span>Hapus juga catatan perpindahan ini dari <strong>Histori Tim</strong> pada profil member terkait (tim saat ini tidak diubah).</span>
+            </label>
+            <div class="flex justify-end gap-2 pt-2 border-t border-[#E3ECE7]">
+              <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-[#C71F4C] hover:bg-[#A6173D] text-white text-xs font-semibold cursor-pointer">Hapus Arsip</button>
+            </div>
+          </form>
+        `,
+        "max-w-2xl"
+      );
+    }
+
+    function confirmDeleteShuffleHistoryItem(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const removeMemberHistory = Boolean(fd.get("removeMemberHistory"));
+      const target = shuffleHistory.find(h => h.id === id);
+      if (!target) { closeModal(); return; }
+
+      let removedFromMembers = 0;
+      if (removeMemberHistory && Array.isArray(members)) {
+        const targetIso = formatDateToInputISO(String(target.dateIso || target.dateLabel || "").trim());
+        const targetTitle = String(target.title || "Shuffle Team").trim().toLowerCase();
+        const affectedIds = new Set((Array.isArray(target.moves) ? target.moves : []).map(mv => mv.memberId).filter(Boolean));
+        members.forEach(m => {
+          if (!m || !Array.isArray(m.teamHistory) || (affectedIds.size && !affectedIds.has(m.id))) return;
+          const nextTh = m.teamHistory.filter(th => {
+            const thIso = formatDateToInputISO(String(th?.date || "").trim());
+            const thNote = String(th?.note || "").trim().toLowerCase();
+            const matchDate = !targetIso || thIso === targetIso;
+            const matchNote = targetTitle && thNote.startsWith(targetTitle);
+            return !(matchDate && matchNote);
+          });
+          if (nextTh.length !== m.teamHistory.length) {
+            removedFromMembers += m.teamHistory.length - nextTh.length;
+            m.teamHistory = nextTh;
+          }
+        });
+      }
+
+      shuffleHistory = shuffleHistory.filter(h => h.id !== id);
+      saveShuffleHistory();
+      if (removedFromMembers > 0) {
+        saveMembers();
+        if (typeof renderMembers === "function") renderMembers();
+      }
+      closeModal();
+      renderShuffleTeamView();
+      showToast(
+        removedFromMembers > 0
+          ? `Arsip shuffle dihapus beserta ${removedFromMembers} catatan histori member.`
+          : "Catatan riwayat shuffle dihapus.",
+        "info"
+      );
+    }
+
     function renderShuffleTeamView() {
+      if (typeof ensureJan2022TeamSShuffleRemoved === "function" && !window._cleaningJan2022Shuffle) {
+        window._cleaningJan2022Shuffle = true;
+        try { ensureJan2022TeamSShuffleRemoved({ persist: true }); } finally { window._cleaningJan2022Shuffle = false; }
+      }
       const pane = document.getElementById("info-shuffle-pane");
       if (!pane) return;
 
+      const subTab = uiState.shuffleSubTab === "history" ? "history" : "draft";
       const diff = computeShuffleDiff();
       const query = (uiState.shuffleSearch || "").trim().toLowerCase();
       const onlyChanged = Boolean(uiState.shuffleOnlyChanged);
@@ -7021,14 +7192,165 @@
       }).join("");
 
       const curRefIso = getEffectiveReferenceDateIso();
-      const historyHtml = shuffleHistory.length === 0
+      const sortedHistory = [...shuffleHistory].sort((a, b) => {
+        const da = formatDateToInputISO(String(a?.dateIso || a?.dateLabel || "")) || "";
+        const db = formatDateToInputISO(String(b?.dateIso || b?.dateLabel || "")) || "";
+        return db.localeCompare(da);
+      });
+      const subTabBarHtml = `
+        <section class="glass-shell rounded-[18px] p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#EEF4F0]">
+            <button
+              type="button"
+              onclick="setShuffleSubTab('draft')"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${subTab === 'draft' ? 'bg-[#0E5A3A] text-white shadow-sm' : 'text-[#45564E] hover:bg-white/70'}"
+            >Draf Shuffle</button>
+            <button
+              type="button"
+              onclick="setShuffleSubTab('history')"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${subTab === 'history' ? 'bg-[#0E5A3A] text-white shadow-sm' : 'text-[#45564E] hover:bg-white/70'}"
+            >
+              <span>Histori Shuffle</span>
+              <span class="px-1.5 py-[1px] rounded-full text-[10px] font-extrabold tabular-nums ${subTab === 'history' ? 'bg-white/25 text-white' : 'bg-white text-[#17231D]'}">${sortedHistory.length}</span>
+            </button>
+          </div>
+          <span class="text-[11px] text-[#63746B] tabular-nums px-1">Tanggal Acuan: <strong class="text-[#17231D]">${escapeHtml(formatShortDateID(curRefIso))}</strong></span>
+        </section>
+      `;
+
+      if (subTab === "history") {
+        const histQuery = String(uiState.shuffleHistorySearch || "").trim().toLowerCase();
+        const histStatus = uiState.shuffleHistoryStatus || "all";
+        const enriched = sortedHistory.map(h => {
+          const isoNorm = formatDateToInputISO(String(h?.dateIso || h?.dateLabel || "")) || "";
+          const isPending = h.status === "pending" || Boolean(isoNorm && isoNorm > curRefIso);
+          const moves = Array.isArray(h.moves) ? h.moves : [];
+          const promosiCnt = moves.filter(mv => mv.kind === "promosi").length;
+          const transferCnt = moves.filter(mv => mv.kind === "transfer" || mv.kind === "shuffle").length;
+          const demosiCnt = moves.filter(mv => mv.kind === "demosi").length;
+          const kaptenCnt = moves.filter(mv => mv.kind === "kapten" || mv.capChanged).length;
+          return { h, isPending, moves, promosiCnt, transferCnt, demosiCnt, kaptenCnt };
+        });
+        const appliedCount = enriched.filter(x => !x.isPending).length;
+        const pendingCount = enriched.filter(x => x.isPending).length;
+        const totalMovesAll = enriched.reduce((s, x) => s + (Number(x.h.totalChanges) || x.moves.length), 0);
+        const totalPromosiAll = enriched.reduce((s, x) => s + x.promosiCnt, 0);
+        const totalTransferAll = enriched.reduce((s, x) => s + x.transferCnt, 0);
+        const totalDemosiAll = enriched.reduce((s, x) => s + x.demosiCnt, 0);
+
+        const filteredHist = enriched.filter(({ h, isPending, moves }) => {
+          if (histStatus === "applied" && isPending) return false;
+          if (histStatus === "pending" && !isPending) return false;
+          if (!histQuery) return true;
+          const hay = [
+            h.title || "",
+            h.dateLabel || "",
+            h.dateIso || "",
+            ...moves.map(mv => `${mv.name || ""} ${mv.fromTeam || ""} ${mv.toTeam || ""} ${mv.kind || ""}`)
+          ].join(" ").toLowerCase();
+          return hay.includes(histQuery);
+        });
+
+        const historyCardsHtml = filteredHist.length === 0
+          ? `<div class="glass-shell rounded-[18px] p-8 text-center text-xs text-[#63746B]">${sortedHistory.length === 0 ? "Belum ada arsip Histori Shuffle Team." : "Tidak ada histori shuffle yang cocok dengan pencarian/filter."}</div>`
+          : filteredHist.map(({ h, isPending, moves, promosiCnt, transferCnt, demosiCnt, kaptenCnt }) => `
+            <article class="glass-shell rounded-[20px] p-4 space-y-3 animate-in">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 pb-2.5 border-b border-[#E3ECE7]">
+                <div class="min-w-0 space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-display font-bold text-sm sm:text-base text-[#17231D]">${escapeHtml(h.title || "Shuffle Team")}</h3>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPending ? 'bg-[#FFF3D1] text-[#8C6200] border border-[#ECCB7A]' : 'bg-[#E7F6EE] text-[#17643C] border border-[#BCE2CD]'}">${isPending ? 'Terjadwal' : 'Berlaku'}</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#51625A] tabular-nums">
+                    <span>Tanggal Berlaku: <strong class="text-[#17231D]">${escapeHtml(h.dateLabel || formatShortDateID(h.dateIso))}</strong></span>
+                    <span>Total: <strong class="text-[#17231D]">${Number(h.totalChanges) || moves.length} perubahan</strong></span>
+                    ${promosiCnt > 0 ? `<span class="text-[#17643C] font-semibold">Promosi ${promosiCnt}</span>` : ''}
+                    ${transferCnt > 0 ? `<span class="text-[#284463] font-semibold">Transfer ${transferCnt}</span>` : ''}
+                    ${demosiCnt > 0 ? `<span class="text-[#A81C44] font-semibold">Demosi ${demosiCnt}</span>` : ''}
+                    ${kaptenCnt > 0 ? `<span class="text-[#8C6200] font-semibold">Kapten ${kaptenCnt}</span>` : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="copyShuffleHistoryItemText('${escapeHtml(h.id)}')" class="btn-soft px-3 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer">Salin</button>
+                  <button type="button" onclick="deleteShuffleHistoryItem('${escapeHtml(h.id)}')" class="px-3 py-1.5 rounded-xl bg-[#FFF0F4] text-[#C71F4C] border border-[#F3C5D2] hover:bg-[#FCE0E8] text-[11px] font-semibold cursor-pointer">Hapus</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                ${moves.map(mv => {
+                  const fromSt = getTeamStyle(mv.fromTeam);
+                  const toSt = getTeamStyle(mv.toTeam);
+                  const kindLabel = mv.kind === "promosi" ? "Promosi" : (mv.kind === "demosi" ? "Demosi" : (mv.kind === "kapten" ? "Kapten" : "Transfer"));
+                  const kindCls = mv.kind === "promosi"
+                    ? "bg-[#E7F6EE] text-[#17643C] border-[#BCE2CD]"
+                    : (mv.kind === "demosi"
+                      ? "bg-[#FFF0F4] text-[#A81C44] border-[#F3C5D2]"
+                      : (mv.kind === "kapten"
+                        ? "bg-[#FFF6DF] text-[#8A5A00] border-[#ECD18A]"
+                        : "bg-[#EDF5FC] text-[#1D5687] border-[#B7D5EE]"));
+                  return `
+                    <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white border border-[#E3ECE7] text-xs">
+                      <div class="min-w-0">
+                        <p class="font-bold text-[#17231D] truncate">${escapeHtml(mv.name || "-")}</p>
+                        <p class="text-[10.5px] font-semibold truncate">
+                          ${mv.kind === "kapten"
+                            ? `<span style="color:${toSt.hex}">${escapeHtml(mv.toTeam || "-")}</span>`
+                            : `<span style="color:${fromSt.hex}">${escapeHtml(mv.fromTeam || "-")}</span> <span class="text-[#9AA8A1]">→</span> <span style="color:${toSt.hex}">${escapeHtml(mv.toTeam || "-")}</span>`}
+                          ${mv.capChanged && mv.kind !== "kapten" ? `<span class="text-[#8C6200]"> · ${mv.toCap ? 'Kapten' : 'Lepas Kpt'}</span>` : ''}
+                        </p>
+                      </div>
+                      <span class="px-1.5 py-0.5 rounded-md border text-[9.5px] font-bold shrink-0 ${kindCls}">${escapeHtml(kindLabel)}</span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </article>
+          `).join("");
+
+        pane.innerHTML = `
+          ${subTabBarHtml}
+          <section class="glass-shell rounded-[18px] p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#51625A] tabular-nums">
+              <span>Arsip <strong class="font-display font-bold text-[#17231D]">${sortedHistory.length}</strong></span>
+              <span class="text-[#17643C]">Berlaku <strong class="font-bold">${appliedCount}</strong></span>
+              <span class="text-[#8C6200]">Terjadwal <strong class="font-bold">${pendingCount}</strong></span>
+              <span>Perubahan <strong class="font-bold text-[#17231D]">${totalMovesAll}</strong></span>
+              <span class="text-[#17643C]">Promosi <strong class="font-bold">${totalPromosiAll}</strong></span>
+              <span class="text-[#284463]">Transfer <strong class="font-bold">${totalTransferAll}</strong></span>
+              <span class="text-[#A81C44]">Demosi <strong class="font-bold">${totalDemosiAll}</strong></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center gap-1 p-0.5 rounded-xl bg-[#EEF4F0] text-[11px] font-semibold">
+                ${[["all", "Semua"], ["applied", "Berlaku"], ["pending", "Terjadwal"]].map(([val, lbl]) => `
+                  <button type="button" onclick="setShuffleHistoryStatusFilter('${val}')" class="px-2.5 py-1 rounded-lg cursor-pointer ${histStatus === val ? 'bg-[#17231D] text-white' : 'text-[#45564E] hover:bg-white/70'}">${lbl}</button>
+                `).join("")}
+              </div>
+              <input
+                id="shuffle-history-search-input"
+                type="search"
+                value="${escapeHtml(uiState.shuffleHistorySearch || "")}"
+                oninput="handleShuffleHistorySearch(this.value)"
+                placeholder="Cari arsip / member..."
+                class="field-input !py-1.5 !text-xs w-48"
+                aria-label="Cari histori shuffle"
+              />
+            </div>
+          </section>
+          <div class="space-y-3">
+            ${historyCardsHtml}
+          </div>
+        `;
+        return;
+      }
+
+      const historyHtml = sortedHistory.length === 0
         ? `<p class="text-xs text-[#7A8A82]">Belum ada riwayat Shuffle Team yang diterapkan.</p>`
         : `
           <div class="divide-y divide-[#E9F0EC]">
-            ${shuffleHistory.map(h => {
+            ${sortedHistory.map(h => {
               const previewMoves = Array.isArray(h.moves) ? h.moves.slice(0, 6) : [];
               const extra = Math.max(0, (Array.isArray(h.moves) ? h.moves.length : 0) - previewMoves.length);
-              const isPending = h.status === "pending" || Boolean(h.dateIso && h.dateIso > curRefIso);
+              const isoNorm = formatDateToInputISO(String(h?.dateIso || h?.dateLabel || "")) || "";
+              const isPending = h.status === "pending" || Boolean(isoNorm && isoNorm > curRefIso);
               return `
                 <div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div class="min-w-0 space-y-0.5">
@@ -7042,7 +7364,10 @@
                       ${previewMoves.map(mv => `${escapeHtml(mv.name)} (${escapeHtml(mv.kind === "kapten" ? `Kapten ${mv.toTeam}` : `${mv.fromTeam}→${mv.toTeam}`)})`).join(", ")}${extra > 0 ? ` +${extra} lainnya` : ""}
                     </p>
                   </div>
-                  <button type="button" onclick="deleteShuffleHistoryItem('${escapeHtml(h.id)}')" class="text-[11px] font-semibold text-[#C71F4C] hover:underline whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center">Hapus</button>
+                  <div class="flex items-center gap-3 shrink-0 self-start sm:self-center">
+                    <button type="button" onclick="setShuffleSubTab('history')" class="text-[11px] font-semibold text-[#0E5A3A] hover:underline whitespace-nowrap cursor-pointer">Detail</button>
+                    <button type="button" onclick="deleteShuffleHistoryItem('${escapeHtml(h.id)}')" class="text-[11px] font-semibold text-[#C71F4C] hover:underline whitespace-nowrap cursor-pointer">Hapus</button>
+                  </div>
                 </div>
               `;
             }).join("")}
@@ -7050,6 +7375,7 @@
         `;
 
       pane.innerHTML = `
+        ${subTabBarHtml}
         ${toolbarHtml}
         <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 animate-in">
           ${columnsHtml}
@@ -7057,7 +7383,7 @@
         <section class="glass-shell rounded-[18px] p-3.5 sm:p-4 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
             <h3 class="font-display font-bold text-sm text-[#17231D]">Riwayat Shuffle Team</h3>
-            <span class="text-[11px] text-[#63746B] tabular-nums">${shuffleHistory.length} arsip</span>
+            <button type="button" onclick="setShuffleSubTab('history')" class="text-[11px] font-semibold text-[#0E5A3A] hover:underline tabular-nums cursor-pointer">Lihat Semua (${sortedHistory.length}) →</button>
           </div>
           ${historyHtml}
         </section>
@@ -10776,6 +11102,14 @@
           setTimeout(() => {
             if (typeof scheduleServerPush === "function") scheduleServerPush("sousenkyo");
           }, 700);
+        }
+      }
+      if (typeof ensureJan2022TeamSShuffleRemoved === "function") {
+        const cleanShf = ensureJan2022TeamSShuffleRemoved({ persist: false });
+        if (cleanShf.changed) {
+          setTimeout(() => {
+            if (typeof scheduleServerPush === "function") scheduleServerPush("members");
+          }, 650);
         }
       }
       if (typeof ensureTra1M03AitakattaBlockingRestored === "function") {
