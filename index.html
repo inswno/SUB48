@@ -3096,26 +3096,24 @@
       const cleanKey = normalizeLineupTypeKey(preferredKey || "");
       const defTrack = sl ? getTheaterDefaultBlockingTrack(sl) : null;
       if (!sl || !defTrack) {
-        return { map: new Map(), mode: "empty", onlyKeys: null, activeCols: [], legacyCols: [], shuffleDateIso: "" };
+        return {
+          map: new Map(),
+          lockMap: new Map(),
+          mode: "empty",
+          onlyKeys: null,
+          activeCols: [],
+          legacyCols: [],
+          legacyColKeys: new Set(),
+          lockColKeys: [],
+          shuffleDateIso: ""
+        };
       }
       const allCols = getM01ColumnMetaList(sl, defTrack);
       const lockedMax = getM01BlockingMaxRows(defTrack);
       const rows = getTrackBlockingRows(sl, defTrack).slice(0, lockedMax);
 
-      // 1. Explicit blocking column selected -> strictly isolate conflict map to ONLY that column
-      if (cleanKey) {
-        const colObj = allCols.find(c => c.key === cleanKey) || { key: cleanKey, label: getM01SlotLabel(cleanKey) };
-        return {
-          map: getSetlistMemberBlockingMap(sl, { onlyKeys: [cleanKey] }),
-          mode: "explicit",
-          onlyKeys: [cleanKey],
-          activeCols: [colObj],
-          legacyCols: allCols.filter(c => c.key !== cleanKey),
-          shuffleDateIso: ""
-        };
-      }
-
-      // 2. Check shuffle/promotion locks effective on/before cleanDate
+      // Always inspect shuffle/promotion locks effective on/before cleanDate so we can distinguish
+      // genuine legacy columns (members moved up to a new team) from active columns in the same setlist.
       const colStats = allCols.map(c => {
         const ids = getLineupOrderFromRows(rows, c.key, lockedMax);
         const activeIds = ids.filter(id => members.some(m => m.id === id && isActiveMember(m)));
@@ -3138,32 +3136,67 @@
         };
       });
 
-      const hasActiveMoveLock = colStats.some(st => st.movedCount > 0);
-      if (hasActiveMoveLock) {
+      const trueLegacyStats = colStats.filter(st => st.movedCount > 0);
+      const trueLegacyKeySet = new Set(trueLegacyStats.map(st => st.col.key));
+      const shuffleDateIso = trueLegacyStats.reduce((mx, st) => (st.latestMoveIso > mx ? st.latestMoveIso : mx), "");
+
+      // 1. Explicit blocking column selected
+      //    - Display/sort map stays focused on the selected column (`cleanKey`).
+      //    - Conflict/lock map ALSO includes all other ACTIVE (non-legacy) columns in the same setlist
+      //      so two members sharing the same blocking position in the same active setlist auto-lock each other,
+      //      while TRUE legacy columns (containing moved-up/promoted members) are NEVER locked!
+      if (cleanKey) {
+        const colObj = allCols.find(c => c.key === cleanKey) || { key: cleanKey, label: getM01SlotLabel(cleanKey) };
+        const cleanColKeys = colStats.filter(st => st.isCleanPostShuffle).map(st => st.col.key);
+        const lockKeys = trueLegacyKeySet.has(cleanKey)
+          ? [cleanKey]
+          : [...new Set([cleanKey, ...cleanColKeys])];
+        const otherLegacyCols = trueLegacyStats.map(st => st.col).filter(c => c.key !== cleanKey);
+        return {
+          map: getSetlistMemberBlockingMap(sl, { onlyKeys: [cleanKey] }),
+          lockMap: getSetlistMemberBlockingMap(sl, { onlyKeys: lockKeys }),
+          mode: "explicit",
+          onlyKeys: [cleanKey],
+          activeCols: [colObj],
+          legacyCols: otherLegacyCols,
+          legacyColKeys: new Set(otherLegacyCols.map(c => c.key)),
+          lockColKeys: lockKeys,
+          shuffleDateIso
+        };
+      }
+
+      // 2. Auto post-shuffle mode when shuffle/promotion locks are effective on/before cleanDate
+      if (trueLegacyStats.length > 0) {
         const cleanCols = colStats.filter(st => st.isCleanPostShuffle);
-        const legacyCols = colStats.filter(st => st.movedCount > 0);
-        const shuffleDateIso = legacyCols.reduce((mx, st) => (st.latestMoveIso > mx ? st.latestMoveIso : mx), "");
         if (cleanCols.length > 0) {
           // Prefer clean column with the most active members (e.g. Backup 3 = 12 members post-shuffle); break ties by latest column
           cleanCols.sort((a, b) => (b.total - a.total) || (getLineupTypeSortRank(b.col.key) - getLineupTypeSortRank(a.col.key)));
           const chosen = cleanCols[0].col;
+          const lockKeys = cleanCols.map(st => st.col.key);
           return {
             map: getSetlistMemberBlockingMap(sl, { onlyKeys: [chosen.key] }),
+            lockMap: getSetlistMemberBlockingMap(sl, { onlyKeys: lockKeys }),
             mode: "post-shuffle",
             onlyKeys: [chosen.key],
             activeCols: [chosen],
-            legacyCols: legacyCols.map(st => st.col),
+            legacyCols: trueLegacyStats.map(st => st.col),
+            legacyColKeys: trueLegacyKeySet,
+            lockColKeys: lockKeys,
             shuffleDateIso
           };
         }
       }
 
+      const fullMap = getSetlistMemberBlockingMap(sl);
       return {
-        map: getSetlistMemberBlockingMap(sl),
+        map: fullMap,
+        lockMap: fullMap,
         mode: "all",
         onlyKeys: null,
         activeCols: allCols,
         legacyCols: [],
+        legacyColKeys: new Set(),
+        lockColKeys: allCols.map(c => c.key),
         shuffleDateIso: ""
       };
     }
@@ -3173,7 +3206,7 @@
       const uniqueIds = [...new Set(memberIds.map(id => String(id || "").trim()).filter(Boolean))];
       if (uniqueIds.length < 2) return [];
       const ctx = getEffectiveBlockingContextForDate(sl, opts.date || "", opts.blockingLineupType || "");
-      const bMap = ctx.map;
+      const bMap = ctx.lockMap || ctx.map;
       const posHolders = new Map();
       uniqueIds.forEach(mid => {
         const info = bMap.get(mid);
@@ -14814,7 +14847,7 @@
       const conflictDate = String(opts.conflictDate || "").trim();
       const conflictTime = String(opts.conflictTime || "").trim();
       const bCtx = conflictSetlist ? getEffectiveBlockingContextForDate(conflictSetlist, conflictDate, opts.blockingLineupType || "") : null;
-      const bMap = bCtx ? bCtx.map : null;
+      const bMap = bCtx ? (bCtx.lockMap || bCtx.map) : null;
       const usedBlockingPos = new Set();
       const picked = [];
       const seen = new Set();
@@ -16026,14 +16059,17 @@
       const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
       const sel = document.getElementById("sch-blocking-lineup-type");
       const preferredKey = normalizeLineupTypeKey(sel?.value || "");
-      const effCtx = sl ? getEffectiveBlockingContextForDate(sl, dateVal, preferredKey) : { map: new Map(), mode: "empty", activeCols: [], legacyCols: [], shuffleDateIso: "" };
+      const effCtx = sl
+        ? getEffectiveBlockingContextForDate(sl, dateVal, preferredKey)
+        : { map: new Map(), lockMap: new Map(), mode: "empty", activeCols: [], legacyCols: [], legacyColKeys: new Set(), lockColKeys: [], shuffleDateIso: "" };
       const bMap = effCtx.map;
+      const lockMap = effCtx.lockMap || effCtx.map;
       const bMapAll = sl ? getSetlistMemberBlockingMap(sl) : new Map();
       const checkboxes = [...document.querySelectorAll('#sch-lineup-grid input[name="lineupIds"]')];
       const occupiedPos = new Map();
       checkboxes.forEach(cb => {
         if (!cb.checked) return;
-        const info = bMap.get(cb.value);
+        const info = lockMap.get(cb.value);
         if (!info || !info.allPos.length) return;
         const mem = members.find(x => x.id === cb.value);
         const name = mem ? (mem.nickName || mem.fullName) : cb.value;
@@ -16051,18 +16087,18 @@
       conflictPosList.sort((a, b) => a.pos - b.pos);
       const conflictPosSet = new Set(conflictPosList.map(c => c.pos));
 
-      // Sort line-up cards by effective blocking order (active/post-shuffle type first -> position -> name)
+      // Sort line-up cards by effective blocking order (selected col -> active backup cols -> legacy cols -> name)
       const gridEl = document.getElementById("sch-lineup-grid");
       if (gridEl) {
         const items = [...gridEl.querySelectorAll(".sch-lineup-item")];
         const sortedItems = [...items].sort((a, b) => {
           const cbA = a.querySelector('input[name="lineupIds"]');
           const cbB = b.querySelector('input[name="lineupIds"]');
-          const infoA = cbA ? (bMap.get(cbA.value) || bMapAll.get(cbA.value)) : null;
-          const infoB = cbB ? (bMap.get(cbB.value) || bMapAll.get(cbB.value)) : null;
-          const activeA = cbA && bMap.has(cbA.value) ? 0 : 1;
-          const activeB = cbB && bMap.has(cbB.value) ? 0 : 1;
-          if (activeA !== activeB) return activeA - activeB;
+          const infoA = cbA ? (bMap.get(cbA.value) || lockMap.get(cbA.value) || bMapAll.get(cbA.value)) : null;
+          const infoB = cbB ? (bMap.get(cbB.value) || lockMap.get(cbB.value) || bMapAll.get(cbB.value)) : null;
+          const rankA = cbA ? (bMap.has(cbA.value) ? 0 : (lockMap.has(cbA.value) ? 1 : 2)) : 3;
+          const rankB = cbB ? (bMap.has(cbB.value) ? 0 : (lockMap.has(cbB.value) ? 1 : 2)) : 3;
+          if (rankA !== rankB) return rankA - rankB;
           const mA = getScheduleMemberBlockingSortMeta(infoA, preferredKey);
           const mB = getScheduleMemberBlockingSortMeta(infoB, preferredKey);
           if (mA.group !== mB.group) return mA.group - mB.group;
@@ -16081,8 +16117,9 @@
         const cb = lbl.querySelector('input[name="lineupIds"]');
         const badge = lbl.querySelector(".sch-blk-badge");
         if (!cb) return;
-        const info = bMap.get(cb.value);
-        const fallbackInfo = !info ? bMapAll.get(cb.value) : null;
+        const lockInfo = lockMap.get(cb.value);
+        const info = lockInfo || null;
+        const fallbackInfo = !lockInfo ? bMapAll.get(cb.value) : null;
         const evConflicts = (dateVal && timeVal) ? findMemberMngConflictsForTheater(cb.value, dateVal, timeVal) : [];
         lbl.classList.remove("border-[#E11D48]", "bg-[#FFF1F5]", "opacity-60", "border-dashed", "border-[#D6B0B8]", "bg-[#FAF4F6]", "cursor-not-allowed");
         lbl.classList.add("border-[#E2ECE6]", "bg-white", "cursor-pointer");
@@ -16122,7 +16159,7 @@
             const dispFb = sortMetaFb.displayEntry || fallbackInfo;
             badge.className = "sch-blk-badge text-[9px] font-semibold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums bg-[#F3F4F6] text-[#6B7280] border border-[#E5E7EB]";
             badge.textContent = `Lama: B${dispFb.pos}·${dispFb.short}`;
-            lbl.title = `Bloking sebelumnya (${dispFb.label} Blok ${dispFb.pos}) — tidak dipakai bentrok untuk kolom aktif saat ini.`;
+            lbl.title = `Bloking lama (${dispFb.label} Blok ${dispFb.pos}) — tidak dikunci karena member di bloking lama sudah naik tim.`;
           }
           return;
         }
@@ -16164,9 +16201,9 @@
             lbl.classList.add("opacity-60", "border-dashed", "border-[#D6B0B8]", "bg-[#FAF4F6]", "cursor-not-allowed");
             if (badge) {
               badge.className = "sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums bg-[#FDECEF] text-[#A12B4A] border border-[#EBC1CB]";
-              badge.textContent = `B${blockedPos} (${holders[0]?.name || ""})`;
+              badge.textContent = `🔒 B${blockedPos} (${holders[0]?.name || ""})`;
             }
-            lbl.title = `Tidak bisa tampil bersama ${holderLabel} karena sama-sama di Bloking ${blockedPos} (${disp.label} · ${info.trackCode}).`;
+            lbl.title = `Terkunci otomatis: tidak bisa tampil bersama ${holderLabel} karena sama-sama di Bloking ${blockedPos} (${disp.label} · ${info.trackCode}).`;
           } else if (badge) {
             badge.className = `sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums ${baseCls}`;
             badge.textContent = baseText;
@@ -16205,7 +16242,12 @@
           } else if (!preferredKey) {
             hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking · Anti-bentrok bloking & event aktif (${refLabel})${movedHint}${unblockedHint}.`;
           } else {
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Terisolasi <strong>${escapeHtml(getM01SlotLabel(preferredKey))}</strong> (tanpa bentrok bloking lama · ${refLabel})${movedHint}${unblockedHint}.`;
+            const hasMultiLock = Array.isArray(effCtx.lockColKeys) && effCtx.lockColKeys.length > 1;
+            const hasLegacy = Array.isArray(effCtx.legacyCols) && effCtx.legacyCols.length > 0;
+            const modeNote = hasLegacy
+              ? "bloking lama tidak dikunci (sudah naik tim)"
+              : (hasMultiLock ? "kunci bentrok otomatis aktif lintas backup setlist ini" : "tanpa bentrok bloking lama");
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Terisolasi <strong>${escapeHtml(getM01SlotLabel(preferredKey))}</strong> (${modeNote} · ${refLabel})${movedHint}${unblockedHint}.`;
           }
         }
       }
