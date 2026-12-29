@@ -8839,6 +8839,17 @@
         }
       }
 
+      if (scope === "event" && typeof getEventEditorActiveFilterPool === "function") {
+        const evPool = getEventEditorActiveFilterPool();
+        if (evPool && evPool.hasFilter) {
+          const allowed = resolved.member && evPool.poolIds.has(resolved.member.id);
+          if (!allowed) {
+            showToast(`Center dibatasi hanya untuk member ${evPool.label}.`, "warning");
+            return false;
+          }
+        }
+      }
+
       chipsWrap.insertAdjacentHTML("beforeend", buildMultiCenterChipHtml({
         member: resolved.member || null,
         memberId: resolved.centerMemberId,
@@ -17494,6 +17505,12 @@
 
     function normalizeEventItem(ev, idx = 0) {
       const cat = ["events", "sousenkyo", "janken", "birthday"].includes(ev?.category) ? ev.category : "events";
+      const isDebut = cat !== "birthday" && Boolean(ev?.isDebut);
+      const debutGen = isDebut ? String(ev?.debutGen || "").replace(/^gen\s*/i, "").trim() : "";
+      const isTeamEvent = cat !== "birthday" && Boolean(ev?.isTeamEvent);
+      const targetTeam = isTeamEvent && typeof normalizeTeamName === "function" && ev?.targetTeam
+        ? normalizeTeamName(ev.targetTeam)
+        : (isTeamEvent ? String(ev?.targetTeam || "").trim() : "");
       return {
         id: ev?.id || `evt_${Date.now()}_${idx}`,
         category: cat,
@@ -17503,6 +17520,10 @@
         venue: String(ev?.venue || "").trim(),
         highlightLabel: String(ev?.highlightLabel || "").trim(),
         highlightValue: String(ev?.highlightValue || "").trim(),
+        isDebut,
+        debutGen,
+        isTeamEvent,
+        targetTeam,
         tracks: Array.isArray(ev?.tracks) && ev.tracks.length ? ev.tracks.map((t, i) => normalizeEventTrack(t, i)) : createEventTemplateTracks(cat === "sousenkyo" ? "sousenkyo" : (cat === "janken" ? "janken" : (cat === "birthday" ? "birthday" : "mini")))
       };
     }
@@ -18932,6 +18953,8 @@
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-1.5 text-[9.5px] font-bold tracking-wide opacity-90 flex-wrap">
                         <span class="px-1.5 py-[1px] rounded-md bg-white/18">${escapeHtml(ev.code || stCat.label)}</span>
+                        ${ev.isDebut && ev.debutGen ? `<span class="px-1.5 py-[1px] rounded-md bg-white/25">DEBUT Gen ${escapeHtml(ev.debutGen)}</span>` : ""}
+                        ${ev.isTeamEvent && ev.targetTeam ? `<span class="px-1.5 py-[1px] rounded-md bg-white/25">${escapeHtml(ev.targetTeam)}</span>` : ""}
                         ${dateCompact ? `<span class="tabular-nums opacity-95">${escapeHtml(dateCompact)}</span>` : ""}
                         <span class="tabular-nums opacity-85">· ${songsOnly.length} lagu${vtrCount ? ` · ${vtrCount} VTR` : ""}${onlyAncCount ? ` · ${onlyAncCount} ANC` : ""}</span>
                       </div>
@@ -19472,7 +19495,287 @@
       };
     }
 
+    // --- Event DEBUT (Generasi belum debut) & TEAM Filter Helpers ---
+    function normalizeEventGenValue(val) {
+      const raw = String(val ?? "").trim();
+      if (!raw) return "";
+      const m = raw.match(/\d+/);
+      if (m && /^(gen\s*)?\d+(st|nd|rd|th)?$/i.test(raw)) return String(Number(m[0]));
+      return raw.replace(/^gen\s*/i, "").trim();
+    }
+
+    function getExistingGenerationsWithCounts() {
+      const map = new Map();
+      (members || []).filter(isActiveMember).forEach(m => {
+        const g = normalizeEventGenValue(m.gen);
+        if (!g) return;
+        map.set(g, (map.get(g) || 0) + 1);
+      });
+      return [...map.entries()]
+        .map(([gen, count]) => ({ gen, count, label: `Gen ${gen}` }))
+        .sort((a, b) => {
+          const na = Number(a.gen), nb = Number(b.gen);
+          if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+          return a.gen.localeCompare(b.gen, "id");
+        });
+    }
+
+    function getDebutedGenerationsSet(excludeEventId = "") {
+      const debuted = new Set();
+      (eventsList || []).forEach(ev => {
+        if (!ev || (excludeEventId && ev.id === excludeEventId)) return;
+        if (ev.isDebut && ev.debutGen) {
+          debuted.add(normalizeEventGenValue(ev.debutGen));
+          return;
+        }
+        // Detect legacy debut events (e.g. code "DEBUT" / title containing "Debut")
+        const isLegacyDebut = String(ev.code || "").trim().toUpperCase() === "DEBUT"
+          || /\bdebut\b/i.test(String(ev.title || ""));
+        if (!isLegacyDebut) return;
+        const titleStr = String(ev.title || "");
+        const titleGenMatch = titleStr.match(/\bgen(?:erasi)?\s*(\d+)\b/i)
+          || titleStr.match(/\b(\d+)(?:st|nd|rd|th)\s+debut\b/i);
+        if (titleGenMatch && titleGenMatch[1]) {
+          debuted.add(String(Number(titleGenMatch[1])));
+          return;
+        }
+        // Fallback: infer generation from members appearing as center/blocking in the event
+        const refGens = new Set();
+        (ev.tracks || []).forEach(tr => {
+          if (tr?.kind !== "song" || isOvertureTrack(tr)) return;
+          getSongCentersResolved(tr).forEach(c => {
+            const mem = c.member || findMemberByRef(c.memberId, c.name);
+            const g = mem ? normalizeEventGenValue(mem.gen) : "";
+            if (g) refGens.add(g);
+          });
+          (Array.isArray(tr.blockingOrder) ? tr.blockingOrder : []).forEach(mid => {
+            const mem = members.find(m => m.id === mid);
+            const g = mem ? normalizeEventGenValue(mem.gen) : "";
+            if (g) refGens.add(g);
+          });
+        });
+        if (refGens.size === 1) debuted.add([...refGens][0]);
+      });
+      return debuted;
+    }
+
+    function getAvailableDebutGenerations(excludeEventId = "", currentGen = "") {
+      const normCurrent = normalizeEventGenValue(currentGen);
+      const debuted = getDebutedGenerationsSet(excludeEventId);
+      const allGens = getExistingGenerationsWithCounts();
+      return allGens.filter(item => !debuted.has(item.gen) || (normCurrent && item.gen === normCurrent));
+    }
+
+    function getEventFilterPoolFromConfig({ isDebut = false, debutGen = "", isTeamEvent = false, targetTeam = "" } = {}) {
+      const normGen = isDebut ? normalizeEventGenValue(debutGen) : "";
+      const normTeam = isTeamEvent && targetTeam ? normalizeTeamName(targetTeam) : "";
+      const hasDebut = Boolean(isDebut && normGen);
+      const hasTeam = Boolean(isTeamEvent && normTeam);
+      const hasFilter = hasDebut || hasTeam;
+      let poolMembers = sortMembersAlphabetically((members || []).filter(isActiveMember));
+      if (hasDebut) {
+        poolMembers = poolMembers.filter(m => normalizeEventGenValue(m.gen) === normGen);
+      }
+      if (hasTeam) {
+        poolMembers = poolMembers.filter(m => normalizeTeamName(m.currentTeam) === normTeam);
+      }
+      const labelParts = [];
+      if (hasDebut) labelParts.push(`Debut Gen ${normGen}`);
+      if (hasTeam) labelParts.push(normTeam);
+      return {
+        isDebut: Boolean(isDebut),
+        debutGen: normGen,
+        isTeamEvent: Boolean(isTeamEvent),
+        targetTeam: normTeam,
+        hasDebut,
+        hasTeam,
+        hasFilter,
+        poolMembers,
+        poolIds: new Set(poolMembers.map(m => m.id)),
+        count: poolMembers.length,
+        label: labelParts.join(" · ")
+      };
+    }
+
+    function getEventEditorActiveFilterPool() {
+      const cbDebut = document.getElementById("ev-is-debut");
+      const selGen = document.getElementById("ev-debut-gen");
+      const cbTeam = document.getElementById("ev-is-team");
+      const selTeam = document.getElementById("ev-target-team");
+      if (!cbDebut && !cbTeam) return null;
+      return getEventFilterPoolFromConfig({
+        isDebut: Boolean(cbDebut?.checked),
+        debutGen: selGen?.value || "",
+        isTeamEvent: Boolean(cbTeam?.checked),
+        targetTeam: selTeam?.value || ""
+      });
+    }
+
+    function refreshEventEditorCenterDatalist(pool = null) {
+      const dl = document.getElementById("dl-event-center");
+      if (!dl) return;
+      const list = (pool && pool.hasFilter)
+        ? pool.poolMembers
+        : sortMembersAlphabetically((members || []).filter(isActiveMember));
+      dl.innerHTML = list.map(m => {
+        const val = `${m.nickName} · ${m.currentTeam}`;
+        return `<option value="${escapeHtml(val)}">${escapeHtml(m.fullName)}</option>`;
+      }).join("");
+    }
+
+    function refreshEventEditorFilterSummary(pool = null) {
+      const sumEl = document.getElementById("ev-filter-summary");
+      if (!sumEl) return;
+      if (!pool || (!pool.isDebut && !pool.isTeamEvent)) {
+        sumEl.classList.add("hidden");
+        sumEl.innerHTML = "";
+        return;
+      }
+      if (!pool.hasFilter) {
+        sumEl.className = "px-3 py-2 rounded-xl bg-[#FFF8E8] border border-[#EED6A4] text-[11px] text-[#8A5A00]";
+        sumEl.innerHTML = pool.isDebut && !pool.debutGen
+          ? "Pilih generasi yang belum debut untuk mengisi member otomatis."
+          : "Pilih team untuk mengisi member otomatis.";
+        return;
+      }
+      if (pool.count === 0) {
+        sumEl.className = "px-3 py-2 rounded-xl bg-[#FFF5F7] border border-[#F2C7D4] text-[11px] text-[#8C1642]";
+        sumEl.innerHTML = `Tidak ada member aktif yang cocok dengan filter <strong>${escapeHtml(pool.label)}</strong>.`;
+        return;
+      }
+      sumEl.className = "px-3 py-2 rounded-xl bg-[#EEF8F2] border border-[#BFE3CD] text-[11px] text-[#17643C] flex flex-wrap items-center justify-between gap-2";
+      sumEl.innerHTML = `
+        <span>Filter aktif: <strong>${escapeHtml(pool.label)}</strong> · <strong>${pool.count} member aktif</strong> (Jumlah, Center &amp; Bloking otomatis dibatasi &amp; diisi sesuai pilihan).</span>
+        <button type="button" onclick="applyEventEditorFilterToRows({ silent: false })" class="px-2 py-0.5 rounded-lg bg-[#0E5A3A] text-white text-[10.5px] font-semibold cursor-pointer hover:bg-[#0B472E]">Terapkan ke Semua Lagu</button>
+      `;
+    }
+
+    function applyEventEditorFilterToRows({ silent = false } = {}) {
+      const pool = getEventEditorActiveFilterPool();
+      if (!pool || !pool.hasFilter) return;
+      const rows = [...document.querySelectorAll('#ev-editor-rows .ev-ed-row[data-kind="song"]')];
+      let updatedCounts = 0;
+      let removedCenters = 0;
+      let filledCenters = 0;
+      rows.forEach((row, idx) => {
+        const code = getEventRowTrackDisplayCode(row, idx);
+        const title = String(row.querySelector('[data-field="title"]')?.value || "").trim();
+        if (isOvertureTrack({ kind: "song", code, title })) return;
+
+        // 1. Auto-fill participant count (Jml) with exact pool count
+        const countInput = row.querySelector('[data-field="count"]');
+        if (countInput && pool.count > 0) {
+          const prevVal = String(countInput.value || "").trim();
+          if (prevVal !== String(pool.count)) {
+            countInput.value = String(pool.count);
+            countInput.setAttribute("data-count-autofilled", "1");
+            countInput.removeAttribute("data-count-is-default");
+            updatedCounts++;
+          }
+        }
+
+        // 2. Remove any center outside the selected pool; fill original center if in-pool and empty
+        const widget = row.querySelector(".multi-center-widget[data-center-scope='event']");
+        if (widget) {
+          const chipsWrap = widget.querySelector("[data-role='mc-chips']");
+          if (chipsWrap) {
+            [...chipsWrap.querySelectorAll(".mc-chip")].forEach(ch => {
+              const cid = ch.getAttribute("data-center-id") || "";
+              const cname = ch.getAttribute("data-center-name") || "";
+              const mem = findMemberByRef(cid, cname);
+              if (!mem || !pool.poolIds.has(mem.id)) {
+                ch.remove();
+                removedCenters++;
+              }
+            });
+            if (!chipsWrap.querySelectorAll(".mc-chip").length && title) {
+              const found = lookupOriginalSongCenters(title);
+              const inPoolCenters = found
+                ? found.activeCenters.filter(c => {
+                    const m = c.member || findMemberByRef(c.memberId, c.name);
+                    return m && pool.poolIds.has(m.id);
+                  })
+                : [];
+              if (inPoolCenters.length) {
+                inPoolCenters.forEach(c => {
+                  addMultiCenterEntryToWidget(widget, {
+                    member: c.member || findMemberByRef(c.memberId, c.name),
+                    centerMemberId: c.memberId,
+                    centerName: c.fullName || c.name,
+                    _isAutoFill: true
+                  }, "event");
+                });
+                widget.setAttribute("data-center-autofilled", "1");
+                filledCenters++;
+              } else {
+                widget.removeAttribute("data-center-autofilled");
+              }
+            }
+          }
+        }
+      });
+
+      refreshEventEditorCenterDatalist(pool);
+      refreshEventEditorSongStates();
+
+      if (!silent) {
+        const parts = [`Jumlah lagu diset ke ${pool.count} (${pool.label})`];
+        if (removedCenters > 0) parts.push(`${removedCenters} center di luar filter dihapus`);
+        if (filledCenters > 0) parts.push(`${filledCenters} center asli terisi`);
+        showToast(parts.join(" · ") + ".", "info");
+      }
+    }
+
+    function syncEventEditorFilterUI({ autoApplyRows = false, silent = true } = {}) {
+      const cbDebut = document.getElementById("ev-is-debut");
+      const wrapGen = document.getElementById("ev-debut-gen-wrap");
+      const cbTeam = document.getElementById("ev-is-team");
+      const wrapTeam = document.getElementById("ev-target-team-wrap");
+      if (wrapGen) wrapGen.classList.toggle("hidden", !cbDebut?.checked);
+      if (wrapTeam) wrapTeam.classList.toggle("hidden", !cbTeam?.checked);
+      const pool = getEventEditorActiveFilterPool();
+      refreshEventEditorCenterDatalist(pool);
+      refreshEventEditorFilterSummary(pool);
+      if (autoApplyRows && pool && pool.hasFilter) {
+        applyEventEditorFilterToRows({ silent });
+      } else {
+        refreshEventEditorSongStates();
+      }
+    }
+
+    function onEventDebutToggle(checked) {
+      const selGen = document.getElementById("ev-debut-gen");
+      if (checked && selGen && !selGen.value) {
+        const firstValid = [...selGen.options].find(o => o.value);
+        if (firstValid) selGen.value = firstValid.value;
+      }
+      if (checked) {
+        const codeIn = document.querySelector("#modal-body form input[name='code']");
+        if (codeIn && !String(codeIn.value || "").trim()) codeIn.value = "DEBUT";
+      }
+      syncEventEditorFilterUI({ autoApplyRows: Boolean(checked), silent: false });
+    }
+
+    function onEventDebutGenChange() {
+      syncEventEditorFilterUI({ autoApplyRows: true, silent: false });
+    }
+
+    function onEventTeamToggle(checked) {
+      const selTeam = document.getElementById("ev-target-team");
+      if (checked && selTeam && !selTeam.value) {
+        const firstNonEmpty = [...selTeam.options].find(o => o.value && Number(o.dataset.count || 0) > 0)
+          || [...selTeam.options].find(o => o.value);
+        if (firstNonEmpty) selTeam.value = firstNonEmpty.value;
+      }
+      syncEventEditorFilterUI({ autoApplyRows: Boolean(checked), silent: false });
+    }
+
+    function onEventTargetTeamChange() {
+      syncEventEditorFilterUI({ autoApplyRows: true, silent: false });
+    }
+
     function refreshEventEditorSongStates() {
+      const evPool = getEventEditorActiveFilterPool();
       const rows = [...document.querySelectorAll('#ev-editor-rows .ev-ed-row[data-kind="song"]')];
       const keyToRows = new Map();
       rows.forEach((row, idx) => {
@@ -19519,8 +19822,15 @@
         const found = lookupOriginalSongCenters(title);
         if (found) {
           const metaParts = [found.sourceLabel];
-          if (found.participantsCount > 0) metaParts.push(`${found.participantsCount} member`);
+          if (evPool && evPool.hasFilter) {
+            metaParts.push(`${evPool.label}: ${evPool.count} member`);
+          } else if (found.participantsCount > 0) {
+            metaParts.push(`${found.participantsCount} member`);
+          }
           metaEl.textContent = metaParts.join(" · ");
+          metaEl.className = "text-[9.5px] leading-tight text-[#2F6B50] truncate";
+        } else if (evPool && evPool.hasFilter) {
+          metaEl.textContent = `${evPool.label} · ${evPool.count} member`;
           metaEl.className = "text-[9.5px] leading-tight text-[#2F6B50] truncate";
         } else {
           metaEl.textContent = "";
@@ -19590,6 +19900,16 @@
         return;
       }
 
+      const evPool = getEventEditorActiveFilterPool();
+      const hasEvPool = Boolean(evPool && evPool.hasFilter);
+      const allowedCenters = hasEvPool
+        ? found.activeCenters.filter(c => {
+            const m = c.member || findMemberByRef(c.memberId, c.name);
+            return m && evPool.poolIds.has(m.id);
+          })
+        : found.activeCenters;
+      const targetCount = hasEvPool && evPool.count > 0 ? evPool.count : found.participantsCount;
+
       let filledCenter = false;
       let filledCount = false;
 
@@ -19601,8 +19921,8 @@
           const chipsWrap = widget.querySelector("[data-role='mc-chips']");
           if (chipsWrap) {
             chipsWrap.innerHTML = "";
-            if (found.activeCenters.length) {
-              found.activeCenters.forEach(c => {
+            if (allowedCenters.length) {
+              allowedCenters.forEach(c => {
                 addMultiCenterEntryToWidget(widget, {
                   member: c.member || null,
                   centerMemberId: c.memberId,
@@ -19620,13 +19940,14 @@
       }
 
       // 2. Auto-fill Participant Count (Jml) — never overwrite manually typed counts
-      if (countInput && found.participantsCount > 0) {
+      if (countInput && targetCount > 0) {
         const curVal = String(countInput.value || "").trim();
         const canOverwriteCount = curVal === ""
           || countInput.getAttribute("data-count-autofilled") === "1"
-          || countInput.getAttribute("data-count-is-default") === "1";
+          || countInput.getAttribute("data-count-is-default") === "1"
+          || (hasEvPool && Number(curVal) > evPool.count);
         if (canOverwriteCount) {
-          countInput.value = String(found.participantsCount);
+          countInput.value = String(targetCount);
           countInput.setAttribute("data-count-autofilled", "1");
           countInput.removeAttribute("data-count-is-default");
           filledCount = true;
@@ -19637,11 +19958,16 @@
 
       if (isBlurOrChange) {
         const parts = [];
-        if (filledCenter) parts.push(`Center ${found.activeCenters.map(c => c.name).join("-")}`);
-        if (filledCount) parts.push(`${found.participantsCount} member`);
+        if (filledCenter) parts.push(`Center ${allowedCenters.map(c => c.name).join("-")}`);
+        if (filledCount) parts.push(`${targetCount} member`);
         const gradNote = found.gradCenters.length ? ` (${found.gradCenters.map(g => g.name).join("-")} Graduated dilewati)` : "";
+        const filterNote = hasEvPool && !allowedCenters.length && found.activeCenters.length
+          ? ` (center asli di luar ${evPool.label} dilewati)`
+          : "";
         if (parts.length > 0) {
-          showToast(`Otomatis dari ${found.sourceLabel}: ${parts.join(" · ")}${gradNote}.`, "info");
+          showToast(`Otomatis dari ${hasEvPool ? `${found.sourceLabel} + ${evPool.label}` : found.sourceLabel}: ${parts.join(" · ")}${gradNote}${filterNote}.`, "info");
+        } else if (hasEvPool && !allowedCenters.length && found.activeCenters.length) {
+          showToast(`Center asli "${found.matchedTitle}" di luar ${evPool.label} — silakan pilih Center dari ${evPool.label}.`, "warning");
         } else if (found.gradCenters.length && !found.activeCenters.length) {
           showToast(`Center asli "${found.matchedTitle}" (${found.gradCenters.map(g => g.name).join("-")}) sudah Graduated — dikosongkan agar bisa dipilih manual.`, "warning");
         }
@@ -19650,7 +19976,8 @@
 
     function applyOriginalCenterToEventBlocking(btn) {
       const rawIds = btn?.dataset?.centerIds || "";
-      const ids = rawIds.split(",").filter(id => id && members.some(m => m.id === id && isActiveMember(m)));
+      const allowed = uiState.eventBlockAllowedSet instanceof Set ? uiState.eventBlockAllowedSet : null;
+      const ids = rawIds.split(",").filter(id => id && members.some(m => m.id === id && isActiveMember(m)) && (!allowed || allowed.has(id)));
       if (!ids.length) return;
       if (!Array.isArray(uiState.eventBlockOrder)) uiState.eventBlockOrder = [];
       ids.forEach(id => {
@@ -19783,6 +20110,49 @@
         : (ev ? ev.category : (["events", "sousenkyo", "janken"].includes(forcedCategory) ? forcedCategory : "events"));
       const stCat = getEventCategoryStyle(cat);
       const tracks = ev ? ev.tracks : createEventTemplateTracks(cat === "sousenkyo" ? "sousenkyo" : (cat === "janken" ? "janken" : (cat === "birthday" ? "birthday" : "mini")));
+      const initIsDebut = !store.isBirthday && Boolean(seed?.isDebut);
+      const initDebutGen = initIsDebut ? normalizeEventGenValue(seed?.debutGen) : "";
+      const initIsTeam = !store.isBirthday && Boolean(seed?.isTeamEvent);
+      const initTargetTeam = initIsTeam && seed?.targetTeam ? normalizeTeamName(seed.targetTeam) : "";
+      const availDebutGens = !store.isBirthday ? getAvailableDebutGenerations(ev ? ev.id : "", initDebutGen) : [];
+      const activeTeamOpts = !store.isBirthday ? SHUFFLE_TEAMS.map(t => ({
+        team: t,
+        count: (members || []).filter(m => isActiveMember(m) && normalizeTeamName(m.currentTeam) === t).length
+      })) : [];
+      const filterBoxesHtml = store.isBirthday ? "" : `
+        <div class="space-y-2 pt-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="rounded-xl border border-[#DCE8E1] bg-[#F7FBF9] px-3 py-2 flex flex-wrap items-center gap-2.5">
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-[#17231D] cursor-pointer select-none whitespace-nowrap">
+                <input id="ev-is-debut" name="isDebut" type="checkbox" ${initIsDebut ? "checked" : ""} onchange="onEventDebutToggle(this.checked)" class="w-4 h-4 accent-[#0E5A3A] cursor-pointer" />
+                <span>DEBUT</span>
+              </label>
+              <div id="ev-debut-gen-wrap" class="flex-1 min-w-[140px] ${initIsDebut ? '' : 'hidden'}">
+                ${availDebutGens.length
+                  ? `<select id="ev-debut-gen" name="debutGen" onchange="onEventDebutGenChange()" class="field-input !py-1 !text-xs cursor-pointer" aria-label="Pilih generasi belum debut">
+                      <option value="">-- Pilih Generasi --</option>
+                      ${availDebutGens.map(g => `<option value="${escapeHtml(g.gen)}" ${initDebutGen === g.gen ? "selected" : ""}>${escapeHtml(g.label)} (${g.count} member)</option>`).join("")}
+                    </select>`
+                  : `<select id="ev-debut-gen" name="debutGen" class="field-input !py-1 !text-xs text-[#7A8A82]" disabled><option value="">Semua generasi sudah debut</option></select>`}
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-[#DCE8E1] bg-[#F7FBF9] px-3 py-2 flex flex-wrap items-center gap-2.5">
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-[#17231D] cursor-pointer select-none whitespace-nowrap">
+                <input id="ev-is-team" name="isTeamEvent" type="checkbox" ${initIsTeam ? "checked" : ""} onchange="onEventTeamToggle(this.checked)" class="w-4 h-4 accent-[#0E5A3A] cursor-pointer" />
+                <span>TEAM</span>
+              </label>
+              <div id="ev-target-team-wrap" class="flex-1 min-w-[140px] ${initIsTeam ? '' : 'hidden'}">
+                <select id="ev-target-team" name="targetTeam" onchange="onEventTargetTeamChange()" class="field-input !py-1 !text-xs cursor-pointer" aria-label="Pilih team">
+                  <option value="">-- Pilih Team --</option>
+                  ${activeTeamOpts.map(opt => `<option value="${escapeHtml(opt.team)}" data-count="${opt.count}" ${initTargetTeam === opt.team ? "selected" : ""}>${escapeHtml(opt.team)} (${opt.count} member)</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="ev-filter-summary" class="hidden"></div>
+        </div>
+      `;
 
       openModal(
         ev ? `Edit ${store.isBirthday ? 'Birthday Concert' : stCat.label}` : `${store.isBirthday ? 'Birthday Concert' : stCat.label} Baru`,
@@ -19823,6 +20193,8 @@
               </div>
             </div>
 
+            ${filterBoxesHtml}
+
             <div class="space-y-2 pt-2 border-t border-[#E1EAE5]">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-bold text-[#17231D]">Daftar Lagu</span>
@@ -19855,13 +20227,20 @@
         `,
         "max-w-4xl"
       );
-      refreshEventEditorSongStates();
+      syncEventEditorFilterUI({ autoApplyRows: false, silent: true });
     }
 
     function applyEventPreset(preset) {
       const box = document.getElementById("ev-editor-rows");
       if (!box) return;
-      box.innerHTML = createEventTemplateTracks(preset).map(t => createEventEditorRowHtml(t)).join("");
+      const pool = getEventEditorActiveFilterPool();
+      const tracks = createEventTemplateTracks(preset).map(t => {
+        if (pool && pool.hasFilter && pool.count > 0 && t.kind === "song" && !isOvertureTrack(t)) {
+          return { ...t, participantsCount: pool.count, _isDefaultCount: true };
+        }
+        return t;
+      });
+      box.innerHTML = tracks.map(t => createEventEditorRowHtml(t)).join("");
       refreshEventEditorSongStates();
     }
 
@@ -19897,11 +20276,13 @@
       const box = document.getElementById("ev-editor-rows");
       if (!box) return;
       const songCount = box.querySelectorAll('.ev-ed-row[data-kind="song"]').length;
+      const pool = getEventEditorActiveFilterPool();
+      const defaultCnt = (pool && pool.hasFilter && pool.count > 0) ? pool.count : 16;
       const tr = kind === "anc"
         ? { id: uid("eanc"), kind: "anc", code: "ANC", title: "" }
         : (kind === "divider"
           ? { id: uid("ediv"), kind: "divider", code: "MC", title: "Talk Session" }
-          : { id: uid("etr"), kind: "song", code: `M${String(songCount).padStart(2, "0")}`, title: "", centerMemberId: "", centerName: "", participantsCount: 16, _isDefaultCount: true });
+          : { id: uid("etr"), kind: "song", code: `M${String(songCount).padStart(2, "0")}`, title: "", centerMemberId: "", centerName: "", participantsCount: defaultCnt, _isDefaultCount: true });
       box.insertAdjacentHTML("beforeend", createEventEditorRowHtml(tr));
       box.scrollTop = box.scrollHeight;
     }
@@ -19936,6 +20317,20 @@
         }
         seenSongKeys.set(key, { code, title, row });
       }
+      const isDebut = !store.isBirthday && Boolean(fd.get("isDebut"));
+      const debutGen = isDebut ? normalizeEventGenValue(fd.get("debutGen")) : "";
+      const isTeamEvent = !store.isBirthday && Boolean(fd.get("isTeamEvent"));
+      const targetTeam = isTeamEvent && fd.get("targetTeam") ? normalizeTeamName(fd.get("targetTeam")) : "";
+      if (isDebut && !debutGen) {
+        showToast("Pilih generasi untuk event DEBUT (atau hapus centang DEBUT).", "warning");
+        return;
+      }
+      if (isTeamEvent && !targetTeam) {
+        showToast("Pilih team untuk event TEAM (atau hapus centang TEAM).", "warning");
+        return;
+      }
+      const savePool = getEventFilterPoolFromConfig({ isDebut, debutGen, isTeamEvent, targetTeam });
+
       const tracks = rows.map((row, idx) => {
         const id = row.dataset.id || uid("etr");
         const kind = row.dataset.kind;
@@ -19967,10 +20362,41 @@
           }, idx);
         }
         const rawCntStr = String(row.querySelector('[data-field="count"]')?.value ?? "").trim();
-        const cnt = rawCntStr !== "" ? Number(rawCntStr) : NaN;
+        let cnt = rawCntStr !== "" ? Number(rawCntStr) : NaN;
         const cWidget = row.querySelector(".multi-center-widget[data-center-scope='event']");
-        const cData = readMultiCenterWidget(cWidget, "main");
+        let cData = readMultiCenterWidget(cWidget, "main");
         let blockingOrder = prev?.blockingOrder ? [...prev.blockingOrder] : [];
+
+        if (savePool.hasFilter) {
+          // Enforce only members inside selected Debut Gen / Team
+          const validCenterIds = [];
+          const validCenterNames = [];
+          (cData.centerMemberIds || []).forEach((cid, ci) => {
+            const mem = findMemberByRef(cid, (cData.centerNames || [])[ci]);
+            if (mem && savePool.poolIds.has(mem.id)) {
+              validCenterIds.push(mem.id);
+              validCenterNames.push(mem.fullName);
+            }
+          });
+          cData = {
+            centerMemberId: validCenterIds[0] || "",
+            centerName: validCenterNames[0] || "",
+            centerMemberIds: validCenterIds,
+            centerNames: validCenterNames
+          };
+          if (savePool.count > 0 && (!Number.isFinite(cnt) || cnt <= 0 || cnt > savePool.count)) {
+            cnt = savePool.count;
+          }
+          blockingOrder = blockingOrder.filter(mid => savePool.poolIds.has(mid));
+          if (!blockingOrder.length && savePool.count > 0 && (!Number.isFinite(cnt) || cnt === savePool.count)) {
+            const poolOrder = savePool.poolMembers.map(m => m.id);
+            blockingOrder = [
+              ...validCenterIds,
+              ...poolOrder.filter(mid => !validCenterIds.includes(mid))
+            ];
+          }
+        }
+
         return normalizeEventTrack({
           id,
           kind: "song",
@@ -19997,6 +20423,10 @@
         venue: String(fd.get("venue") || ""),
         highlightLabel: oldEv?.highlightLabel || "",
         highlightValue: oldEv?.highlightValue || "",
+        isDebut,
+        debutGen,
+        isTeamEvent,
+        targetTeam,
         tracks
       });
 
@@ -20084,37 +20514,71 @@
       const tr = (ev.tracks || []).find(t => t.id === trackId);
       if (!tr) return;
 
+      const evPool = getEventFilterPoolFromConfig({
+        isDebut: Boolean(ev.isDebut),
+        debutGen: ev.debutGen || "",
+        isTeamEvent: Boolean(ev.isTeamEvent),
+        targetTeam: ev.targetTeam || ""
+      });
       uiState.eventBlockTarget = { eventId, trackId, source: store.source };
-      uiState.eventBlockOrder = normalizeMemberIdList(tr.blockingOrder).filter(id => members.some(m => m.id === id && isActiveMember(m)));
-      const existingCenterIds = getSongCentersResolved(tr).map(c => c.memberId).filter(id => uiState.eventBlockOrder.includes(id));
-      uiState.eventBlockCenterIds = existingCenterIds.length
-        ? existingCenterIds
+      uiState.eventBlockOrder = normalizeMemberIdList(tr.blockingOrder)
+        .filter(id => members.some(m => m.id === id && isActiveMember(m)))
+        .filter(id => !evPool.hasFilter || evPool.poolIds.has(id));
+      const existingCenterIds = getSongCentersResolved(tr)
+        .map(c => c.memberId)
+        .filter(id => id && (!evPool.hasFilter || evPool.poolIds.has(id)));
+      if (evPool.hasFilter && !uiState.eventBlockOrder.length && evPool.count > 0) {
+        const poolIdsOrdered = evPool.poolMembers.map(m => m.id);
+        uiState.eventBlockOrder = [
+          ...existingCenterIds,
+          ...poolIdsOrdered.filter(id => !existingCenterIds.includes(id))
+        ];
+      }
+      const inOrderCenters = existingCenterIds.filter(id => uiState.eventBlockOrder.includes(id));
+      uiState.eventBlockCenterIds = inOrderCenters.length
+        ? inOrderCenters
         : (uiState.eventBlockOrder.length ? [uiState.eventBlockOrder[0]] : []);
       uiState.eventBlockLineupType = "";
       uiState.eventBlockLocked = false;
       uiState.eventBlockSourceLabel = "";
       uiState.eventBlockTheaterMatch = null;
-      uiState.eventBlockAllowedSet = null;
+      uiState.eventBlockAllowedSet = evPool.hasFilter ? evPool.poolIds : null;
 
-      const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
+      const activeMembers = evPool.hasFilter
+        ? evPool.poolMembers
+        : sortMembersAlphabetically(members.filter(isActiveMember));
 
       const origInfo = tr.title ? lookupOriginalSongCenters(tr.title) : null;
+      const origInPoolCenters = origInfo
+        ? origInfo.activeCenters.filter(c => {
+            const m = c.member || findMemberByRef(c.memberId, c.name);
+            return !evPool.hasFilter || (m && evPool.poolIds.has(m.id));
+          })
+        : [];
       const origHintHtml = origInfo ? (
-        origInfo.activeCenters.length
+        origInPoolCenters.length
           ? `<div class="px-3 py-2 rounded-xl bg-[#F0F9F4] border border-[#C6E6D3] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span class="text-[#1D6A40]">Center asli (<strong>${escapeHtml(origInfo.sourceLabel)}</strong>): <strong>${escapeHtml(origInfo.activeCenters.map(c => c.name).join("-"))}</strong>${origInfo.gradCenters.length ? ` <span class="text-[#8C1642]">(${escapeHtml(origInfo.gradCenters.map(g => g.name).join("-"))} Graduated)</span>` : ''}</span>
-              <button type="button" data-center-ids="${escapeHtml(origInfo.activeCenters.map(c => c.memberId).filter(Boolean).join(','))}" onclick="applyOriginalCenterToEventBlocking(this)" class="px-2 py-0.5 rounded-lg bg-[#008C58] text-white font-semibold hover:bg-[#007449] cursor-pointer">Pakai</button>
+              <span class="text-[#1D6A40]">Center asli (<strong>${escapeHtml(origInfo.sourceLabel)}</strong>): <strong>${escapeHtml(origInPoolCenters.map(c => c.name).join("-"))}</strong>${origInfo.gradCenters.length ? ` <span class="text-[#8C1642]">(${escapeHtml(origInfo.gradCenters.map(g => g.name).join("-"))} Graduated)</span>` : ''}</span>
+              <button type="button" data-center-ids="${escapeHtml(origInPoolCenters.map(c => c.memberId).filter(Boolean).join(','))}" onclick="applyOriginalCenterToEventBlocking(this)" class="px-2 py-0.5 rounded-lg bg-[#008C58] text-white font-semibold hover:bg-[#007449] cursor-pointer">Pakai</button>
             </div>`
-          : `<div class="px-3 py-2 rounded-xl bg-[#FFF5F7] border border-[#F2C7D4] text-[11px] text-[#8C1642]">
-              Center asli (<strong>${escapeHtml(origInfo.sourceLabel)}</strong>: ${escapeHtml(origInfo.gradCenters.map(g => g.name).join("-"))}) sudah <strong>Graduated</strong> — silakan pilih Center pengganti.
-            </div>`
+          : (origInfo.gradCenters.length && !origInfo.activeCenters.length
+            ? `<div class="px-3 py-2 rounded-xl bg-[#FFF5F7] border border-[#F2C7D4] text-[11px] text-[#8C1642]">
+                Center asli (<strong>${escapeHtml(origInfo.sourceLabel)}</strong>: ${escapeHtml(origInfo.gradCenters.map(g => g.name).join("-"))}) sudah <strong>Graduated</strong> — silakan pilih Center pengganti.
+              </div>`
+            : "")
       ) : "";
+      const filterBannerHtml = evPool.hasFilter
+        ? `<div class="px-3 py-2 rounded-xl bg-[#EEF8F2] border border-[#BFE3CD] text-[11px] text-[#17643C]">
+            Filter event aktif: <strong>${escapeHtml(evPool.label)}</strong> (${evPool.count} member aktif) — hanya member ini yang ditampilkan &amp; dapat dipilih sebagai Center/Partisipan.
+          </div>`
+        : "";
 
       openModal(
         `Bloking ${tr.code} · ${tr.title || ev.title}`,
         "Klik ikon ★ pada kartu member untuk memilih/menambah Center (bisa lebih dari 1 / W-Center).",
         `
           <form onsubmit="handleSaveEventBlocking(event)" class="space-y-3.5">
+            ${filterBannerHtml}
             ${origHintHtml}
             <div class="p-3 rounded-2xl bg-[#F6FAF8] border border-[#DCE8E1] space-y-2">
               <div class="flex items-center justify-between text-xs">
@@ -20126,19 +20590,20 @@
 
             <div class="space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-bold text-[#17231D]">Pilih Member Aktif</span>
-                <select id="evb-team-filter" onchange="filterEventBlockingPicker()" class="field-input !py-1 !text-xs w-auto cursor-pointer">
-                  <option value="all">Semua Team</option>
-                  <option value="Team S">Team S</option>
-                  <option value="Team U">Team U</option>
-                  <option value="Team B">Team B</option>
-                  <option value="Trainee">Trainee</option>
-                </select>
+                <span class="text-xs font-bold text-[#17231D]">${evPool.hasFilter ? `Pilih Member (${escapeHtml(evPool.label)})` : 'Pilih Member Aktif'}</span>
+                ${evPool.hasFilter
+                  ? `<span class="text-[11px] font-semibold text-[#17643C] tabular-nums">${activeMembers.length} member</span>`
+                  : `<select id="evb-team-filter" onchange="filterEventBlockingPicker()" class="field-input !py-1 !text-xs w-auto cursor-pointer">
+                      <option value="all">Semua Team</option>
+                      <option value="Team S">Team S</option>
+                      <option value="Team U">Team U</option>
+                      <option value="Team B">Team B</option>
+                      <option value="Trainee">Trainee</option>
+                    </select>`}
               </div>
               <div id="evb-picker" class="flex flex-wrap gap-1.5 max-h-52 overflow-y-auto p-1">
                 ${activeMembers.map(m => {
                   const st = getTeamStyle(m.currentTeam);
-                  const isTr = m.currentTeam === "Trainee";
                   return `<button type="button" data-team="${escapeHtml(m.currentTeam)}" onclick="addEventBlockingMember('${escapeHtml(m.id)}')" class="evb-pick-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[#DCE8E1] bg-white hover:bg-[#EAF6EF] cursor-pointer" style="color:${st.hex}">${escapeHtml(m.nickName || m.fullName)}</button>`;
                 }).join("")}
               </div>
@@ -20163,6 +20628,7 @@
     }
 
     function addEventBlockingMember(mid) {
+      if (uiState.eventBlockAllowedSet instanceof Set && !uiState.eventBlockAllowedSet.has(mid)) return;
       if (!uiState.eventBlockOrder.includes(mid)) {
         uiState.eventBlockOrder.push(mid);
         if (!Array.isArray(uiState.eventBlockCenterIds)) uiState.eventBlockCenterIds = [];
@@ -20241,7 +20707,8 @@
       const tr = (ev.tracks || []).find(t => t.id === target.trackId);
       if (!tr) return;
 
-      const order = normalizeMemberIdList(uiState.eventBlockOrder).filter(id => members.some(m => m.id === id && isActiveMember(m)));
+      const allowed = uiState.eventBlockAllowedSet instanceof Set ? uiState.eventBlockAllowedSet : null;
+      const order = normalizeMemberIdList(uiState.eventBlockOrder).filter(id => members.some(m => m.id === id && isActiveMember(m)) && (!allowed || allowed.has(id)));
       let chosenCenterIds = normalizeMemberIdList(uiState.eventBlockCenterIds).filter(id => order.includes(id));
       if (!chosenCenterIds.length && order.length > 0) {
         chosenCenterIds = [order[0]];
