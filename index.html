@@ -2517,7 +2517,7 @@
 
   <!-- Reusable Modal Shell -->
   <div id="modal-backdrop" class="fixed inset-0 z-[100] hidden items-center justify-center p-3 sm:p-5 bg-[#0D2E21]/55">
-    <div id="modal-panel" class="glass-shell rounded-[26px] w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-7 animate-in" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-panel" class="glass-shell rounded-[26px] w-full max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 lg:p-7 animate-in" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="flex items-start justify-between gap-4 pb-4 border-b border-[#E1EAE5]">
         <div>
           <h2 id="modal-title" class="font-display font-bold text-lg sm:text-xl text-[#17231D]">Judul Modal</h2>
@@ -3033,14 +3033,18 @@
       return 16;
     }
 
-    function getSetlistMemberBlockingMap(sl) {
+    function getSetlistMemberBlockingMap(sl, opts = {}) {
       const map = new Map();
       if (!sl) return map;
       const defTrack = getTheaterDefaultBlockingTrack(sl);
       if (!defTrack) return map;
       const lockedMax = getM01BlockingMaxRows(defTrack);
       const rows = getTrackBlockingRows(sl, defTrack).slice(0, lockedMax);
-      const cols = getM01ColumnMetaList(sl, defTrack);
+      const allCols = getM01ColumnMetaList(sl, defTrack);
+      const onlyKeysSet = opts && opts.onlyKeys
+        ? (opts.onlyKeys instanceof Set ? opts.onlyKeys : new Set(opts.onlyKeys))
+        : null;
+      const cols = onlyKeysSet ? allCols.filter(c => onlyKeysSet.has(c.key)) : allCols;
       cols.forEach(col => {
         const key = col.key;
         const label = col.label || getM01SlotLabel(key);
@@ -3087,11 +3091,89 @@
       return map;
     }
 
-    function findScheduleBlockingConflicts(sl, memberIds) {
+    function getEffectiveBlockingContextForDate(sl, dateIso = "", preferredKey = "") {
+      const cleanDate = dateIso ? formatDateToInputISO(dateIso) : "";
+      const cleanKey = normalizeLineupTypeKey(preferredKey || "");
+      const defTrack = sl ? getTheaterDefaultBlockingTrack(sl) : null;
+      if (!sl || !defTrack) {
+        return { map: new Map(), mode: "empty", onlyKeys: null, activeCols: [], legacyCols: [], shuffleDateIso: "" };
+      }
+      const allCols = getM01ColumnMetaList(sl, defTrack);
+      const lockedMax = getM01BlockingMaxRows(defTrack);
+      const rows = getTrackBlockingRows(sl, defTrack).slice(0, lockedMax);
+
+      // 1. Explicit blocking column selected -> strictly isolate conflict map to ONLY that column
+      if (cleanKey) {
+        const colObj = allCols.find(c => c.key === cleanKey) || { key: cleanKey, label: getM01SlotLabel(cleanKey) };
+        return {
+          map: getSetlistMemberBlockingMap(sl, { onlyKeys: [cleanKey] }),
+          mode: "explicit",
+          onlyKeys: [cleanKey],
+          activeCols: [colObj],
+          legacyCols: allCols.filter(c => c.key !== cleanKey),
+          shuffleDateIso: ""
+        };
+      }
+
+      // 2. Check shuffle/promotion locks effective on/before cleanDate
+      const colStats = allCols.map(c => {
+        const ids = getLineupOrderFromRows(rows, c.key, lockedMax);
+        const activeIds = ids.filter(id => members.some(m => m.id === id && isActiveMember(m)));
+        let movedCount = 0;
+        let latestMoveIso = "";
+        activeIds.forEach(id => {
+          const lk = getMemberMovedLockForSetlist(sl, id, cleanDate);
+          if (lk) {
+            movedCount++;
+            const lkIso = lk.date ? formatDateToInputISO(lk.date) : "";
+            if (lkIso && lkIso > latestMoveIso) latestMoveIso = lkIso;
+          }
+        });
+        return {
+          col: c,
+          total: activeIds.length,
+          movedCount,
+          latestMoveIso,
+          isCleanPostShuffle: activeIds.length > 0 && movedCount === 0
+        };
+      });
+
+      const hasActiveMoveLock = colStats.some(st => st.movedCount > 0);
+      if (hasActiveMoveLock) {
+        const cleanCols = colStats.filter(st => st.isCleanPostShuffle);
+        const legacyCols = colStats.filter(st => st.movedCount > 0);
+        const shuffleDateIso = legacyCols.reduce((mx, st) => (st.latestMoveIso > mx ? st.latestMoveIso : mx), "");
+        if (cleanCols.length > 0) {
+          // Prefer clean column with the most active members (e.g. Backup 3 = 12 members post-shuffle); break ties by latest column
+          cleanCols.sort((a, b) => (b.total - a.total) || (getLineupTypeSortRank(b.col.key) - getLineupTypeSortRank(a.col.key)));
+          const chosen = cleanCols[0].col;
+          return {
+            map: getSetlistMemberBlockingMap(sl, { onlyKeys: [chosen.key] }),
+            mode: "post-shuffle",
+            onlyKeys: [chosen.key],
+            activeCols: [chosen],
+            legacyCols: legacyCols.map(st => st.col),
+            shuffleDateIso
+          };
+        }
+      }
+
+      return {
+        map: getSetlistMemberBlockingMap(sl),
+        mode: "all",
+        onlyKeys: null,
+        activeCols: allCols,
+        legacyCols: [],
+        shuffleDateIso: ""
+      };
+    }
+
+    function findScheduleBlockingConflicts(sl, memberIds, opts = {}) {
       if (!sl || !Array.isArray(memberIds) || memberIds.length < 2) return [];
       const uniqueIds = [...new Set(memberIds.map(id => String(id || "").trim()).filter(Boolean))];
       if (uniqueIds.length < 2) return [];
-      const bMap = getSetlistMemberBlockingMap(sl);
+      const ctx = getEffectiveBlockingContextForDate(sl, opts.date || "", opts.blockingLineupType || "");
+      const bMap = ctx.map;
       const posHolders = new Map();
       uniqueIds.forEach(mid => {
         const info = bMap.get(mid);
@@ -3702,16 +3784,19 @@
       return false;
     }
 
-    function getMemberMovedLockForSetlist(sl, memberOrId) {
+    function getMemberMovedLockForSetlist(sl, memberOrId, refDateIso = "") {
       if (!sl || !memberOrId) return null;
       const mem = typeof memberOrId === "string" ? members.find(x => x.id === memberOrId) : memberOrId;
       if (!mem || !isActiveMember(mem)) return null;
       const mid = mem.id;
+      const effRefIso = refDateIso ? formatDateToInputISO(refDateIso) : "";
       const lockMap = (sl.lockedMovedMembers && typeof sl.lockedMovedMembers === "object") ? sl.lockedMovedMembers : null;
       if (lockMap && Object.prototype.hasOwnProperty.call(lockMap, mid)) {
         const entry = lockMap[mid];
         if (!entry || entry.locked === false) return null;
         if (sl.category === mem.currentTeam) return null;
+        const lockDateIso = entry.date ? formatDateToInputISO(entry.date) : "";
+        if (effRefIso && lockDateIso && effRefIso < lockDateIso) return null;
         return {
           memberId: mid,
           fromTeam: normalizeTeamName(entry.fromTeam || sl.category),
@@ -3734,6 +3819,7 @@
         if (wasInSetlistTeam) {
           const lastMove = hist.length ? hist[hist.length - 1] : null;
           const moveDateIso = lastMove?.date ? formatDateToInputISO(lastMove.date) : "";
+          if (effRefIso && moveDateIso && effRefIso < moveDateIso) return null;
           const moveNote = String(lastMove?.note || `Pindah dari ${sl.category} ke ${mem.currentTeam}`).trim();
           return {
             memberId: mid,
@@ -3762,11 +3848,11 @@
       return list;
     }
 
-    function getScheduleMovedExcludedMap(sl) {
+    function getScheduleMovedExcludedMap(sl, refDateIso = "") {
       const map = new Map();
       if (!sl) return map;
       members.forEach(m => {
-        const lockInfo = getMemberMovedLockForSetlist(sl, m);
+        const lockInfo = getMemberMovedLockForSetlist(sl, m, refDateIso);
         if (lockInfo) map.set(m.id, lockInfo);
       });
       return map;
@@ -6586,7 +6672,7 @@
           </div>
         </form>
       `;
-      openModal("Terapkan Shuffle Team", "Simpan permanen atau jadwalkan sesuai tanggal berlaku", body, "max-w-2xl");
+      openModal("Terapkan Shuffle Team", "Simpan permanen atau jadwalkan sesuai tanggal berlaku", body, "max-w-4xl");
       updateCommitShuffleDateHint();
     }
 
@@ -6981,12 +7067,14 @@
     // =========================================================================
     // MODAL HELPERS
     // =========================================================================
-    function openModal(title, subtitle, bodyHtml, maxWidthClass = "max-w-2xl") {
+    const ALL_MODAL_MAX_WIDTH_CLASSES = ["max-w-xs", "max-w-sm", "max-w-md", "max-w-lg", "max-w-xl", "max-w-2xl", "max-w-3xl", "max-w-4xl", "max-w-5xl", "max-w-6xl", "max-w-7xl"];
+
+    function openModal(title, subtitle, bodyHtml, maxWidthClass = "max-w-4xl") {
       hideTeamHistoryPopover();
       const panel = document.getElementById("modal-panel");
       if (panel) {
-        panel.classList.remove("max-w-2xl", "max-w-3xl", "max-w-4xl", "max-w-5xl");
-        panel.classList.add(maxWidthClass);
+        panel.classList.remove(...ALL_MODAL_MAX_WIDTH_CLASSES);
+        panel.classList.add(maxWidthClass || "max-w-4xl");
       }
       document.getElementById("modal-title").textContent = title;
       document.getElementById("modal-subtitle").textContent = subtitle || "";
@@ -7002,8 +7090,8 @@
       backdrop.classList.remove("flex");
       const panel = document.getElementById("modal-panel");
       if (panel) {
-        panel.classList.remove("max-w-3xl", "max-w-4xl", "max-w-5xl");
-        panel.classList.add("max-w-2xl");
+        panel.classList.remove(...ALL_MODAL_MAX_WIDTH_CLASSES);
+        panel.classList.add("max-w-4xl");
       }
       uiState.pendingImportRows = null;
       uiState.theaterBlockTarget = null;
@@ -12670,7 +12758,7 @@
             </div>
           </div>
         `,
-        "max-w-3xl"
+        "max-w-4xl"
       );
       window._m01SlotTeamFilter = defaultTeamFilter;
       window._m01SlotQuery = "";
@@ -13978,7 +14066,7 @@
             </div>
           </form>
         `,
-        "max-w-3xl"
+        "max-w-4xl"
       );
 
       renderTheaterBlockingSlots();
@@ -14380,7 +14468,8 @@
       const conflictSetlist = opts.conflictSetlist || null;
       const conflictDate = String(opts.conflictDate || "").trim();
       const conflictTime = String(opts.conflictTime || "").trim();
-      const bMap = conflictSetlist ? getSetlistMemberBlockingMap(conflictSetlist) : null;
+      const bCtx = conflictSetlist ? getEffectiveBlockingContextForDate(conflictSetlist, conflictDate, opts.blockingLineupType || "") : null;
+      const bMap = bCtx ? bCtx.map : null;
       const usedBlockingPos = new Set();
       const picked = [];
       const seen = new Set();
@@ -14405,7 +14494,7 @@
       const isEligible = (m) => {
         if (!m || !isActiveMember(m)) return false;
         if (conflictSetlist && !setlistHasMemberInBlocking(conflictSetlist, m.id)) return false;
-        if (conflictSetlist && getMemberMovedLockForSetlist(conflictSetlist, m)) return false;
+        if (conflictSetlist && getMemberMovedLockForSetlist(conflictSetlist, m, conflictDate)) return false;
         if (respectRest && !isMemberTheaterAvailable(m.id)) return false;
         if (hasEventConflict(m.id)) return false;
         return true;
@@ -15117,10 +15206,13 @@
       const setlistVal = item ? item.setlistId : (defaultSetlist ? defaultSetlist.id : "");
       const smVal = item ? item.seitansaiMemberId : "";
       const notesVal = item ? item.notes : "";
-      const blockingTypeVal = item ? normalizeLineupTypeKey(item.blockingLineupType) : "sonichi";
+      const selectedSl = theaterSetlists.find(s => s.id === setlistVal) || defaultSetlist || null;
+      const autoPostCtx = (!item && selectedSl) ? getEffectiveBlockingContextForDate(selectedSl, dateVal, "") : null;
+      const blockingTypeVal = item
+        ? normalizeLineupTypeKey(item.blockingLineupType)
+        : (autoPostCtx && autoPostCtx.mode === "post-shuffle" && autoPostCtx.activeCols[0] ? autoPostCtx.activeCols[0].key : "sonichi");
       const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
       const lineupIds = new Set(item ? (item.lineupMemberIds || []) : []);
-      const selectedSl = theaterSetlists.find(s => s.id === setlistVal) || defaultSetlist || null;
       const initTarget = selectedSl ? getTheaterSetlistTargetCount(selectedSl) : 16;
 
       schModalSelectedTeams = item
@@ -15264,7 +15356,7 @@
             </div>
           </form>
         `,
-        "max-w-2xl"
+        "max-w-4xl"
       );
 
       renderScheduleModalTeamToggles();
@@ -15304,6 +15396,8 @@
         }
       }
       renderScheduleModalTimeConflictState();
+      applyScheduleModalTeamFilter();
+      updateScheduleModalLineupCount();
     }
 
     function syncScheduleModalSubmitState(hasBlockingOrEventConflict = false) {
@@ -15519,8 +15613,8 @@
       const selSet = new Set(schModalSelectedTeams);
       const slId = document.getElementById("sch-setlist-select")?.value || "";
       const sl = theaterSetlists.find(s => s.id === slId) || null;
-      const movedMap = getScheduleMovedExcludedMap(sl);
       const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
+      const movedMap = getScheduleMovedExcludedMap(sl, dateVal);
       const editId = String(document.getElementById("sch-modal-form")?.getAttribute("data-edit-id") || "").trim();
       let uncheckedAny = false;
       let hiddenMovedCount = 0;
@@ -15583,7 +15677,13 @@
       const autoBtn = document.getElementById("sch-auto-balanced-btn");
       if (autoBtn) autoBtn.textContent = `Auto Seimbang (${targetCount})`;
 
-      const bMap = sl ? getSetlistMemberBlockingMap(sl) : new Map();
+      const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
+      const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
+      const sel = document.getElementById("sch-blocking-lineup-type");
+      const preferredKey = normalizeLineupTypeKey(sel?.value || "");
+      const effCtx = sl ? getEffectiveBlockingContextForDate(sl, dateVal, preferredKey) : { map: new Map(), mode: "empty", activeCols: [], legacyCols: [], shuffleDateIso: "" };
+      const bMap = effCtx.map;
+      const bMapAll = sl ? getSetlistMemberBlockingMap(sl) : new Map();
       const checkboxes = [...document.querySelectorAll('#sch-lineup-grid input[name="lineupIds"]')];
       const occupiedPos = new Map();
       checkboxes.forEach(cb => {
@@ -15606,18 +15706,20 @@
       conflictPosList.sort((a, b) => a.pos - b.pos);
       const conflictPosSet = new Set(conflictPosList.map(c => c.pos));
 
-      const sel = document.getElementById("sch-blocking-lineup-type");
-      const preferredKey = normalizeLineupTypeKey(sel?.value || "");
-
-      // Sort line-up cards by blocking order (active type first -> S > B1 > B2 -> position -> name)
+      // Sort line-up cards by effective blocking order (active/post-shuffle type first -> position -> name)
       const gridEl = document.getElementById("sch-lineup-grid");
       if (gridEl) {
         const items = [...gridEl.querySelectorAll(".sch-lineup-item")];
         const sortedItems = [...items].sort((a, b) => {
           const cbA = a.querySelector('input[name="lineupIds"]');
           const cbB = b.querySelector('input[name="lineupIds"]');
-          const mA = getScheduleMemberBlockingSortMeta(cbA ? bMap.get(cbA.value) : null, preferredKey);
-          const mB = getScheduleMemberBlockingSortMeta(cbB ? bMap.get(cbB.value) : null, preferredKey);
+          const infoA = cbA ? (bMap.get(cbA.value) || bMapAll.get(cbA.value)) : null;
+          const infoB = cbB ? (bMap.get(cbB.value) || bMapAll.get(cbB.value)) : null;
+          const activeA = cbA && bMap.has(cbA.value) ? 0 : 1;
+          const activeB = cbB && bMap.has(cbB.value) ? 0 : 1;
+          if (activeA !== activeB) return activeA - activeB;
+          const mA = getScheduleMemberBlockingSortMeta(infoA, preferredKey);
+          const mB = getScheduleMemberBlockingSortMeta(infoB, preferredKey);
           if (mA.group !== mB.group) return mA.group - mB.group;
           if (mA.pos !== mB.pos) return mA.pos - mB.pos;
           return (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "", "id");
@@ -15628,8 +15730,6 @@
         }
       }
 
-      const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
-      const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
       const checkedEventConflicts = [];
 
       document.querySelectorAll("#sch-lineup-grid .sch-lineup-item").forEach(lbl => {
@@ -15637,6 +15737,7 @@
         const badge = lbl.querySelector(".sch-blk-badge");
         if (!cb) return;
         const info = bMap.get(cb.value);
+        const fallbackInfo = !info ? bMapAll.get(cb.value) : null;
         const evConflicts = (dateVal && timeVal) ? findMemberMngConflictsForTheater(cb.value, dateVal, timeVal) : [];
         lbl.classList.remove("border-[#E11D48]", "bg-[#FFF1F5]", "opacity-60", "border-dashed", "border-[#D6B0B8]", "bg-[#FAF4F6]", "cursor-not-allowed");
         lbl.classList.add("border-[#E2ECE6]", "bg-white", "cursor-pointer");
@@ -15670,7 +15771,16 @@
           return;
         }
 
-        if (!info) return;
+        if (!info) {
+          if (fallbackInfo && badge) {
+            const sortMetaFb = getScheduleMemberBlockingSortMeta(fallbackInfo, "");
+            const dispFb = sortMetaFb.displayEntry || fallbackInfo;
+            badge.className = "sch-blk-badge text-[9px] font-semibold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums bg-[#F3F4F6] text-[#6B7280] border border-[#E5E7EB]";
+            badge.textContent = `Lama: B${dispFb.pos}·${dispFb.short}`;
+            lbl.title = `Bloking sebelumnya (${dispFb.label} Blok ${dispFb.pos}) — tidak dipakai bentrok untuk kolom aktif saat ini.`;
+          }
+          return;
+        }
 
         const sortMeta = getScheduleMemberBlockingSortMeta(info, preferredKey);
         const disp = sortMeta.displayEntry || info;
@@ -15678,7 +15788,9 @@
           ? "bg-[#E7F7EF] text-[#0C6442] border border-[#B4DEC8]"
           : (disp.key === "backup1"
             ? "bg-[#EDF5FC] text-[#1D5687] border border-[#B7D5EE]"
-            : "bg-[#FFF6DF] text-[#8A5A00] border border-[#ECD18A]");
+            : (disp.key === "backup2"
+              ? "bg-[#FFF6DF] text-[#8A5A00] border border-[#ECD18A]"
+              : "bg-[#F4EEFC] text-[#5B328A] border border-[#D4C0EE]"));
         const baseText = `B${disp.pos}${disp.isCenter && disp.pos === 1 ? "★" : ""}·${disp.short}`;
 
         if (cb.checked) {
@@ -15691,11 +15803,11 @@
               badge.textContent = `Bentrok B${hitPos}`;
             }
             const others = (occupiedPos.get(hitPos) || []).filter(h => h.id !== cb.value).map(h => h.name).join(", ");
-            lbl.title = `Bentrok dengan ${others} di Bloking ${hitPos} (${info.trackCode}).`;
+            lbl.title = `Bentrok dengan ${others} di Bloking ${hitPos} (${disp.label} · ${info.trackCode}).`;
           } else if (badge) {
             badge.className = `sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums ${baseCls}`;
             badge.textContent = baseText;
-            lbl.title = `Default Bloking ${info.trackCode}: Blok ${disp.pos} (${disp.label})`;
+            lbl.title = `Acuan Bloking ${info.trackCode}: Blok ${disp.pos} (${disp.label})`;
           }
         } else {
           const blockedPos = info.allPos.find(p => occupiedPos.has(p));
@@ -15709,11 +15821,11 @@
               badge.className = "sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums bg-[#FDECEF] text-[#A12B4A] border border-[#EBC1CB]";
               badge.textContent = `B${blockedPos} (${holders[0]?.name || ""})`;
             }
-            lbl.title = `Tidak bisa tampil bersama ${holderLabel} karena sama-sama di Bloking ${blockedPos} (${info.trackCode}).`;
+            lbl.title = `Tidak bisa tampil bersama ${holderLabel} karena sama-sama di Bloking ${blockedPos} (${disp.label} · ${info.trackCode}).`;
           } else if (badge) {
             badge.className = `sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums ${baseCls}`;
             badge.textContent = baseText;
-            lbl.title = `Default Bloking ${info.trackCode}: Blok ${disp.pos} (${disp.label})`;
+            lbl.title = `Acuan Bloking ${info.trackCode}: Blok ${disp.pos} (${disp.label})`;
           }
         }
       });
@@ -15740,10 +15852,15 @@
           const unblockedHint = hiddenUnblockedCnt > 0 ? ` · ${hiddenUnblockedCnt} belum masuk bloking disembunyikan` : "";
           if (sl && !setlistHasAnyBlocking(sl)) {
             hint.innerHTML = `<span class="text-[#8C6200] font-semibold">Setlist "${escapeHtml(sl.title)}" belum memiliki member di bloking</span> — isi di menu Teater → Bloking terlebih dahulu agar member dapat dijadwalkan.`;
+          } else if (effCtx.mode === "post-shuffle" && effCtx.activeCols.length > 0) {
+            const actLabel = effCtx.activeCols.map(c => c.label).join(", ");
+            const legLabel = effCtx.legacyCols.map(c => getLineupTypeShort(c.key)).join("/");
+            const dtHint = effCtx.shuffleDateIso ? ` per ${formatShortDateID(effCtx.shuffleDateIso)}` : "";
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · <span class="text-[#5B328A] font-bold">Bloking pasca-shuffle${escapeHtml(dtHint)}: ${escapeHtml(actLabel)}</span> (bloking lama ${escapeHtml(legLabel)} diabaikan agar tidak bentrok · ${refLabel})${movedHint}${unblockedHint}.`;
           } else if (!preferredKey) {
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking (S → B1 → B2) · Anti-bentrok bloking & event aktif (${refLabel})${movedHint}${unblockedHint}.`;
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking · Anti-bentrok bloking & event aktif (${refLabel})${movedHint}${unblockedHint}.`;
           } else {
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Urut <strong>${escapeHtml(getM01SlotLabel(preferredKey))}</strong> · Anti-bentrok bloking & event aktif (${refLabel})${movedHint}${unblockedHint}.`;
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · 🔒 Terisolasi <strong>${escapeHtml(getM01SlotLabel(preferredKey))}</strong> (tanpa bentrok bloking lama · ${refLabel})${movedHint}${unblockedHint}.`;
           }
         }
       }
@@ -15818,7 +15935,7 @@
         // Strict isolation: ONLY pull from the exact chosen lineup column (never mix Sonichi with Backup!)
         const rawIds = getLineupOrderFromRows(rows, selectedKey, lockedMax);
         const activeIds = rawIds.filter(id => members.some(m => m.id === id && isActiveMember(m)));
-        const movedIds = activeIds.filter(id => Boolean(getMemberMovedLockForSetlist(sl, id)));
+        const movedIds = activeIds.filter(id => Boolean(getMemberMovedLockForSetlist(sl, id, dateVal)));
         const stayedIds = activeIds.filter(id => !movedIds.includes(id));
         const freeIds = (dateVal && timeVal)
           ? stayedIds.filter(id => findMemberMngConflictsForTheater(id, dateVal, timeVal).length === 0)
@@ -15935,7 +16052,7 @@
           skippedUnblockedCount++;
           return false;
         }
-        const lock = sl ? getMemberMovedLockForSetlist(sl, mid) : null;
+        const lock = sl ? getMemberMovedLockForSetlist(sl, mid, dateVal) : null;
         if (!lock) return true;
         return Boolean(editId && lock.date && dateVal && dateVal < lock.date);
       });
@@ -15946,7 +16063,11 @@
         renderScheduleModalTimeConflictState();
         return;
       }
-      const conflicts = findScheduleBlockingConflicts(sl, lineupMemberIds);
+      const chosenBlockingType = normalizeLineupTypeKey(fd.get("blockingLineupType") || "");
+      const conflicts = findScheduleBlockingConflicts(sl, lineupMemberIds, {
+        blockingLineupType: chosenBlockingType,
+        date: dateVal
+      });
       if (conflicts.length > 0) {
         const detail = conflicts.map(c => `Blok ${c.pos}: ${c.members.map(m => `${m.name} (${m.short})`).join(" & ")}`).join(" | ");
         showToast(`Tidak dapat disimpan! Bloking sama tidak boleh show bersama (${detail}).`, "error");
@@ -16143,7 +16264,7 @@
         "Manajemen Tim Member Teater",
         "Atur preset per tim atau gabungan tim, member tetap, serta status cuti/ketersediaan tampil.",
         `<div id="theater-team-mgmt-body" class="space-y-4"></div>`,
-        "max-w-3xl"
+        "max-w-4xl"
       );
       renderTheaterTeamManagerModalContent();
     }
@@ -16488,7 +16609,7 @@
             </div>
           </form>
         `,
-        "max-w-xl"
+        "max-w-4xl"
       );
       refreshAutoGenBlockingOptions("");
     }
@@ -19695,7 +19816,7 @@
             </div>
           </form>
         `,
-        "max-w-2xl"
+        "max-w-4xl"
       );
       renderEventBlockingSlots();
     }
@@ -20237,7 +20358,7 @@
             </div>
           </form>
         `,
-        "max-w-lg"
+        "max-w-4xl"
       );
     }
 
@@ -20489,7 +20610,7 @@
             </div>
           </form>
         `,
-        "max-w-md"
+        "max-w-2xl"
       );
     }
 
@@ -20614,7 +20735,7 @@
             </div>
           </form>
         `,
-        "max-w-md"
+        "max-w-2xl"
       );
     }
 
@@ -20792,7 +20913,7 @@
             </div>
           </form>
         `,
-        "max-w-lg"
+        "max-w-4xl"
       );
       updateMngSlotConflictHint();
     }
@@ -21821,7 +21942,7 @@
             </div>
           </form>
         `,
-        "max-w-lg"
+        "max-w-4xl"
       );
       updateSskFormatPreview();
     }
@@ -21909,7 +22030,7 @@
             </div>
           </form>
         `,
-        "max-w-md"
+        "max-w-2xl"
       );
     }
 
@@ -23060,7 +23181,7 @@
             </div>
           </form>
         `,
-        "max-w-2xl"
+        "max-w-4xl"
       );
     }
 
