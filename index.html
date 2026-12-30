@@ -7436,10 +7436,6 @@
                     ${kaptenCnt > 0 ? `<span class="text-[#8C6200] font-semibold">Kapten ${kaptenCnt}</span>` : ''}
                   </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <button type="button" onclick="copyShuffleHistoryItemText('${escapeHtml(h.id)}')" class="btn-soft px-3 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer">Salin</button>
-                  <button type="button" onclick="deleteShuffleHistoryItem('${escapeHtml(h.id)}')" class="px-3 py-1.5 rounded-xl bg-[#FFF0F4] text-[#C71F4C] border border-[#F3C5D2] hover:bg-[#FCE0E8] text-[11px] font-semibold cursor-pointer">Hapus</button>
-                </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
                 ${moves.map(mv => {
@@ -7468,6 +7464,18 @@
                     </div>
                   `;
                 }).join("")}
+              </div>
+              <div class="pt-2 border-t border-[#E6EEEA] flex items-center justify-between gap-2 text-[10.5px]">
+                <span class="text-[#62786D] tabular-nums">${Number(h.totalChanges) || moves.length} perubahan</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="copyShuffleHistoryItemText('${escapeHtml(h.id)}')" class="inline-flex items-center gap-1 font-semibold text-[#216E43] hover:underline cursor-pointer" title="Salin histori shuffle">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Salin</span>
+                  </button>
+                  <button type="button" onclick="deleteShuffleHistoryItem('${escapeHtml(h.id)}')" class="w-6 h-6 rounded-lg text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] flex items-center justify-center cursor-pointer transition-colors" title="Hapus histori ${escapeHtml(h.title || 'Shuffle Team')}" aria-label="Hapus histori ${escapeHtml(h.title || 'Shuffle Team')}">
+                    <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                  </button>
+                </div>
               </div>
             </article>
           `).join("");
@@ -8455,9 +8463,6 @@
                       <button type="button" onclick="event.stopPropagation();openReleaseModal('${rel.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Edit ${escapeHtml(rel.title)}" aria-label="Edit ${escapeHtml(rel.title)}">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
                       </button>
-                      <button type="button" onclick="event.stopPropagation();deleteRelease('${rel.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-[#B91B46] text-white flex items-center justify-center cursor-pointer transition-colors" title="Hapus ${escapeHtml(rel.title)}" aria-label="Hapus ${escapeHtml(rel.title)}">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
-                      </button>
                       <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center transition-transform ${isExpanded ? 'rotate-180' : ''}" title="${isExpanded ? 'Sembunyikan' : 'Tampilkan'} tracklist">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
                       </span>
@@ -8552,12 +8557,17 @@
                     ` : `<p class="text-[10px] text-[#7A8A82] italic px-1">Belum ada coupling.</p>`}
                   </div>
 
-                  <div class="pt-1.5 border-t border-[#E6EEEA] flex items-center justify-between text-[10px] px-0.5">
+                  <div class="pt-1.5 border-t border-[#E6EEEA] flex items-center justify-between gap-2 text-[10px] px-0.5">
                     <span class="text-[#63746B] tabular-nums">${1 + coupling.length} lagu</span>
-                    <button type="button" onclick="copyReleaseTracklistText('${rel.id}')" class="inline-flex items-center gap-1 font-semibold text-[#216E43] hover:underline cursor-pointer" title="Salin teks tracklist rilis">
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                      <span>Salin Tracklist</span>
-                    </button>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button type="button" onclick="copyReleaseTracklistText('${rel.id}')" class="inline-flex items-center gap-1 font-semibold text-[#216E43] hover:underline cursor-pointer" title="Salin teks tracklist rilis">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Salin Tracklist</span>
+                      </button>
+                      <button type="button" onclick="event.stopPropagation();deleteRelease('${rel.id}')" class="w-6 h-6 rounded-lg text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] flex items-center justify-center cursor-pointer transition-colors" title="Hapus ${escapeHtml(rel.title)}" aria-label="Hapus ${escapeHtml(rel.title)}">
+                        <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                      </button>
+                    </div>
                   </div>
                 ` : ``}
               </article>
@@ -13957,9 +13967,6 @@
                       <button type="button" onclick="event.stopPropagation();openTheaterSetlistModal('${sl.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors" title="Edit Setlist" aria-label="Edit ${escapeHtml(sl.title)}">
                         <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
                       </button>
-                      <button type="button" onclick="event.stopPropagation();deleteTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg bg-white/18 hover:bg-[#B91B46] text-white flex items-center justify-center cursor-pointer transition-colors" title="Hapus Setlist" aria-label="Hapus ${escapeHtml(sl.title)}">
-                        <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
-                      </button>
                       <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center transition-transform ${isExpanded ? 'rotate-180' : ''}" title="${isExpanded ? 'Sembunyikan' : 'Tampilkan'} setlist">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
                       </span>
@@ -14067,10 +14074,15 @@
                         const defId = defFt ? defFt.id : "";
                         return `<button type="button" onclick="uiState.theaterBlockingSetlistId='${sl.id}'; uiState.theaterBlockingTrackId='${escapeHtml(defId)}'; setTheaterSubView('blocking');" class="font-bold text-[#8C5E00] hover:underline cursor-pointer">Bloking ${escapeHtml(defCode)}</button>`;
                       })()}
-                      <button type="button" onclick="copyTheaterSetlistText('${sl.id}')" class="inline-flex items-center gap-1 font-semibold text-[#216E43] hover:underline cursor-pointer" title="Salin teks setlist teater">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                        <span>Salin Setlist</span>
-                      </button>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="copyTheaterSetlistText('${sl.id}')" class="inline-flex items-center gap-1 font-semibold text-[#216E43] hover:underline cursor-pointer" title="Salin teks setlist teater">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                          <span>Salin Setlist</span>
+                        </button>
+                        <button type="button" onclick="event.stopPropagation();deleteTheaterSetlist('${sl.id}')" class="w-6 h-6 rounded-lg text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] flex items-center justify-center cursor-pointer transition-colors" title="Hapus Setlist" aria-label="Hapus ${escapeHtml(sl.title)}">
+                          <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ` : ``}
@@ -15676,10 +15688,14 @@
                       ${item.notes ? `<p class="text-[10.5px] ${isMilestone ? 'text-[#92400E] font-semibold' : 'text-[#7A8C83]'}">Catatan: ${escapeHtml(item.notes)}</p>` : ""}
                     </div>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0 text-xs font-semibold">
-                    <button type="button" onclick="autoFillScheduleLineup('${item.id}')" class="btn-soft px-3 py-1.5 rounded-lg text-[11px] cursor-pointer whitespace-nowrap">Auto Line-up</button>
-                    <button type="button" onclick="openScheduleModal('${item.id}')" class="px-3 py-1.5 rounded-lg text-[11px] text-[#216E43] hover:bg-[#EAF6EF] cursor-pointer">Edit</button>
-                    <button type="button" onclick="deleteScheduleItem('${item.id}')" class="px-3 py-1.5 rounded-lg text-[11px] text-[#B91B46] hover:bg-[#FDEEF3] cursor-pointer">Hapus</button>
+                  <div class="flex flex-col items-end gap-2 shrink-0 text-xs font-semibold">
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="autoFillScheduleLineup('${item.id}')" class="btn-soft px-3 py-1.5 rounded-lg text-[11px] cursor-pointer whitespace-nowrap">Auto Line-up</button>
+                      <button type="button" onclick="openScheduleModal('${item.id}')" class="px-3 py-1.5 rounded-lg text-[11px] text-[#216E43] hover:bg-[#EAF6EF] cursor-pointer">Edit</button>
+                    </div>
+                    <button type="button" onclick="deleteScheduleItem('${item.id}')" class="w-6 h-6 rounded-lg text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] flex items-center justify-center cursor-pointer transition-colors" title="Hapus ${escapeHtml(title)}" aria-label="Hapus ${escapeHtml(title)}">
+                      <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                    </button>
                   </div>
                 </div>
               `;
@@ -18618,7 +18634,6 @@
                 <button type="button" onclick="addMngLane('${selected.id}', '${srcArg}')" class="btn-soft px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap">+ Room</button>
                 <button type="button" onclick="setAllMngSlotsSoldOut('${selected.id}', '${srcArg}')" ${filledSlots.length ? "" : "disabled"} class="px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap transition-colors ${filledSlots.length ? (allFilledSoldOut ? 'bg-[#EAF6EF] text-[#1D6A40] border border-[#CFE4D8] hover:bg-[#D7EFE1]' : 'bg-[#FFF0F4] text-[#B91B46] border border-[#F5CEDB] hover:bg-[#FDE0E9]') : 'bg-[#F2F5F3] text-[#9BA9A2] cursor-not-allowed'}" title="${allFilledSoldOut ? 'Ubah semua slot terisi kembali ke Tersedia' : 'Ubah semua slot terisi menjadi Sold Out'}">${allFilledSoldOut ? 'Reset Tersedia' : 'Semua Sold Out'}</button>
                 <button type="button" onclick="openMngEventModal('${selected.id}', '${srcArg}')" class="px-2.5 py-1.5 rounded-lg font-semibold text-[#216E43] hover:bg-[#EAF6EF] cursor-pointer">Edit</button>
-                <button type="button" onclick="deleteMngEvent('${selected.id}', '${srcArg}')" class="px-2.5 py-1.5 rounded-lg font-semibold text-[#B91B46] hover:bg-[#FDEEF3] cursor-pointer">Hapus</button>
               </div>
             </div>
 
@@ -18720,6 +18735,12 @@
                 `;
               }).join("")}
             </div>
+            <div class="pt-2.5 border-t border-[#E6EEEA] flex items-center justify-end">
+              <button type="button" onclick="deleteMngEvent('${selected.id}', '${srcArg}')" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] cursor-pointer transition-colors" title="Hapus ${escapeHtml(selected.title)}" aria-label="Hapus ${escapeHtml(selected.title)}">
+                <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                <span>Hapus</span>
+              </button>
+            </div>
           </div>
         `;
       }
@@ -18742,7 +18763,6 @@
               <button type="button" onclick="addMngLane('${selected.id}', '${srcArg}')" class="btn-soft px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap">+ Jalur</button>
               <button type="button" onclick="setAllMngSlotsSoldOut('${selected.id}', '${srcArg}')" ${filledSlots.length ? "" : "disabled"} class="px-3 py-1.5 rounded-lg font-semibold cursor-pointer whitespace-nowrap transition-colors ${filledSlots.length ? (allFilledSoldOut ? 'bg-[#EAF6EF] text-[#1D6A40] border border-[#CFE4D8] hover:bg-[#D7EFE1]' : 'bg-[#FFF0F4] text-[#B91B46] border border-[#F5CEDB] hover:bg-[#FDE0E9]') : 'bg-[#F2F5F3] text-[#9BA9A2] cursor-not-allowed'}" title="${allFilledSoldOut ? 'Ubah semua slot terisi kembali ke Tersedia' : 'Ubah semua slot terisi menjadi Sold Out'}">${allFilledSoldOut ? 'Reset Tersedia' : 'Semua Sold Out'}</button>
               <button type="button" onclick="openMngEventModal('${selected.id}', '${srcArg}')" class="px-2.5 py-1.5 rounded-lg font-semibold text-[#216E43] hover:bg-[#EAF6EF] cursor-pointer">Edit</button>
-              <button type="button" onclick="deleteMngEvent('${selected.id}', '${srcArg}')" class="px-2.5 py-1.5 rounded-lg font-semibold text-[#B91B46] hover:bg-[#FDEEF3] cursor-pointer">Hapus</button>
             </div>
           </div>
 
@@ -18810,6 +18830,12 @@
                 `).join("")}
               </tbody>
             </table>
+          </div>
+          <div class="pt-2.5 border-t border-[#E6EEEA] flex items-center justify-end">
+            <button type="button" onclick="deleteMngEvent('${selected.id}', '${srcArg}')" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] cursor-pointer transition-colors" title="Hapus ${escapeHtml(selected.title)}" aria-label="Hapus ${escapeHtml(selected.title)}">
+              <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+              <span>Hapus</span>
+            </button>
           </div>
         </div>
       `;
@@ -23577,7 +23603,6 @@
           <div class="flex flex-wrap items-center gap-1.5">
             <input type="search" value="${escapeHtml(uiState.sskSearch)}" oninput="handleSskSearch(this.value)" placeholder="Cari member..." class="field-input !py-1.5 !text-xs w-36" aria-label="Cari member Sousenkyo" />
             <button type="button" onclick="openSousenkyoEditionModal('${ed.id}')" class="btn-soft px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Format</button>
-            ${sousenkyoList.length > 1 ? `<button type="button" onclick="deleteSousenkyoEdition('${ed.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#B91B46] hover:bg-[#FDEEF3] cursor-pointer">Hapus</button>` : ""}
           </div>
         `;
       }
@@ -23701,9 +23726,12 @@
           </div>
         ` : ""}
         ${nonRankSectionHtml}
-        <p class="mt-2.5 text-[11px] text-[#60756A] text-center">
-          #1 Juara &amp; Center · #2 Silver · #3 Bronze · #4–#7 Kami 7 · Klik nama untuk ubah slot · Acak otomatis memberi bobot lebih besar untuk langganan Senbatsu · Non-Rank tidak ikut generate ke Tracklist
-        </p>
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[11px] text-[#60756A] text-center flex-1">
+            #1 Juara &amp; Center · #2 Silver · #3 Bronze · #4–#7 Kami 7 · Klik nama untuk ubah slot · Acak otomatis memberi bobot lebih besar untuk langganan Senbatsu · Non-Rank tidak ikut generate ke Tracklist
+          </p>
+          ${sousenkyoList.length > 1 ? `<button type="button" onclick="deleteSousenkyoEdition('${ed.id}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] cursor-pointer transition-colors shrink-0" title="Hapus edisi ${escapeHtml(ed.title)}" aria-label="Hapus edisi ${escapeHtml(ed.title)}"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span>Hapus Edisi</span></button>` : ""}
+        </div>
       `;
     }
 
@@ -24707,7 +24735,6 @@
               <button type="button" onclick="setJankenTargetTop('${t.id}', 12)" class="subtab-btn !py-1 !px-2.5 !text-[11px] ${t.targetTop === 12 ? 'is-active' : ''}">Top 12</button>
             </div>
             <button type="button" onclick="openJankenSetupModal('${t.id}')" class="btn-soft px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Edit</button>
-            ${jankenList.length > 1 ? `<button type="button" onclick="deleteJankenTournament('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#B91B46] hover:bg-[#FDEEF3] cursor-pointer">Hapus</button>` : ""}
           </div>
         `;
       }
@@ -24798,6 +24825,7 @@
                 `;
               }).join("")}
             </div>
+            ${jankenList.length > 1 ? `<div class="pt-2 flex items-center justify-end"><button type="button" onclick="deleteJankenTournament('${t.id}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] cursor-pointer transition-colors" title="Hapus turnamen ${escapeHtml(t.title)}" aria-label="Hapus turnamen ${escapeHtml(t.title)}"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span>Hapus Turnamen</span></button></div>` : ""}
           </div>
         `;
         return;
@@ -24866,6 +24894,7 @@
                 `).join("")}
               </div>
             </div>
+            ${jankenList.length > 1 ? `<div class="pt-2.5 border-t border-[#E6EEEA] flex items-center justify-end"><button type="button" onclick="deleteJankenTournament('${t.id}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] cursor-pointer transition-colors" title="Hapus turnamen ${escapeHtml(t.title)}" aria-label="Hapus turnamen ${escapeHtml(t.title)}"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span>Hapus Turnamen</span></button></div>` : ""}
           </div>
         `;
         return;
@@ -24945,6 +24974,7 @@
               }).join("")}
             </div>
           </div>
+          ${jankenList.length > 1 ? `<div class="pt-1 flex items-center justify-end"><button type="button" onclick="deleteJankenTournament('${t.id}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] cursor-pointer transition-colors" title="Hapus turnamen ${escapeHtml(t.title)}" aria-label="Hapus turnamen ${escapeHtml(t.title)}"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span>Hapus Turnamen</span></button></div>` : ""}
         </div>
       `;
     }
