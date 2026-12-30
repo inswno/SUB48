@@ -4386,8 +4386,9 @@
             rec.bySetlistMap.set(setlistKey, slEntry);
           }
           slEntry.count++;
-          if (keyA >= (slEntry.lastSortKey || "")) {
-            slEntry.lastSortKey = keyA;
+          const showSortKey = `${String(s?.date || "")} ${String(s?.time || "")}`;
+          if (showSortKey >= (slEntry.lastSortKey || "")) {
+            slEntry.lastSortKey = showSortKey;
             slEntry.lastDate = String(s.date || "");
           }
 
