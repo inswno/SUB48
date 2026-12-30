@@ -4078,7 +4078,7 @@
       scheduleFilterCat: "all",
       scheduleFilterType: "all",
       // EVENTS state
-      eventsSubMenu: "events", // events | mng | sousenkyo | janken
+      eventsSubMenu: "events", // events | mng | sousenkyo | janken | request_hour
       eventsSearch: "",
       eventBlockOrder: [],
       eventBlockTarget: null, // { eventId, trackId }
@@ -4285,6 +4285,7 @@
           title: sl.title || "",
           category: sl.category || "",
           isInactive: Boolean(sl.isInactive),
+          premiereDate: sl.premiereDate || "",
           defaultTrackCode: defTrack ? (defTrack.code || "M01") : "",
           defaultTrackTitle: defTrack ? (defTrack.title || "") : ""
         };
@@ -4378,11 +4379,17 @@
               title: setlistTitle,
               category: setlistCategory,
               isInactive,
-              count: 0
+              count: 0,
+              lastDate: "",
+              lastSortKey: ""
             };
             rec.bySetlistMap.set(setlistKey, slEntry);
           }
           slEntry.count++;
+          if (keyA >= (slEntry.lastSortKey || "")) {
+            slEntry.lastSortKey = keyA;
+            slEntry.lastDate = String(s.date || "");
+          }
 
           if (teamsPerformed.length === 1 && rec.byTeam[teamsPerformed[0]] !== undefined) {
             rec.byTeam[teamsPerformed[0]]++;
@@ -4447,6 +4454,44 @@
       const defTag = firstDef ? ` · B${firstDef.pos}${firstDef.isCenter ? "★" : ""} ${firstDef.short}` : "";
       const extra = historyList.length > 1 ? ` +${historyList.length - 1}` : "";
       return `${name}${defTag}${extra}`;
+    }
+
+    function sortEntriesNewestFirst(list, getDateVal) {
+      if (!Array.isArray(list) || list.length <= 1) return Array.isArray(list) ? [...list] : [];
+      return list
+        .map((item, idx) => {
+          const rawDate = getDateVal ? getDateVal(item) : "";
+          const parsed = rawDate ? parseFlexibleDate(rawDate) : null;
+          const ts = parsed && !isNaN(parsed.getTime()) ? parsed.getTime() : Number.NEGATIVE_INFINITY;
+          return { item, idx, ts };
+        })
+        .sort((a, b) => {
+          if (b.ts !== a.ts) return b.ts - a.ts;
+          return b.idx - a.idx;
+        })
+        .map(w => w.item);
+    }
+
+    function formatMemberCardLatestItems(labels, maxChars = 26) {
+      const clean = (Array.isArray(labels) ? labels : [])
+        .map(x => String(x || "").trim())
+        .filter(Boolean);
+      if (!clean.length) return "—";
+      const full = clean.join(", ");
+      if (clean.length === 1 || full.length <= maxChars) return full;
+      const picked = [clean[0]];
+      for (let i = 1; i < clean.length; i++) {
+        const rest = clean.length - (i + 1);
+        const suffix = rest > 0 ? ` (+${rest})` : "";
+        const candidate = `${picked.join(", ")}, ${clean[i]}${suffix}`;
+        if (candidate.length <= maxChars) {
+          picked.push(clean[i]);
+        } else {
+          break;
+        }
+      }
+      const remaining = clean.length - picked.length;
+      return remaining > 0 ? `${picked.join(", ")} (+${remaining})` : picked.join(", ");
     }
 
     syncCenterHistoryToMembers();
@@ -5290,6 +5335,8 @@
           note = "Center otomatis di peringkat pertama tiap kategori. Gunakan Generate ke Single untuk ekspor.";
         } else if (uiState.eventsSubMenu === "janken") {
           note = "Isi hasil Round Robin lalu tarik ke Skema Draw (Top 16 / Top 12) hingga juara ditentukan.";
+        } else if (uiState.eventsSubMenu === "request_hour") {
+          note = "Buat Request Hour secara manual atau Generate otomatis (#1 SSK → sering dibawakan di Events → selipan Setlist grup/unit).";
         } else {
           note = "Klik angka partisipan di tiap lagu untuk atur Center & bloking bernomor (1 = Center).";
         }
@@ -5674,25 +5721,59 @@
               const theaterStats = getMemberTheaterStats(m.id, theaterPartIdx);
               const highlightCenter = center.mainList.length > 0 && !isGrad && m.currentTeam !== "Trainee";
               const isCaptain = (m.isSub48Captain || m.isTeamCaptain) && !isGrad;
-              const mainText = center.mainList.length
-                ? (center.mainList.length === 1 ? center.mainList[0].songTitle : `${center.mainList.length}× (${center.mainList[0].songTitle}, ...)`)
-                : "—";
-              const couplingText = center.couplingList.length
-                ? (center.couplingList.length === 1 ? center.couplingList[0].songTitle : `${center.couplingList.length}× (${center.couplingList[0].songTitle}, ...)`)
-                : "—";
-              const topSlShow = theaterStats.bySetlist[0];
-              const setlistShowSummary = topSlShow
-                ? `${topSlShow.code ? `${topSlShow.code} ` : ""}${topSlShow.title} (${topSlShow.count}×)${theaterStats.bySetlist.length > 1 ? ` +${theaterStats.bySetlist.length - 1}` : ""}`
-                : "";
-              const setlistText = setlistShowSummary
-                || (center.hasSetlist ? center.setlistLabel : (formatMemberSetlistSummaryText(setlistHistory) || "—"));
-              const showBreakdownTooltip = theaterStats.bySetlist.length
-                ? theaterStats.bySetlist.map(b => `${b.code ? `${b.code} ` : ""}${b.title}: ${b.count}×`).join(" | ")
+              const mainNewest = sortEntriesNewestFirst(center.mainList, c => c.releaseDate);
+              const couplingNewest = sortEntriesNewestFirst(center.couplingList, c => c.releaseDate);
+              const mainText = formatMemberCardLatestItems(mainNewest.map(c => c.songTitle), 30);
+              const couplingText = formatMemberCardLatestItems(couplingNewest.map(c => c.songTitle), 26);
+
+              const slMetaById = new Map((theaterSetlists || []).map(sl => [sl.id, sl]));
+              const bySetlistNewest = [...theaterStats.bySetlist].sort((a, b) => {
+                const slA = slMetaById.get(a.setlistId);
+                const slB = slMetaById.get(b.setlistId);
+                const activeDiff = Number(Boolean(a.isInactive ?? slA?.isInactive)) - Number(Boolean(b.isInactive ?? slB?.isInactive));
+                if (activeDiff !== 0) return activeDiff;
+                const dA = parseFlexibleDate(a.lastDate || slA?.premiereDate || "");
+                const dB = parseFlexibleDate(b.lastDate || slB?.premiereDate || "");
+                const tA = dA && !isNaN(dA.getTime()) ? dA.getTime() : Number.NEGATIVE_INFINITY;
+                const tB = dB && !isNaN(dB.getTime()) ? dB.getTime() : Number.NEGATIVE_INFINITY;
+                if (tB !== tA) return tB - tA;
+                return String(b.lastSortKey || "").localeCompare(String(a.lastSortKey || ""));
+              });
+              const setlistShowLabels = bySetlistNewest.map(s => `${s.code ? `${s.code} ` : ""}${s.title} (${s.count}×)`.trim());
+              const autoSetlistNewest = Array.isArray(m.autoCenterSetlists)
+                ? sortEntriesNewestFirst(m.autoCenterSetlists, ac => slMetaById.get(ac?.setlistId || ac?.id)?.premiereDate || "")
+                : [];
+              const autoSetlistLabels = autoSetlistNewest.map(ac => `${ac.code ? `${ac.code} ` : ""}${ac.title || ""}`.trim()).filter(Boolean);
+              const setlistHistoryNewest = [...setlistHistory].sort((a, b) => {
+                const activeDiff = Number(Boolean(a.isInactive)) - Number(Boolean(b.isInactive));
+                if (activeDiff !== 0) return activeDiff;
+                const dA = parseFlexibleDate(a.premiereDate || slMetaById.get(a.setlistId)?.premiereDate || "");
+                const dB = parseFlexibleDate(b.premiereDate || slMetaById.get(b.setlistId)?.premiereDate || "");
+                const tA = dA && !isNaN(dA.getTime()) ? dA.getTime() : Number.NEGATIVE_INFINITY;
+                const tB = dB && !isNaN(dB.getTime()) ? dB.getTime() : Number.NEGATIVE_INFINITY;
+                if (tB !== tA) return tB - tA;
+                return 0;
+              });
+              const setlistHistoryLabels = setlistHistoryNewest.map(h => {
+                const name = `${h.code ? `${h.code} ` : ""}${h.title}`.trim();
+                const firstDef = h.defaultEntries && h.defaultEntries[0];
+                const defTag = firstDef ? ` · B${firstDef.pos}${firstDef.isCenter ? "★" : ""} ${firstDef.short}` : "";
+                return `${name}${defTag}`;
+              });
+              const setlistText = setlistShowLabels.length
+                ? formatMemberCardLatestItems(setlistShowLabels, 28)
+                : (autoSetlistLabels.length
+                  ? formatMemberCardLatestItems(autoSetlistLabels, 28)
+                  : (center.hasSetlist
+                    ? center.setlistLabel
+                    : (setlistHistoryLabels.length ? formatMemberCardLatestItems(setlistHistoryLabels, 28) : "—")));
+              const showBreakdownTooltip = bySetlistNewest.length
+                ? bySetlistNewest.map(b => `${b.code ? `${b.code} ` : ""}${b.title}: ${b.count}×`).join(" | ")
                 : "";
               const setlistTitleParts = [];
               if (showBreakdownTooltip) setlistTitleParts.push(`Show per Setlist: ${showBreakdownTooltip}`);
-              if (setlistHistory.length) {
-                setlistTitleParts.push(setlistHistory.map(h => {
+              if (setlistHistoryNewest.length) {
+                setlistTitleParts.push(setlistHistoryNewest.map(h => {
                   const name = `${h.code ? `${h.code} ` : ""}${h.title}`.trim();
                   const defs = h.defaultEntries.map(en => `${h.defaultTrackCode || "M01"} Blok ${en.pos}${en.isCenter ? "★" : ""} (${en.short})`).join(", ");
                   return `${name}${h.isCenterSetlist ? " [★ Center]" : ""}${defs ? ` — ${defs}` : ""}${h.isInactive ? " (Off)" : ""}`;
@@ -5765,11 +5846,11 @@
                   <div class="pt-1 border-t border-[#E6EEEA] px-0.5 space-y-0.5 text-[10px] tabular-nums">
                     <div class="flex items-baseline justify-between gap-2">
                       <span class="text-[#63746B] shrink-0">Main</span>
-                      <span class="font-semibold text-right truncate ${center.mainList.length ? 'text-[#8C6200]' : 'text-[#9BA9A2]'}" title="${escapeHtml(center.mainList.map(c => c.songTitle).join(', '))}">${escapeHtml(mainText)}</span>
+                      <span class="font-semibold text-right truncate ${mainNewest.length ? 'text-[#8C6200]' : 'text-[#9BA9A2]'}" title="${escapeHtml(mainNewest.map(c => c.songTitle).join(', '))}">${escapeHtml(mainText)}</span>
                     </div>
                     <div class="flex items-baseline justify-between gap-2">
                       <span class="text-[#63746B] shrink-0">Coupling</span>
-                      <span class="font-semibold text-right truncate ${center.couplingList.length ? 'text-[#17231D]' : 'text-[#9BA9A2]'}" title="${escapeHtml(center.couplingList.map(c => c.songTitle).join(', '))}">${escapeHtml(couplingText)}</span>
+                      <span class="font-semibold text-right truncate ${couplingNewest.length ? 'text-[#17231D]' : 'text-[#9BA9A2]'}" title="${escapeHtml(couplingNewest.map(c => c.songTitle).join(', '))}">${escapeHtml(couplingText)}</span>
                     </div>
                     <div class="flex items-baseline justify-between gap-2">
                       <span class="text-[#63746B] shrink-0">Setlist</span>
@@ -13506,7 +13587,7 @@
                       const sgSonichi = countFilledInM01Column(selected, "sonichi", sg);
                       const unitTag = sg.isUnit ? " [Unit]" : "";
                       const defTag = defTrack && sg.id === defTrack.id ? " ★" : "";
-                      return `<option value="${escapeHtml(sg.id)}" ${activeTrack && sg.id === activeTrack.id ? 'selected' : ''}>${escapeHtml(sg.code)}${defTag} · ${escapeHtml(sg.title || 'Tanpa Judul')}${unitTag} (${sgSonichi}/${sgMax})</option>`;
+                      return `<option value="${escapeHtml(sg.id)}" ${activeTrack && sg.id === activeTrack.id ? 'selected' : ''}>${escapeHtml(sg.code)} · ${escapeHtml(sg.title || 'Tanpa Judul')}${defTag}${unitTag} (${sgSonichi}/${sgMax})</option>`;
                     }).join("")}
                   </select>
                   <span class="text-[10px] font-bold text-[#62786D] tabular-nums whitespace-nowrap shrink-0">${activeTrackIdx + 1}/${songList.length}</span>
@@ -13933,9 +14014,9 @@
                       const isDefTr = Boolean(defSlTrack && defSlTrack.id === tr.id);
                       return `
                         <div class="theater-track-row ${tr.isUnit ? 'is-unit' : ''} grid grid-cols-[44px_minmax(0,1fr)_82px_42px] items-center px-2.5 py-[5px] gap-0.5">
-                          <span class="text-center font-bold text-[10.5px] ${tr.isUnit ? '' : 'text-[#45564E]'}" style="${tr.isUnit && !sl.isInactive ? `color:${st.unitText}` : ''}" title="${isDefTr ? 'Lagu Default Bloking' : ''}">${escapeHtml(tr.code)}${isDefTr ? `<span class="text-[#D99A00] ml-[1px]" aria-label="Default Bloking">★</span>` : ''}</span>
-                          <span class="px-1.5 truncate font-semibold ${tr.isUnit ? '' : 'text-[#17231D]'}" style="${tr.isUnit && !sl.isInactive ? `color:${st.unitText}` : ''}" title="${escapeHtml(tr.title || 'Belum diberi judul')}${tr.isUnit ? ' (Unit Song)' : ''}${isDefTr ? ' · Default Bloking' : ''}">
-                            ${tr.title ? escapeHtml(tr.title) : `<span class="text-[#A4B3AB] italic font-normal">—</span>`}
+                          <span class="text-center font-bold text-[10.5px] ${tr.isUnit ? '' : 'text-[#45564E]'}" style="${tr.isUnit && !sl.isInactive ? `color:${st.unitText}` : ''}">${escapeHtml(tr.code)}</span>
+                          <span class="px-1.5 flex items-center gap-0.5 min-w-0 font-semibold ${tr.isUnit ? '' : 'text-[#17231D]'}" style="${tr.isUnit && !sl.isInactive ? `color:${st.unitText}` : ''}" title="${escapeHtml(tr.title || 'Belum diberi judul')}${tr.isUnit ? ' (Unit Song)' : ''}${isDefTr ? ' · Default Bloking' : ''}">
+                            <span class="truncate">${tr.title ? escapeHtml(tr.title) : `<span class="text-[#A4B3AB] italic font-normal">—</span>`}</span>${isDefTr ? `<span class="text-[#D99A00] shrink-0 leading-none" title="Default Bloking" aria-label="Default Bloking">★</span>` : ''}
                           </span>
                           <div class="px-1 truncate min-w-0 text-center flex justify-center">
                             ${cLabel ? (
@@ -14133,13 +14214,13 @@
       const rawCnt = tr.participantsCount;
       const countVal = isOv || rawCnt === undefined || rawCnt === null || rawCnt === "" || Number(rawCnt) === 0 ? "" : String(rawCnt);
       return `
-        <div class="theater-editor-row grid grid-cols-[22px_24px_56px_minmax(0,1.4fr)_auto_minmax(0,1fr)_58px_24px] items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#DCE8E1]" data-row-kind="song" data-is-overture="${isOv ? '1' : '0'}" data-is-default-blocking="${isDef ? '1' : '0'}" data-row-id="${escapeHtml(tr.id)}" data-blocking-json="${escapeHtml(JSON.stringify(isOv ? [] : (tr.blockingOrder || [])))}" data-blocking-matrix-json="${escapeHtml(JSON.stringify(isOv ? [] : (tr.blockingMatrix || [])))}" data-extra-backup-count="${escapeHtml(isOv ? '0' : String(Number(tr.extraBackupCount) || 0))}">
+        <div class="theater-editor-row grid grid-cols-[22px_56px_minmax(0,1.4fr)_24px_auto_minmax(0,1fr)_58px_24px] items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#DCE8E1]" data-row-kind="song" data-is-overture="${isOv ? '1' : '0'}" data-is-default-blocking="${isDef ? '1' : '0'}" data-row-id="${escapeHtml(tr.id)}" data-blocking-json="${escapeHtml(JSON.stringify(isOv ? [] : (tr.blockingOrder || [])))}" data-blocking-matrix-json="${escapeHtml(JSON.stringify(isOv ? [] : (tr.blockingMatrix || [])))}" data-extra-backup-count="${escapeHtml(isOv ? '0' : String(Number(tr.extraBackupCount) || 0))}">
           ${moveBtns}
+          <input data-field="code" type="text" value="${escapeHtml(tr.code)}" oninput="syncTheaterRowOvertureMode(this)" placeholder="M01" class="field-input !py-1 !px-1.5 !text-[11px] font-bold text-center uppercase tabular-nums" />
+          <input data-field="title" type="text" value="${escapeHtml(tr.title)}" oninput="syncTheaterRowOvertureMode(this)" placeholder="Judul lagu..." class="field-input !py-1 !px-2 !text-[11px]" />
           <button type="button" data-field="defaultBlockingBtn" onclick="setTheaterEditorDefaultBlocking(this)" aria-pressed="${isDef ? 'true' : 'false'}" aria-label="Jadikan Default Bloking" title="Jadikan Default Bloking" class="${ovHideClass} w-6 h-6 rounded-lg border ${isDef ? 'text-[#D99A00] bg-[#FFF8DC] border-[#E6C65A]' : 'text-[#A8B6AF] bg-white border-transparent hover:bg-[#F5F9F6] hover:text-[#C59100]'} flex items-center justify-center cursor-pointer transition-colors">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="${isDef ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </button>
-          <input data-field="code" type="text" value="${escapeHtml(tr.code)}" oninput="syncTheaterRowOvertureMode(this)" placeholder="M01" class="field-input !py-1 !px-1.5 !text-[11px] font-bold text-center uppercase tabular-nums" />
-          <input data-field="title" type="text" value="${escapeHtml(tr.title)}" oninput="syncTheaterRowOvertureMode(this)" placeholder="Judul lagu..." class="field-input !py-1 !px-2 !text-[11px]" />
           <label class="${ovHideClass} inline-flex items-center gap-1 px-1.5 py-1 rounded-lg bg-[#EEF4F9] text-[#215287] text-[10px] font-bold cursor-pointer select-none whitespace-nowrap" title="Tandai sebagai Lagu Unit">
             <input data-field="isUnit" type="checkbox" onchange="handleTheaterUnitToggle(this)" ${!isOv && tr.isUnit ? "checked" : ""} class="w-3.5 h-3.5 accent-[#215287]" />
             <span>Unit</span>
@@ -14226,7 +14307,7 @@
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-[#45564E] mb-1">Kode Setlist *</label>
-                <input name="code" type="text" required value="${escapeHtml(seed?.code || "")}" placeholder="Contoh: S1, U2, B1" class="field-input !py-2 !text-xs uppercase font-bold" />
+                <input name="code" type="text" required value="${escapeHtml(seed?.code || "")}" placeholder="Contoh: S1, TRA1, U2, B1" title="Isi kode setlist secara manual (mis. S1, TRA1, U2, B1)" class="field-input !py-2 !text-xs font-bold" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-[#45564E] mb-1">Judul Setlist *</label>
@@ -14271,11 +14352,11 @@
                 </div>
               </div>
 
-              <div class="hidden sm:grid grid-cols-[22px_24px_56px_minmax(0,1.4fr)_auto_minmax(0,1fr)_58px_24px] gap-1.5 px-2 text-[9.5px] font-bold uppercase tracking-wider text-[#51625A]">
+              <div class="hidden sm:grid grid-cols-[22px_56px_minmax(0,1.4fr)_24px_auto_minmax(0,1fr)_58px_24px] gap-1.5 px-2 text-[9.5px] font-bold uppercase tracking-wider text-[#51625A]">
                 <span class="text-center" title="Geser urutan">↕</span>
-                <span class="text-center text-[#C59100]" title="Default Bloking">★</span>
                 <span class="text-center">Track</span>
                 <span>Judul Lagu</span>
+                <span class="text-center text-[#C59100]" title="Default Bloking">★</span>
                 <span class="px-2">Tipe</span>
                 <span class="text-center">Center</span>
                 <span class="text-center">Jml</span>
@@ -14302,7 +14383,7 @@
       const form = e.target;
       const fd = new FormData(form);
       const category = String(fd.get("category") || "SUB48");
-      const code = String(fd.get("code") || "").trim().toUpperCase();
+      const code = String(fd.get("code") || "").trim();
       const title = String(fd.get("title") || "").trim();
       const premiereDate = formatDateToDDMMYYYY(String(fd.get("premiereDate") || ""));
 
@@ -17538,7 +17619,8 @@
       { id: "events", label: "Events" },
       { id: "mng", label: "Meet & Greet" },
       { id: "sousenkyo", label: "Sousenkyo" },
-      { id: "janken", label: "Janken" }
+      { id: "janken", label: "Janken" },
+      { id: "request_hour", label: "Request Hour" }
     ];
     const MNG_MODES = ["2SHOT", "MnG", "Online Talking"];
     const BIRTHDAY_MNG_MODES = ["2SHOT", "MnG"];
@@ -17550,6 +17632,7 @@
       if (cat === "birthday") return { hex: "#C92A63", soft: "#FDF0F5", dark: "#8C1642", label: "Concert" };
       if (cat === "sousenkyo") return { hex: "#B91B46", soft: "#FDEEF3", dark: "#8C1233", label: "Sousenkyo" };
       if (cat === "janken") return { hex: "#111E6C", soft: "#ECEFFA", dark: "#0B144A", label: "Janken" };
+      if (cat === "request_hour") return { hex: "#8A4F1D", soft: "#FBF3EB", dark: "#633610", label: "Request Hour" };
       if (cat === "mng") return { hex: "#A97B56", soft: "#F8F0E8", dark: "#7D5636", label: "Meet & Greet" };
       return { hex: "#00A86B", soft: "#E6F7F0", dark: "#0A6A46", label: "Events" };
     }
@@ -17671,7 +17754,15 @@
       const rawStr = tr?.participantsCount === null || tr?.participantsCount === undefined ? "" : String(tr.participantsCount).trim();
       const rawNum = rawStr !== "" ? Number(rawStr) : NaN;
       const trCenters = isOv ? { centerMemberId: "", centerName: "", centerMemberIds: [], centerNames: [] } : normalizeMultiCenterFields(tr);
-      return {
+      const rawRhMeta = (tr && tr.rhMeta && typeof tr.rhMeta === "object")
+        ? {
+            source: String(tr.rhMeta.source || "").trim(),
+            label: String(tr.rhMeta.label || "").trim(),
+            eventCount: Number(tr.rhMeta.eventCount) || 0,
+            setlistCode: String(tr.rhMeta.setlistCode || "").trim()
+          }
+        : null;
+      const out = {
         id: tr?.id || uid("etr"),
         kind: "song",
         code,
@@ -17686,21 +17777,29 @@
         blockingLocked: isOv ? false : Boolean(tr?.blockingLocked),
         blockingSourceLabel: isOv ? "" : String(tr?.blockingSourceLabel || "").trim()
       };
+      if (rawRhMeta && rawRhMeta.label) out.rhMeta = rawRhMeta;
+      return out;
     }
 
     function normalizeEventItem(ev, idx = 0) {
-      const cat = ["events", "sousenkyo", "janken", "birthday"].includes(ev?.category) ? ev.category : "events";
-      const isDebut = cat !== "birthday" && Boolean(ev?.isDebut);
+      const cat = ["events", "sousenkyo", "janken", "birthday", "request_hour"].includes(ev?.category) ? ev.category : "events";
+      const isDebut = cat !== "birthday" && cat !== "request_hour" && Boolean(ev?.isDebut);
       const debutGen = isDebut ? String(ev?.debutGen || "").replace(/^gen\s*/i, "").trim() : "";
-      const isTeamEvent = cat !== "birthday" && Boolean(ev?.isTeamEvent);
+      const isTeamEvent = cat !== "birthday" && cat !== "request_hour" && Boolean(ev?.isTeamEvent);
       const targetTeam = isTeamEvent && typeof normalizeTeamName === "function" && ev?.targetTeam
         ? normalizeTeamName(ev.targetTeam)
         : (isTeamEvent ? String(ev?.targetTeam || "").trim() : "");
-      return {
+      const rawRankLimit = parseInt(ev?.rankLimit, 10);
+      const rankLimit = cat === "request_hour" && Number.isFinite(rawRankLimit) && rawRankLimit > 0 ? rawRankLimit : 0;
+      const rankOrder = cat === "request_hour" && ev?.rankOrder === "desc" ? "desc" : "asc";
+      const defaultTracks = Array.isArray(ev?.tracks) && ev.tracks.length
+        ? ev.tracks.map((t, i) => normalizeEventTrack(t, i))
+        : (cat === "request_hour" ? [] : createEventTemplateTracks(cat === "sousenkyo" ? "sousenkyo" : (cat === "janken" ? "janken" : (cat === "birthday" ? "birthday" : "mini"))));
+      const item = {
         id: ev?.id || `evt_${Date.now()}_${idx}`,
         category: cat,
         code: String(ev?.code || "").trim(),
-        title: String(ev?.title || (cat === "birthday" ? "Birthday Concert Baru" : "Event Baru")).trim(),
+        title: String(ev?.title || (cat === "birthday" ? "Birthday Concert Baru" : (cat === "request_hour" ? "Request Hour Baru" : "Event Baru"))).trim(),
         date: String(ev?.date || "").trim(),
         venue: String(ev?.venue || "").trim(),
         highlightLabel: String(ev?.highlightLabel || "").trim(),
@@ -17709,8 +17808,13 @@
         debutGen,
         isTeamEvent,
         targetTeam,
-        tracks: Array.isArray(ev?.tracks) && ev.tracks.length ? ev.tracks.map((t, i) => normalizeEventTrack(t, i)) : createEventTemplateTracks(cat === "sousenkyo" ? "sousenkyo" : (cat === "janken" ? "janken" : (cat === "birthday" ? "birthday" : "mini")))
+        tracks: defaultTracks
       };
+      if (cat === "request_hour") {
+        if (rankLimit > 0) item.rankLimit = rankLimit;
+        item.rankOrder = rankOrder;
+      }
+      return item;
     }
 
     function loadEventsData() {
@@ -18385,15 +18489,26 @@
         return;
       }
 
-      // Events (Setlist Tracklist Style)
+      // Events & Request Hour (Setlist Tracklist Style)
+      const isRh = sub === "request_hour";
       const stCat = getEventCategoryStyle(sub);
-      const createLabel = "+ Event Baru";
+      const createLabel = isRh ? "+ Request Hour" : "+ Event Baru";
       if (uiState.activeMenu === "events") updateFooterMenuNote();
       if (kicker) {
-        kicker.textContent = "Konser & daftar lagu event";
+        kicker.textContent = isRh
+          ? "Peringkat lagu pilihan (#1 SSK · Events · Setlist Grup/Unit)"
+          : "Konser & daftar lagu event";
       }
       if (headerActions) {
-        headerActions.innerHTML = `
+        headerActions.innerHTML = isRh ? `
+          <button type="button" onclick="openRequestHourGenerateModal()" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer" title="Generate peringkat Request Hour otomatis">
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+            <span>Generate</span>
+          </button>
+          <button type="button" onclick="openEventModal('', 'request_hour', 'events')" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">${createLabel}</button>
+        ` : `
           <button type="button" onclick="quickGenerateEventModal('${sub}', 'events')" class="gen-icon-btn is-jade" title="Generate Event Baru (Tanggal Acuan)" aria-label="Generate event baru">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
@@ -18424,7 +18539,7 @@
         metricsInline.innerHTML = `
           <span><strong class="text-[#17231D]">${catEvents.length}</strong> ${escapeHtml(stCat.label)}</span>
           <span aria-hidden="true">·</span>
-          <span><strong class="text-[#17231D]">${totalSongs}</strong> lagu</span>
+          <span><strong class="text-[#17231D]">${totalSongs}</strong> ${isRh ? 'peringkat' : 'lagu'}</span>
         `;
       }
 
@@ -18432,7 +18547,7 @@
         subbar.innerHTML = `
           <div class="flex flex-wrap items-center gap-2 w-full justify-between">
             <div class="relative flex-1 min-w-[200px]">
-              <input type="search" value="${escapeHtml(uiState.eventsSearch)}" oninput="handleEventsSearch(this.value)" placeholder="Cari ${escapeHtml(stCat.label.toLowerCase())}, lagu, atau venue..." class="field-input !py-1.5 !text-xs w-full lg:w-72" aria-label="Cari events" />
+              <input type="search" value="${escapeHtml(uiState.eventsSearch)}" oninput="handleEventsSearch(this.value)" placeholder="Cari ${escapeHtml(stCat.label.toLowerCase())}, lagu, atau venue..." class="field-input !py-1.5 !text-xs w-full lg:w-72" aria-label="Cari ${escapeHtml(stCat.label.toLowerCase())}" />
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="toggleAllEventCards(true, 'events')" class="btn-soft px-2 py-1.5 rounded-lg text-[10.5px] font-semibold cursor-pointer whitespace-nowrap" title="Buka semua setlist">Buka</button>
@@ -18446,8 +18561,13 @@
         viewport.innerHTML = `
           <div class="glass-shell rounded-[22px] p-10 text-center space-y-3">
             <p class="font-display font-bold text-base text-[#17231D]">Belum ada ${escapeHtml(stCat.label)}</p>
-            <p class="text-xs text-[#566C61]">Tambahkan acara baru lengkap dengan susunan lagu, center, dan partisipan.</p>
-            <button type="button" onclick="openEventModal('', '${sub}')" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">${createLabel}</button>
+            <p class="text-xs text-[#566C61]">${isRh
+              ? 'Buat edisi Request Hour secara manual atau gunakan Generate otomatis dengan peringkat #1 lagu SSK, lagu populer di Events, dan selipan Setlist grup/unit.'
+              : 'Tambahkan acara baru lengkap dengan susunan lagu, center, dan partisipan.'}</p>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              ${isRh ? `<button type="button" onclick="openRequestHourGenerateModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Generate Otomatis</button>` : ""}
+              <button type="button" onclick="openEventModal('', '${sub}', 'events')" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">${isRh ? '+ Buat Manual' : createLabel}</button>
+            </div>
           </div>
         `;
         return;
@@ -19117,6 +19237,7 @@
     function renderConcertCardsGridHtml(list, stCat, source = "events") {
       const srcArg = source === "birthday" ? "birthday" : "events";
       const renderCard = (ev) => {
+        const isRhCard = ev.category === "request_hour";
         const songsOnly = (ev.tracks || []).filter(t => t.kind === "song" && !isOvertureTrack(t));
         const ancCount = (ev.tracks || []).filter(t => t.kind === "anc").length;
         const vtrCount = (ev.tracks || []).filter(t => t.kind === "anc" && String(t.code || "").toUpperCase() === "VTR").length;
@@ -19137,11 +19258,12 @@
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-1.5 text-[9.5px] font-bold tracking-wide opacity-90 flex-wrap">
-                        <span class="px-1.5 py-[1px] rounded-md bg-white/18 text-[9.5px]">${escapeHtml(ev.code || stCat.label)}</span>
+                        <span class="px-1.5 py-[1px] rounded-md bg-white/18 text-[9.5px]">${escapeHtml(ev.code || (isRhCard ? "RH" : stCat.label))}</span>
+                        ${isRhCard && ev.rankLimit ? `<span class="px-1.5 py-[1px] rounded-md bg-white/25 text-[9.5px]">Top ${ev.rankLimit}</span>` : ""}
                         ${ev.isDebut && ev.debutGen ? `<span class="px-1.5 py-[1px] rounded-md bg-white/25 text-[9.5px]">DEBUT Gen ${escapeHtml(ev.debutGen)}</span>` : ""}
                         ${ev.isTeamEvent && ev.targetTeam ? `<span class="px-1.5 py-[1px] rounded-md bg-white/25 text-[9.5px]">${escapeHtml(ev.targetTeam)}</span>` : ""}
                         ${dateCompact ? `<span class="tabular-nums opacity-95 text-[9.5px]">${escapeHtml(dateCompact)}</span>` : ""}
-                        <span class="tabular-nums opacity-85 text-[9.5px]">· ${songsOnly.length} lagu${vtrCount ? ` · ${vtrCount} VTR` : ""}${onlyAncCount ? ` · ${onlyAncCount} ANC` : ""}</span>
+                        <span class="tabular-nums opacity-85 text-[9.5px]">· ${songsOnly.length} ${isRhCard ? 'peringkat' : 'lagu'}${vtrCount ? ` · ${vtrCount} VTR` : ""}${onlyAncCount ? ` · ${onlyAncCount} ANC` : ""}</span>
                       </div>
                       <h2 class="font-display font-bold text-sm leading-snug truncate mt-1" title="${escapeHtml(ev.title)}">${escapeHtml(ev.title)}</h2>
                       ${ev.venue ? `<p class="text-[10px] text-white/85 truncate mt-0.5">${escapeHtml(ev.venue)}</p>` : ""}
@@ -19165,7 +19287,7 @@
 
                 ${isExpanded ? `
                   <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_54px] items-center px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide border-b border-[#E4ECE7] tabular-nums" style="background:${stCat.soft}; color:${stCat.dark};">
-                    <span class="text-center">Track</span>
+                    <span class="text-center">${isRhCard ? 'Rank' : 'Track'}</span>
                     <span class="px-1.5">Song</span>
                     <span class="px-1 text-center truncate">Center</span>
                     <span class="text-center" aria-hidden="true"></span>
@@ -19220,23 +19342,37 @@
                           </div>
                         `;
                       }
+                      const rhRankNum = isRhCard ? parseInt(String(tr.code || "").replace(/[^0-9]/g, ""), 10) : 0;
+                      const rhCodeClass = isRhCard && rhRankNum === 1
+                        ? "text-[#9A6B00] font-extrabold"
+                        : (isRhCard && rhRankNum === 2
+                          ? "text-[#4A5E78] font-extrabold"
+                          : (isRhCard && rhRankNum === 3
+                            ? "text-[#8C4A1E] font-extrabold"
+                            : "text-[#5A6F64] font-bold"));
+                      const rhTagHtml = (isRhCard && tr.rhMeta && tr.rhMeta.label)
+                        ? `<span class="block text-[9px] leading-tight text-[#7D6550] font-semibold truncate">${escapeHtml(tr.rhMeta.label)}</span>`
+                        : "";
                       return `
-                        <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_44px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors">
-                          <span class="text-center text-[10.5px] font-bold text-[#5A6F64]">${escapeHtml(tr.code)}</span>
-                          <span class="px-1.5 font-medium text-[#17231D] truncate">${escapeHtml(tr.title || "—")}</span>
+                        <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_44px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors ${isRhCard && rhRankNum === 1 ? 'bg-[#FFFBF0]' : ''}">
+                          <span class="text-center text-[10.5px] ${rhCodeClass}">${escapeHtml(tr.code)}</span>
+                          <div class="px-1.5 min-w-0">
+                            <span class="block font-medium text-[#17231D] truncate" title="${escapeHtml(tr.title || "—")}">${escapeHtml(tr.title || "—")}</span>
+                            ${rhTagHtml}
+                          </div>
                           <div class="px-1 text-[10.5px] font-semibold text-center truncate" title="${escapeHtml(cTitle)}">${cHtml}</div>
                           <div class="flex items-center justify-center">
-                            <button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[26px] px-1.5 py-0.5 rounded-lg text-[10.5px] font-bold cursor-pointer transition-colors ${validIds.length ? (srcArg === 'birthday' ? 'bg-[#FDEEF3] text-[#8C1642] hover:bg-[#FADBE7]' : 'bg-[#EAF6EF] text-[#1D6A40] hover:bg-[#D7EFE1]') : 'bg-[#F1F5F3] text-[#5D7267] hover:bg-[#E4EDE8]'}" title="Klik untuk atur Center &amp; Partisipan">${count || '+'}</button>
+                            <button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[26px] px-1.5 py-0.5 rounded-lg text-[10.5px] font-bold cursor-pointer transition-colors ${validIds.length ? (srcArg === 'birthday' ? 'bg-[#FDEEF3] text-[#8C1642] hover:bg-[#FADBE7]' : (isRhCard ? 'bg-[#FBF3EB] text-[#633610] hover:bg-[#F4E3D1]' : 'bg-[#EAF6EF] text-[#1D6A40] hover:bg-[#D7EFE1]')) : 'bg-[#F1F5F3] text-[#5D7267] hover:bg-[#E4EDE8]'}" title="Klik untuk atur Center &amp; Partisipan">${count || '+'}</button>
                           </div>
                         </div>
                       `;
                     }).join("")}
                   </div>
 
-                  <div class="px-3.5 py-2 ${srcArg === 'birthday' ? 'bg-[#FDF8FA]' : 'bg-[#F8FBF9]'} border-t border-[#E6EEEA] flex items-center justify-between gap-2 text-[10.5px]">
-                    <span class="text-[#62786D] tabular-nums">${songsOnly.length} lagu${vtrCount ? ` · ${vtrCount} VTR` : ""}${onlyAncCount ? ` · ${onlyAncCount} ANC` : ""}</span>
+                  <div class="px-3.5 py-2 ${srcArg === 'birthday' ? 'bg-[#FDF8FA]' : (isRhCard ? 'bg-[#FCF8F3]' : 'bg-[#F8FBF9]')} border-t border-[#E6EEEA] flex items-center justify-between gap-2 text-[10.5px]">
+                    <span class="text-[#62786D] tabular-nums">${songsOnly.length} ${isRhCard ? 'peringkat' : 'lagu'}${vtrCount ? ` · ${vtrCount} VTR` : ""}${onlyAncCount ? ` · ${onlyAncCount} ANC` : ""}</span>
                     <div class="flex items-center gap-2 shrink-0">
-                      <button type="button" onclick="copyEventSetlistText('${ev.id}', '${srcArg}')" class="inline-flex items-center gap-1 font-semibold ${srcArg === 'birthday' ? 'text-[#8C1642]' : 'text-[#216E43]'} hover:underline cursor-pointer" title="Salin teks setlist lengkap">
+                      <button type="button" onclick="copyEventSetlistText('${ev.id}', '${srcArg}')" class="inline-flex items-center gap-1 font-semibold ${srcArg === 'birthday' ? 'text-[#8C1642]' : (isRhCard ? 'text-[#633610]' : 'text-[#216E43]')} hover:underline cursor-pointer" title="Salin teks setlist lengkap">
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                         <span>Salin Setlist</span>
                       </button>
@@ -19419,6 +19555,651 @@
       viewport.innerHTML = renderConcertCardsGridHtml(filtered, stCat, "birthday");
     }
 
+    // --- Request Hour Generator Engine & Modal (SSK #1 → Event Frequency → Setlist Grup/Unit) ---
+    function stripRequestHourVersionSuffix(rawTitle) {
+      return String(rawTitle || "").trim().toLowerCase()
+        .replace(/\s*(?:akb48|ske48|nmb48|hkt48|ngt48|stu48|jkt48|sub48)\s+ver\.?$/i, "")
+        .replace(/\s*[\(\[][^\)\]]*(ver\.?|version|sub48|jkt48|akb48|ske48|nmb48|hkt48|ngt48|stu48|acoustic|live|mix)[^\)\]]*[\)\]]\s*/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function detectSskReleaseMetaMap() {
+      const map = new Map(); // releaseId -> { editionTitle, order }
+      const allRels = Array.isArray(releases) ? releases : [];
+      const allSsk = Array.isArray(sousenkyoList) ? sousenkyoList : [];
+
+      allSsk.forEach((ed, edIdx) => {
+        const edTitle = String(ed?.title || "").trim();
+        const edOrdinalMatch = edTitle.match(/\b(\d+)(?:st|nd|rd|th)\s+single\b/i)
+          || edTitle.match(/\bsingle\s*(?:ke-?)?(\d+)\b/i);
+        const edOrdinal = edOrdinalMatch ? Number(edOrdinalMatch[1]) : 0;
+        const tiers = typeof getSskTiersForEdition === "function" ? getSskTiersForEdition(ed) : [];
+        const sbTier = tiers.find(t => t.id === "senbatsu");
+        const sbIds = sbTier
+          ? (ed.entries || []).filter(en => en.rank >= sbTier.start && en.rank <= sbTier.end && en.memberId).map(en => en.memberId)
+          : [];
+        const sbSet = new Set(sbIds);
+
+        allRels.forEach(rel => {
+          if (!rel || !rel.id) return;
+          const relCode = String(rel.code || "").trim();
+          const relOrdMatch = relCode.match(/\b(\d+)(?:st|nd|rd|th)\s+single\b/i)
+            || relCode.match(/\bsingle\s*(?:ke-?)?(\d+)\b/i);
+          const relOrdinal = relOrdMatch ? Number(relOrdMatch[1]) : 0;
+          const isOrdinalHit = edOrdinal > 0 && relOrdinal === edOrdinal && String(rel.type || "Single").toLowerCase() !== "album";
+          const relMainIds = Array.isArray(rel?.mainSong?.memberIds) ? rel.mainSong.memberIds : [];
+          const isMemberOverlapHit = sbSet.size >= 6 && relMainIds.length >= 6 && sbSet.size === relMainIds.length && relMainIds.every(id => sbSet.has(id));
+          const isTitleKeywordHit = /\bsousenkyo\b|\bssk\b/i.test(`${rel.title || ""} ${rel.code || ""}`);
+          if (isOrdinalHit || isMemberOverlapHit || isTitleKeywordHit) {
+            map.set(rel.id, { editionTitle: edTitle || "Sousenkyo", order: edIdx });
+          }
+        });
+      });
+
+      // Fallback: mark any release explicitly mentioning Sousenkyo / SSK even if sousenkyoList empty
+      allRels.forEach(rel => {
+        if (!rel || !rel.id || map.has(rel.id)) return;
+        if (/\bsousenkyo\b|\bssk\b/i.test(`${rel.title || ""} ${rel.code || ""}`)) {
+          map.set(rel.id, { editionTitle: "Sousenkyo", order: 0 });
+        }
+      });
+      return map;
+    }
+
+    function collectRequestHourSongPool() {
+      const sskRelMap = detectSskReleaseMetaMap();
+      const byKey = new Map();
+
+      const ensureEntry = (rawTitle) => {
+        const clean = String(rawTitle || "").trim();
+        const key = stripRequestHourVersionSuffix(clean);
+        if (!clean || !key || key === "overture" || /overture/i.test(key)) return null;
+        if (!byKey.has(key)) {
+          byKey.set(key, {
+            key,
+            title: clean,
+            canonicalLocked: false,
+            eventCount: 0,
+            isSskMain: false,
+            isSskCoupling: false,
+            sskEditionTitle: "",
+            sskOrder: -1,
+            isReleaseMain: false,
+            isReleaseCoupling: false,
+            releaseOrder: -1,
+            isSetlistGroup: false,
+            isSetlistUnit: false,
+            setlistCode: "",
+            centerMemberId: "",
+            centerName: "",
+            centerMemberIds: [],
+            centerNames: [],
+            participantsCount: 0,
+            blockingOrder: []
+          });
+        }
+        return byKey.get(key);
+      };
+
+      const applyCentersAndMeta = (entry, rawSong, preferred = false) => {
+        if (!entry || !rawSong) return;
+        const cData = normalizeMultiCenterFields(rawSong);
+        const validIds = normalizeMemberIdList(rawSong.blockingOrder || rawSong.memberIds);
+        const rawCnt = parseInt(rawSong.participantsCount, 10);
+        const cnt = Number.isFinite(rawCnt) && rawCnt > 0 ? rawCnt : validIds.length;
+        if (cData.centerMemberIds.length && (preferred || !entry.centerMemberIds.length)) {
+          entry.centerMemberId = cData.centerMemberId;
+          entry.centerName = cData.centerName;
+          entry.centerMemberIds = cData.centerMemberIds;
+          entry.centerNames = cData.centerNames;
+        }
+        if (cnt > 0 && (preferred || !entry.participantsCount)) {
+          entry.participantsCount = cnt;
+        }
+        if (validIds.length && (preferred || !entry.blockingOrder.length)) {
+          entry.blockingOrder = validIds;
+        }
+      };
+
+      // 1. Releases (Main & Coupling) — highest priority for canonical titles & SSK detection
+      (Array.isArray(releases) ? releases : []).forEach((rel, rIdx) => {
+        const sskMeta = sskRelMap.get(rel.id) || null;
+        if (rel?.mainSong?.title) {
+          const entry = ensureEntry(rel.mainSong.title);
+          if (entry) {
+            entry.title = String(rel.mainSong.title).trim();
+            entry.canonicalLocked = true;
+            entry.isReleaseMain = true;
+            entry.releaseOrder = Math.max(entry.releaseOrder, rIdx);
+            if (sskMeta) {
+              entry.isSskMain = true;
+              entry.sskEditionTitle = sskMeta.editionTitle;
+              entry.sskOrder = Math.max(entry.sskOrder, sskMeta.order);
+            }
+            applyCentersAndMeta(entry, rel.mainSong, true);
+          }
+        }
+        (Array.isArray(rel?.couplingSongs) ? rel.couplingSongs : []).forEach(cs => {
+          if (!cs?.title) return;
+          const entry = ensureEntry(cs.title);
+          if (entry) {
+            if (!entry.canonicalLocked) {
+              entry.title = String(cs.title).trim();
+              entry.canonicalLocked = true;
+            }
+            entry.isReleaseCoupling = true;
+            entry.releaseOrder = Math.max(entry.releaseOrder, rIdx);
+            if (sskMeta && !entry.isSskMain) {
+              entry.isSskCoupling = true;
+              if (!entry.sskEditionTitle) entry.sskEditionTitle = sskMeta.editionTitle;
+              entry.sskOrder = Math.max(entry.sskOrder, sskMeta.order);
+            }
+            applyCentersAndMeta(entry, cs, !entry.isReleaseMain);
+          }
+        });
+      });
+
+      // 2. Theater Setlists (Group Song & Unit Song)
+      (Array.isArray(theaterSetlists) ? theaterSetlists : []).forEach(sl => {
+        const slCode = String(sl?.code || sl?.title || "Setlist").trim();
+        (Array.isArray(sl?.tracks) ? sl.tracks : []).forEach(tr => {
+          if (tr?.kind !== "song" || isOvertureTrack(tr)) return;
+          const entry = ensureEntry(tr.title);
+          if (!entry) return;
+          if (!entry.canonicalLocked) {
+            entry.title = String(tr.title).trim();
+            entry.canonicalLocked = true;
+          }
+          if (tr.isUnit) entry.isSetlistUnit = true;
+          else entry.isSetlistGroup = true;
+          if (!entry.setlistCode) entry.setlistCode = slCode;
+          applyCentersAndMeta(entry, tr, !entry.isReleaseMain && !entry.isReleaseCoupling);
+        });
+      });
+
+      // 3. Events & Birthday Concerts performance frequency (excluding Request Hour)
+      const perfEvents = [
+        ...(Array.isArray(eventsList) ? eventsList.filter(e => e && e.category !== "request_hour") : []),
+        ...(Array.isArray(birthdayEventsList) ? birthdayEventsList : [])
+      ];
+      perfEvents.forEach(ev => {
+        (Array.isArray(ev?.tracks) ? ev.tracks : []).forEach(tr => {
+          if (tr?.kind !== "song" || isOvertureTrack(tr)) return;
+          const entry = ensureEntry(tr.title);
+          if (!entry) return;
+          entry.eventCount += 1;
+          applyCentersAndMeta(entry, tr, false);
+        });
+      });
+
+      return [...byKey.values()];
+    }
+
+    function buildRequestHourRankedSongs({
+      rankLimit = 30,
+      sskFirstSongKey = "",
+      includeSetlistGroup = true,
+      includeSetlistUnit = true,
+      countdownOrder = false
+    } = {}) {
+      const pool = collectRequestHourSongPool();
+      if (!pool.length) return { tracks: [], totalPool: 0, sskFirstTitle: "", stats: { ssk: 0, event: 0, unit: 0, group: 0 } };
+      const parsedLimit = parseInt(rankLimit, 10);
+      const limit = Math.max(1, Math.min(pool.length, Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : Math.min(30, pool.length)));
+
+      const sortByEventThenCatalog = (a, b) => {
+        if (b.eventCount !== a.eventCount) return b.eventCount - a.eventCount;
+        const scoreA = (a.isSskMain ? 50 : 0) + (a.isSskCoupling ? 30 : 0) + (a.isReleaseMain ? 20 : 0) + (a.isReleaseCoupling ? 10 : 0) + (a.isSetlistUnit ? 5 : 0) + (a.isSetlistGroup ? 4 : 0);
+        const scoreB = (b.isSskMain ? 50 : 0) + (b.isSskCoupling ? 30 : 0) + (b.isReleaseMain ? 20 : 0) + (b.isReleaseCoupling ? 10 : 0) + (b.isSetlistUnit ? 5 : 0) + (b.isSetlistGroup ? 4 : 0);
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        if (b.releaseOrder !== a.releaseOrder) return b.releaseOrder - a.releaseOrder;
+        return a.title.localeCompare(b.title, "id");
+      };
+
+      const used = new Set();
+      const ranked = [];
+      const pushSong = (entry, source, label) => {
+        if (!entry || used.has(entry.key) || ranked.length >= limit) return false;
+        used.add(entry.key);
+        ranked.push({ entry, source, label });
+        return true;
+      };
+
+      // #1: SSK Main Song (or user-selected #1 song)
+      let firstPick = sskFirstSongKey ? pool.find(p => p.key === sskFirstSongKey) : null;
+      if (!firstPick) {
+        const sskMains = pool.filter(p => p.isSskMain).sort((a, b) => (b.sskOrder - a.sskOrder) || sortByEventThenCatalog(a, b));
+        const sskAll = pool.filter(p => p.isSskCoupling).sort(sortByEventThenCatalog);
+        firstPick = sskMains[0] || sskAll[0] || pool.slice().sort(sortByEventThenCatalog)[0];
+      }
+      if (firstPick) {
+        const lbl = firstPick.isSskMain || firstPick.isSskCoupling
+          ? `SSK · ${firstPick.sskEditionTitle || "Sousenkyo"}`
+          : (firstPick.eventCount > 0 ? `Events ×${firstPick.eventCount}` : "Peringkat #1");
+        pushSong(firstPick, firstPick.isSskMain || firstPick.isSskCoupling ? "ssk" : "event", lbl);
+      }
+
+      // Prepare queues
+      const sskExtraQueue = pool
+        .filter(p => !used.has(p.key) && (p.isSskMain || p.isSskCoupling))
+        .sort(sortByEventThenCatalog);
+      const eventQueue = pool
+        .filter(p => !used.has(p.key) && p.eventCount > 0)
+        .sort(sortByEventThenCatalog);
+      const unitQueue = includeSetlistUnit
+        ? pool.filter(p => !used.has(p.key) && p.isSetlistUnit && !p.isReleaseMain).sort(sortByEventThenCatalog)
+        : [];
+      const groupQueue = includeSetlistGroup
+        ? pool.filter(p => !used.has(p.key) && p.isSetlistGroup && !p.isReleaseMain).sort(sortByEventThenCatalog)
+        : [];
+      const fallbackQueue = pool
+        .filter(p => !used.has(p.key) && (
+          (!includeSetlistUnit && !includeSetlistGroup ? true : (!p.isSetlistUnit || includeSetlistUnit) && (!p.isSetlistGroup || includeSetlistGroup))
+        ))
+        .sort(sortByEventThenCatalog);
+
+      const popNextAvailable = (q) => {
+        while (q.length) {
+          const item = q.shift();
+          if (item && !used.has(item.key)) return item;
+        }
+        return null;
+      };
+
+      const makeEventLabel = (e) => {
+        const parts = [`Events ×${e.eventCount}`];
+        if (e.isSskCoupling) parts.unshift("SSK");
+        else if (e.isSetlistUnit) parts.push(`Unit ${e.setlistCode}`);
+        else if (e.isSetlistGroup) parts.push(`Setlist ${e.setlistCode}`);
+        return parts.join(" · ");
+      };
+
+      const makeSetlistLabel = (e, kind) => {
+        const base = kind === "unit" ? `Unit · ${e.setlistCode || "Setlist"}` : `Setlist · ${e.setlistCode || "Grup"}`;
+        return e.eventCount > 0 ? `${base} (×${e.eventCount})` : base;
+      };
+
+      // Guarantee high-frequency Event songs lead after #1 SSK, while weaving Setlist Unit & Group songs in!
+      let toggleUnit = true;
+      let eventStreak = 0;
+
+      // Place top 2 event hits directly at #2 and #3 (if available) for clear Event priority
+      while (ranked.length < limit && eventStreak < 2) {
+        const evSong = popNextAvailable(eventQueue);
+        if (!evSong) break;
+        pushSong(evSong, evSong.isSskCoupling ? "ssk_coupling" : "event", makeEventLabel(evSong));
+        eventStreak++;
+      }
+
+      // Now interleave: every 2–3 Event songs, weave in 1 Setlist Unit or Group song (alternating!)
+      while (ranked.length < limit) {
+        let placed = false;
+
+        // Place SSK extra coupling song right early if remaining
+        if (ranked.length < Math.min(limit, 8) && sskExtraQueue.length) {
+          const sk = popNextAvailable(sskExtraQueue);
+          if (sk) {
+            placed = pushSong(sk, "ssk_coupling", `SSK · ${sk.eventCount > 0 ? `×${sk.eventCount}` : "Coupling"}`);
+            if (placed) continue;
+          }
+        }
+
+        const shouldInsertSetlist = (includeSetlistUnit || includeSetlistGroup) && eventStreak >= 2 && (unitQueue.length || groupQueue.length);
+        if (shouldInsertSetlist) {
+          const tryFirst = toggleUnit ? unitQueue : groupQueue;
+          const trySecond = toggleUnit ? groupQueue : unitQueue;
+          const firstKind = toggleUnit ? "unit" : "group";
+          const secondKind = toggleUnit ? "group" : "unit";
+          const pick = popNextAvailable(tryFirst);
+          if (pick) {
+            placed = pushSong(pick, firstKind === "unit" ? "setlist_unit" : "setlist_group", makeSetlistLabel(pick, firstKind));
+            toggleUnit = !toggleUnit;
+            eventStreak = 0;
+            continue;
+          }
+          const pick2 = popNextAvailable(trySecond);
+          if (pick2) {
+            placed = pushSong(pick2, secondKind === "unit" ? "setlist_unit" : "setlist_group", makeSetlistLabel(pick2, secondKind));
+            eventStreak = 0;
+            continue;
+          }
+        }
+
+        // Default: pull next most-performed Event/Concert song
+        const evNext = popNextAvailable(eventQueue);
+        if (evNext) {
+          placed = pushSong(evNext, evNext.isSskCoupling ? "ssk_coupling" : "event", makeEventLabel(evNext));
+          eventStreak++;
+          continue;
+        }
+
+        // Once Event songs are exhausted, alternate Setlist Unit & Group songs
+        if (includeSetlistUnit || includeSetlistGroup) {
+          const q1 = toggleUnit ? unitQueue : groupQueue;
+          const q2 = toggleUnit ? groupQueue : unitQueue;
+          const k1 = toggleUnit ? "unit" : "group";
+          const k2 = toggleUnit ? "group" : "unit";
+          const p1 = popNextAvailable(q1);
+          if (p1) {
+            pushSong(p1, k1 === "unit" ? "setlist_unit" : "setlist_group", makeSetlistLabel(p1, k1));
+            toggleUnit = !toggleUnit;
+            continue;
+          }
+          const p2 = popNextAvailable(q2);
+          if (p2) {
+            pushSong(p2, k2 === "unit" ? "setlist_unit" : "setlist_group", makeSetlistLabel(p2, k2));
+            continue;
+          }
+        }
+
+        // Fill any remaining slots from catalog
+        const fb = popNextAvailable(fallbackQueue) || popNextAvailable(sskExtraQueue);
+        if (fb) {
+          const fbSource = fb.isSetlistUnit ? "setlist_unit" : (fb.isSetlistGroup ? "setlist_group" : "release");
+          const fbLabel = fb.isReleaseMain ? "Single/Album" : (fb.isSetlistUnit ? makeSetlistLabel(fb, "unit") : (fb.isSetlistGroup ? makeSetlistLabel(fb, "group") : "Katalog"));
+          pushSong(fb, fbSource, fbLabel);
+          continue;
+        }
+        break;
+      }
+
+      const padLen = Math.max(2, String(ranked.length).length);
+      const stats = { ssk: 0, event: 0, unit: 0, group: 0 };
+      const tracksWithRank = ranked.map((r, i) => {
+        const rankNum = i + 1;
+        if (r.source === "ssk" || r.source === "ssk_coupling") stats.ssk++;
+        else if (r.source === "setlist_unit") stats.unit++;
+        else if (r.source === "setlist_group") stats.group++;
+        else stats.event++;
+        const e = r.entry;
+        return normalizeEventTrack({
+          id: uid("etr"),
+          kind: "song",
+          code: `#${String(rankNum).padStart(padLen, "0")}`,
+          title: e.title,
+          centerMemberId: e.centerMemberId,
+          centerName: e.centerName,
+          centerMemberIds: [...e.centerMemberIds],
+          centerNames: [...e.centerNames],
+          participantsCount: e.participantsCount || "",
+          blockingOrder: [...e.blockingOrder],
+          rhMeta: {
+            source: r.source,
+            label: r.label,
+            eventCount: e.eventCount || 0,
+            setlistCode: e.setlistCode || ""
+          }
+        }, i);
+      });
+
+      const finalTracks = countdownOrder ? [...tracksWithRank].reverse() : tracksWithRank;
+      return {
+        tracks: finalTracks,
+        totalPool: pool.length,
+        sskFirstTitle: firstPick ? firstPick.title : "",
+        stats
+      };
+    }
+
+    function openRequestHourGenerateModal(editId = "") {
+      const existing = editId ? eventsList.find(e => e.id === editId && e.category === "request_hour") : null;
+      const pool = collectRequestHourSongPool();
+      if (!pool.length) {
+        showToast("Belum ada lagu di Release, Events, atau Setlist untuk digenerate.", "warning");
+        return;
+      }
+      const rhCount = eventsList.filter(e => e.category === "request_hour").length;
+      const defaultLimit = existing?.rankLimit || Math.min(30, pool.length);
+      const defaultCode = existing?.code || `RH-${String(rhCount + 1).padStart(2, "0")}`;
+      const defaultDate = existing?.date || getEffectiveReferenceDateIso();
+      const defaultTitle = existing?.title || `SUB48 Request Hour Top ${defaultLimit}`;
+      const defaultVenue = existing?.venue || "";
+      const defaultCountdown = existing?.rankOrder === "desc";
+
+      const sskSongs = pool.filter(p => p.isSskMain || p.isSskCoupling)
+        .sort((a, b) => ((b.isSskMain ? 1 : 0) - (a.isSskMain ? 1 : 0)) || (b.sskOrder - a.sskOrder) || (b.eventCount - a.eventCount));
+      const otherSongs = pool.filter(p => !p.isSskMain && !p.isSskCoupling)
+        .sort((a, b) => (b.eventCount - a.eventCount) || a.title.localeCompare(b.title, "id"));
+
+      openModal(
+        existing ? "Generate Ulang Request Hour" : "Generate Request Hour",
+        "Peringkat #1 otomatis lagu SSK, dilanjutkan lagu yang sering dibawakan di Events/Konser serta selipan lagu Setlist grup & unit.",
+        `
+          <form id="rh-gen-form" onsubmit="handleRequestHourGenerateSubmit(event, '${escapeHtml(editId)}', false)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Kode</label>
+                <input name="code" value="${escapeHtml(defaultCode)}" placeholder="RH-01" class="field-input" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal</label>
+                <input name="date" type="date" value="${escapeHtml(defaultDate)}" class="field-input tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Jumlah Peringkat (Top N)</label>
+                <input id="rh-gen-limit" name="rankLimit" type="number" min="1" max="${pool.length}" value="${defaultLimit}" oninput="refreshRequestHourGenPreview()" class="field-input no-spin tabular-nums font-bold" required />
+                <p class="text-[10px] text-[#5E7368] mt-1">Isi manual · maks ${pool.length} lagu unik</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Nama Acara</label>
+                <input id="rh-gen-title" name="title" required value="${escapeHtml(defaultTitle)}" placeholder="SUB48 Request Hour Top 30" class="field-input" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Venue / Lokasi</label>
+                <input name="venue" value="${escapeHtml(defaultVenue)}" placeholder="Contoh: Graha UNESA" class="field-input" />
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-[#E6DACB] bg-[#FCF8F3] p-3 space-y-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-[#633610] mb-1">Lagu Peringkat #1 (Prioritas SSK)</label>
+                <select id="rh-gen-first-song" name="sskFirstSongKey" onchange="refreshRequestHourGenPreview()" class="field-input !py-1.5 !text-xs cursor-pointer">
+                  <option value="">Otomatis (Lagu Utama SSK terbaru)</option>
+                  ${sskSongs.length ? `<optgroup label="Lagu SSK">${sskSongs.map(s => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.title)}${s.isSskMain ? ' — SSK Utama' : ' — SSK Coupling'}</option>`).join("")}</optgroup>` : ""}
+                  <optgroup label="Lagu Lainnya">${otherSongs.map(s => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.title)}${s.eventCount > 0 ? ` (×${s.eventCount})` : ''}</option>`).join("")}</optgroup>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#3C4E45]">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input id="rh-gen-inc-group" type="checkbox" checked onchange="refreshRequestHourGenPreview()" class="w-4 h-4 accent-[#8A4F1D] cursor-pointer" />
+                  <span>Selipkan Setlist Group Song</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input id="rh-gen-inc-unit" type="checkbox" checked onchange="refreshRequestHourGenPreview()" class="w-4 h-4 accent-[#8A4F1D] cursor-pointer" />
+                  <span>Selipkan Setlist Unit Song</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input id="rh-gen-countdown" type="checkbox" ${defaultCountdown ? "checked" : ""} onchange="refreshRequestHourGenPreview()" class="w-4 h-4 accent-[#8A4F1D] cursor-pointer" />
+                  <span>Urutan Hitung Mundur (#N → #01)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[#17231D]">Pratinjau Peringkat</span>
+                <span id="rh-gen-stats" class="text-[11px] text-[#633610] font-semibold tabular-nums"></span>
+              </div>
+              <div id="rh-gen-preview" class="rounded-xl border border-[#E6EEEA] divide-y divide-[#EFF4F1] max-h-64 overflow-y-auto bg-white"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[#E1EAE5]">
+              <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
+              <button type="button" onclick="handleRequestHourGenerateSubmit(null, '${escapeHtml(editId)}', true)" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Buka di Editor Manual</button>
+              <button type="submit" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">Simpan Request Hour</button>
+            </div>
+          </form>
+        `,
+        "max-w-4xl"
+      );
+      refreshRequestHourGenPreview();
+    }
+
+    function refreshRequestHourGenPreview() {
+      const wrap = document.getElementById("rh-gen-preview");
+      const statsEl = document.getElementById("rh-gen-stats");
+      if (!wrap) return;
+      const limitVal = parseInt(document.getElementById("rh-gen-limit")?.value || "30", 10);
+      const sskFirstSongKey = document.getElementById("rh-gen-first-song")?.value || "";
+      const includeSetlistGroup = Boolean(document.getElementById("rh-gen-inc-group")?.checked);
+      const includeSetlistUnit = Boolean(document.getElementById("rh-gen-inc-unit")?.checked);
+      const countdownOrder = Boolean(document.getElementById("rh-gen-countdown")?.checked);
+
+      const res = buildRequestHourRankedSongs({
+        rankLimit: Number.isFinite(limitVal) && limitVal > 0 ? limitVal : 1,
+        sskFirstSongKey,
+        includeSetlistGroup,
+        includeSetlistUnit,
+        countdownOrder
+      });
+      if (statsEl) {
+        statsEl.textContent = `${res.tracks.length} lagu · SSK ${res.stats.ssk} · Events ${res.stats.event} · Unit ${res.stats.unit} · Setlist ${res.stats.group}`;
+      }
+      wrap.innerHTML = res.tracks.map(tr => {
+        const rankNum = parseInt(String(tr.code || "").replace(/[^0-9]/g, ""), 10);
+        const rankCls = rankNum === 1 ? "text-[#9A6B00] font-extrabold" : (rankNum === 2 ? "text-[#4A5E78] font-extrabold" : (rankNum === 3 ? "text-[#8C4A1E] font-extrabold" : "text-[#5A6F64] font-bold"));
+        const centers = getSongCentersResolved(tr).map(c => c.name).filter(Boolean).join("-");
+        return `
+          <div class="grid grid-cols-[50px_minmax(0,1fr)_120px_38px] items-center px-3 py-1.5 text-[11px] tabular-nums ${rankNum === 1 ? 'bg-[#FFFBF0]' : ''}">
+            <span class="text-center ${rankCls}">${escapeHtml(tr.code)}</span>
+            <div class="min-w-0 px-1">
+              <span class="block font-semibold text-[#17231D] truncate">${escapeHtml(tr.title)}</span>
+              ${tr.rhMeta?.label ? `<span class="block text-[9.5px] text-[#7D6550] truncate">${escapeHtml(tr.rhMeta.label)}</span>` : ""}
+            </div>
+            <span class="text-[10.5px] text-[#556A60] truncate text-center px-1">${escapeHtml(centers || "—")}</span>
+            <span class="text-[10.5px] font-bold text-[#633610] text-center">${escapeHtml(tr.participantsCount || "—")}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function handleRequestHourGenerateSubmit(e, editId = "", openManualAfter = false) {
+      if (e) e.preventDefault();
+      const form = document.getElementById("rh-gen-form");
+      if (!form) return;
+      const fd = new FormData(form);
+      const rankLimitRaw = parseInt(String(fd.get("rankLimit") || "30"), 10);
+      const rankLimit = Number.isFinite(rankLimitRaw) && rankLimitRaw > 0 ? rankLimitRaw : 30;
+      const sskFirstSongKey = String(document.getElementById("rh-gen-first-song")?.value || "");
+      const includeSetlistGroup = Boolean(document.getElementById("rh-gen-inc-group")?.checked);
+      const includeSetlistUnit = Boolean(document.getElementById("rh-gen-inc-unit")?.checked);
+      const countdownOrder = Boolean(document.getElementById("rh-gen-countdown")?.checked);
+      const generated = buildRequestHourRankedSongs({ rankLimit, sskFirstSongKey, includeSetlistGroup, includeSetlistUnit, countdownOrder });
+      if (!generated.tracks.length) {
+        showToast("Tidak ada lagu untuk digenerate.", "warning");
+        return;
+      }
+      const title = String(fd.get("title") || `SUB48 Request Hour Top ${generated.tracks.length}`).trim();
+      const code = String(fd.get("code") || "").trim();
+      const date = String(fd.get("date") || getEffectiveReferenceDateIso()).trim();
+      const venue = String(fd.get("venue") || "").trim();
+
+      if (openManualAfter) {
+        openEventModal(editId || "", "request_hour", "events", {
+          category: "request_hour",
+          code,
+          title,
+          date,
+          venue,
+          rankLimit: generated.tracks.length,
+          rankOrder: countdownOrder ? "desc" : "asc",
+          tracks: generated.tracks
+        });
+        showToast(`Draf ${generated.tracks.length} peringkat siap disesuaikan secara manual.`, "info");
+        return;
+      }
+
+      const rec = normalizeEventItem({
+        id: editId || uid("rh"),
+        category: "request_hour",
+        code,
+        title,
+        date,
+        venue,
+        rankLimit: generated.tracks.length,
+        rankOrder: countdownOrder ? "desc" : "asc",
+        tracks: generated.tracks
+      });
+      if (editId) {
+        const idx = eventsList.findIndex(x => x.id === editId);
+        if (idx >= 0) eventsList[idx] = rec;
+        else eventsList.unshift(rec);
+      } else {
+        eventsList.unshift(rec);
+      }
+      uiState.eventsSubMenu = "request_hour";
+      if (!Array.isArray(uiState.expandedEventIds)) uiState.expandedEventIds = [];
+      if (!uiState.expandedEventIds.includes(rec.id)) uiState.expandedEventIds.push(rec.id);
+      saveEventsData();
+      closeModal();
+      renderEvents();
+      showToast(`${rec.title} (${rec.tracks.length} peringkat) berhasil disimpan.`, "success");
+    }
+
+    function isEventEditorRequestHourMode() {
+      const catSel = document.querySelector('#modal-body select[name="category"], form select[name="category"]');
+      return Boolean(catSel && catSel.value === "request_hour");
+    }
+
+    function getEventEditorRequestHourConfig() {
+      const limitEl = document.querySelector('#ev-rh-options-wrap input[name="rankLimit"]');
+      const orderEl = document.querySelector('#ev-rh-options-wrap select[name="rankOrder"]');
+      const parsedLimit = limitEl && String(limitEl.value || "").trim() !== "" ? Number(limitEl.value) : NaN;
+      const rankLimit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.floor(parsedLimit) : 0;
+      const rankOrder = (orderEl && orderEl.value === "desc") ? "desc" : "asc";
+      return { rankLimit, rankOrder };
+    }
+
+    function computeRequestHourDefaultRankCode(songIndex, totalSongs, rankLimit, rankOrder) {
+      const safeIdx = Math.max(0, Number(songIndex) || 0);
+      const limitNum = Number(rankLimit) > 0 ? Math.floor(Number(rankLimit)) : 0;
+      const total = limitNum > 0 ? limitNum : Math.max(1, Number(totalSongs) || 1);
+      const padLen = Math.max(2, String(Math.max(total, safeIdx + 1)).length);
+      const rankNum = rankOrder === "desc"
+        ? Math.max(1, total - safeIdx)
+        : (safeIdx + 1);
+      return `#${String(rankNum).padStart(padLen, "0")}`;
+    }
+
+    function recalculateRequestHourEditorRowCodes(forceAll = true) {
+      const box = document.getElementById("ev-editor-rows");
+      if (!box || !isEventEditorRequestHourMode()) return;
+      const { rankLimit, rankOrder } = getEventEditorRequestHourConfig();
+      const songRows = [...box.querySelectorAll('.ev-ed-row[data-kind="song"]')];
+      const totalSongs = songRows.length;
+      songRows.forEach((row, idx) => {
+        const codeEl = row.querySelector('[data-field="code"]');
+        if (!codeEl) return;
+        const nextCode = computeRequestHourDefaultRankCode(idx, totalSongs, rankLimit, rankOrder);
+        codeEl.placeholder = nextCode;
+        const curVal = String(codeEl.value || "").trim();
+        if (forceAll || !curVal || /^(?:#\d+|M\d+)$/i.test(curVal)) {
+          codeEl.value = nextCode;
+        }
+      });
+    }
+
+    function onEventCategoryFieldChange(catVal) {
+      const rhWrap = document.getElementById("ev-rh-options-wrap");
+      const filterWrap = document.getElementById("ev-filter-boxes-wrap");
+      const colCode = document.getElementById("ev-editor-col-code");
+      const isRh = catVal === "request_hour";
+      if (rhWrap) rhWrap.classList.toggle("hidden", !isRh);
+      if (filterWrap) filterWrap.classList.toggle("hidden", isRh);
+      if (colCode) colCode.textContent = isRh ? "Rank" : "Track";
+      if (isRh) {
+        recalculateRequestHourEditorRowCodes(true);
+      } else {
+        document.querySelectorAll('#ev-editor-rows .ev-ed-row[data-kind="song"] [data-field="code"]').forEach(el => {
+          el.placeholder = "M01";
+        });
+      }
+    }
+
     // --- Event CRUD & Track Editor Modal ---
     function moveEventEditorRow(btn, dir) {
       const row = btn.closest(".ev-ed-row");
@@ -19428,6 +20209,7 @@
       } else if (dir > 0 && row.nextElementSibling) {
         row.parentElement.insertBefore(row.nextElementSibling, row);
       }
+      if (isEventEditorRequestHourMode()) recalculateRequestHourEditorRowCodes(false);
     }
 
     // --- Lookup Center Asli Lagu dari Tracklist & Teater (lewati member Graduated) ---
@@ -19710,7 +20492,7 @@
     function getDebutedGenerationsSet(excludeEventId = "") {
       const debuted = new Set();
       (eventsList || []).forEach(ev => {
-        if (!ev || (excludeEventId && ev.id === excludeEventId)) return;
+        if (!ev || ev.category === "request_hour" || (excludeEventId && ev.id === excludeEventId)) return;
         if (ev.isDebut && ev.debutGen) {
           debuted.add(normalizeEventGenValue(ev.debutGen));
           return;
@@ -20028,6 +20810,7 @@
 
     function removeEventEditorRow(btn) {
       btn?.closest(".ev-ed-row")?.remove();
+      if (isEventEditorRequestHourMode()) recalculateRequestHourEditorRowCodes(false);
       refreshEventEditorSongStates();
     }
 
@@ -20255,10 +21038,13 @@
       const songMetaText = songMetaFound
         ? [songMetaFound.sourceLabel, songMetaFound.participantsCount > 0 ? `${songMetaFound.participantsCount} member` : ""].filter(Boolean).join(" · ")
         : "";
+      const rhMetaAttr = (tr && tr.rhMeta && tr.rhMeta.label)
+        ? ` data-rh-meta="${escapeHtml(JSON.stringify(tr.rhMeta))}"`
+        : "";
       return `
-        <div class="ev-ed-row flex flex-wrap sm:flex-nowrap items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#E2ECE6]" data-kind="song" data-is-overture="${isOv ? '1' : '0'}" data-id="${escapeHtml(tr.id)}">
+        <div class="ev-ed-row flex flex-wrap sm:flex-nowrap items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white border border-[#E2ECE6]" data-kind="song" data-is-overture="${isOv ? '1' : '0'}" data-id="${escapeHtml(tr.id)}"${rhMetaAttr}>
           ${moveBtns}
-          <input data-field="code" value="${escapeHtml(tr.code)}" oninput="syncEventRowOvertureMode(this);refreshEventEditorSongStates()" class="w-16 text-[11px] font-bold text-center border border-[#D4E2DA] rounded-lg px-1.5 py-1 uppercase tabular-nums shrink-0" placeholder="M01" />
+          <input data-field="code" value="${escapeHtml(tr.code)}" oninput="syncEventRowOvertureMode(this);refreshEventEditorSongStates()" class="w-16 text-[11px] font-bold text-center border border-[#D4E2DA] rounded-lg px-1.5 py-1 uppercase tabular-nums shrink-0" placeholder="${String(tr.code || '').startsWith('#') ? escapeHtml(tr.code) : (isEventEditorRequestHourMode() ? '#01' : 'M01')}" />
           <div class="flex-1 min-w-[120px] flex flex-col gap-0.5">
             <input data-field="title" list="dl-event-song-titles" value="${escapeHtml(tr.title)}" onfocus="refreshEventSongDatalistForRow(this)" oninput="syncEventRowOvertureMode(this);handleEventSongTitleAutoCenter(this, false)" onchange="syncEventRowOvertureMode(this);handleEventSongTitleAutoCenter(this, true)" class="w-full text-[11.5px] border border-[#D4E2DA] rounded-lg px-2 py-1" placeholder="Judul lagu (Single/Album/Setlist)..." />
             <span data-role="ev-song-meta" class="text-[9.5px] leading-tight text-[#2F6B50] truncate ${songMetaText ? '' : 'hidden'}">${escapeHtml(songMetaText)}</span>
@@ -20294,20 +21080,43 @@
       const seed = ev || prefill || null;
       const cat = store.isBirthday
         ? "birthday"
-        : (ev ? ev.category : (["events", "sousenkyo", "janken"].includes(forcedCategory) ? forcedCategory : "events"));
+        : (["events", "sousenkyo", "janken", "request_hour"].includes(forcedCategory) ? forcedCategory : (ev ? ev.category : "events"));
+      const isRhCat = cat === "request_hour";
       const stCat = getEventCategoryStyle(cat);
-      const tracks = ev ? ev.tracks : createEventTemplateTracks(cat === "sousenkyo" ? "sousenkyo" : (cat === "janken" ? "janken" : (cat === "birthday" ? "birthday" : "mini")));
-      const initIsDebut = !store.isBirthday && Boolean(seed?.isDebut);
+      const tracks = (Array.isArray(prefill?.tracks) && prefill.tracks.length)
+        ? prefill.tracks
+        : (ev ? ev.tracks : (isRhCat ? [] : createEventTemplateTracks(cat === "sousenkyo" ? "sousenkyo" : (cat === "janken" ? "janken" : (cat === "birthday" ? "birthday" : "mini")))));
+      const initIsDebut = !store.isBirthday && !isRhCat && Boolean(seed?.isDebut);
       const initDebutGen = initIsDebut ? normalizeEventGenValue(seed?.debutGen) : "";
-      const initIsTeam = !store.isBirthday && Boolean(seed?.isTeamEvent);
+      const initIsTeam = !store.isBirthday && !isRhCat && Boolean(seed?.isTeamEvent);
       const initTargetTeam = initIsTeam && seed?.targetTeam ? normalizeTeamName(seed.targetTeam) : "";
+      const initRankLimit = Number(seed?.rankLimit) > 0 ? Number(seed.rankLimit) : (isRhCat ? (tracks.filter(t => t.kind === "song").length || "") : "");
+      const initRankOrder = seed?.rankOrder === "desc" ? "desc" : "asc";
       const availDebutGens = !store.isBirthday ? getAvailableDebutGenerations(ev ? ev.id : "", initDebutGen) : [];
       const activeTeamOpts = !store.isBirthday ? SHUFFLE_TEAMS.map(t => ({
         team: t,
         count: (members || []).filter(m => isActiveMember(m) && normalizeTeamName(m.currentTeam) === t).length
       })) : [];
+      const rhOptionsHtml = store.isBirthday ? "" : `
+        <div id="ev-rh-options-wrap" class="rounded-xl border border-[#E6DACB] bg-[#FCF8F3] px-3 py-2.5 flex flex-wrap items-center justify-between gap-3 ${isRhCat ? '' : 'hidden'}">
+          <div class="flex flex-wrap items-center gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-[#633610] mb-1">Jumlah Peringkat (Top N)</label>
+              <input name="rankLimit" type="number" min="1" value="${escapeHtml(initRankLimit)}" oninput="recalculateRequestHourEditorRowCodes(false)" placeholder="Contoh: 30" class="field-input no-spin !py-1 !text-xs w-32 tabular-nums font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-[#633610] mb-1">Urutan Tampil</label>
+              <select name="rankOrder" onchange="recalculateRequestHourEditorRowCodes(true)" class="field-input !py-1 !text-xs w-auto cursor-pointer">
+                <option value="asc" ${initRankOrder === "asc" ? "selected" : ""}>#01 → #N</option>
+                <option value="desc" ${initRankOrder === "desc" ? "selected" : ""}>#N → #01 (Hitung Mundur)</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" onclick="openRequestHourGenerateModal('${escapeHtml(ev ? ev.id : '')}')" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Generate Otomatis</button>
+        </div>
+      `;
       const filterBoxesHtml = store.isBirthday ? "" : `
-        <div class="space-y-2 pt-1">
+        <div id="ev-filter-boxes-wrap" class="space-y-2 pt-1 ${isRhCat ? 'hidden' : ''}">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div class="rounded-xl border border-[#DCE8E1] bg-[#F7FBF9] px-3 py-2 flex flex-wrap items-center gap-2.5">
               <label class="inline-flex items-center gap-2 text-xs font-bold text-[#17231D] cursor-pointer select-none whitespace-nowrap">
@@ -20343,7 +21152,9 @@
 
       openModal(
         ev ? `Edit ${store.isBirthday ? 'Birthday Concert' : stCat.label}` : `${store.isBirthday ? 'Birthday Concert' : stCat.label} Baru`,
-        "Susun daftar lagu (M00–Mxx), Center, MC/ENC, serta VTR/ANC beserta info acara.",
+        isRhCat
+          ? "Susun peringkat lagu Request Hour secara manual (#01–#N) atau tekan Generate Otomatis."
+          : "Susun daftar lagu (M00–Mxx), Center, MC/ENC, serta VTR/ANC beserta info acara.",
         `
           <form onsubmit="handleSaveEvent(event, '${escapeHtml(ev ? ev.id : '')}', '${store.source}')" class="space-y-4">
             ${buildTheaterCenterDatalistHtml("dl-event-center")}
@@ -20353,15 +21164,16 @@
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Kategori</label>
                 ${store.isBirthday
                   ? `<input type="hidden" name="category" value="birthday" /><div class="field-input bg-[#FDF4F7] text-[#8C1642] font-semibold border-[#F2CFD9]">Birthday Concert</div>`
-                  : `<select name="category" class="field-input cursor-pointer">
+                  : `<select name="category" onchange="onEventCategoryFieldChange(this.value)" class="field-input cursor-pointer">
                       <option value="events" ${cat === 'events' ? 'selected' : ''}>Events</option>
                       <option value="sousenkyo" ${cat === 'sousenkyo' ? 'selected' : ''}>Sousenkyo</option>
                       <option value="janken" ${cat === 'janken' ? 'selected' : ''}>Janken</option>
+                      <option value="request_hour" ${cat === 'request_hour' ? 'selected' : ''}>Request Hour</option>
                     </select>`}
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Kode</label>
-                <input name="code" value="${escapeHtml(seed?.code || '')}" placeholder="${store.isBirthday ? 'BD-02' : 'EV-02'}" class="field-input" />
+                <input name="code" value="${escapeHtml(seed?.code || '')}" placeholder="${store.isBirthday ? 'BD-02' : (isRhCat ? 'RH-01' : 'EV-02')}" class="field-input" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal</label>
@@ -20372,7 +21184,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Nama Acara</label>
-                <input name="title" required value="${escapeHtml(seed?.title || '')}" placeholder="${store.isBirthday ? 'Contoh: SURABAYA48 6th Anniversary Concert' : 'Contoh: Surabaya48 Anniversary Concert'}" class="field-input" />
+                <input name="title" required value="${escapeHtml(seed?.title || '')}" placeholder="${store.isBirthday ? 'Contoh: SURABAYA48 6th Anniversary Concert' : (isRhCat ? 'Contoh: SUB48 Request Hour Top 30' : 'Contoh: Surabaya48 Anniversary Concert')}" class="field-input" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Venue / Lokasi</label>
@@ -20380,6 +21192,7 @@
               </div>
             </div>
 
+            ${rhOptionsHtml}
             ${filterBoxesHtml}
 
             <div class="space-y-2 pt-2 border-t border-[#E1EAE5]">
@@ -20395,7 +21208,7 @@
               </div>
               <div class="hidden sm:flex items-center gap-1.5 px-2 text-[9.5px] font-bold uppercase tracking-wider text-[#5A6F64]">
                 <span class="w-5 text-center" title="Geser urutan">↕</span>
-                <span class="w-16 text-center">Track</span>
+                <span id="ev-editor-col-code" class="w-16 text-center">${isRhCat ? 'Rank' : 'Track'}</span>
                 <span class="flex-1">Judul Lagu / Keterangan</span>
                 <span class="w-52 px-1">Center (bisa &gt;1)</span>
                 <span class="w-12 text-center">Jml</span>
@@ -20428,6 +21241,7 @@
         return t;
       });
       box.innerHTML = tracks.map(t => createEventEditorRowHtml(t)).join("");
+      if (isEventEditorRequestHourMode()) recalculateRequestHourEditorRowCodes(true);
       refreshEventEditorSongStates();
     }
 
@@ -20465,12 +21279,18 @@
       const songCount = box.querySelectorAll('.ev-ed-row[data-kind="song"]').length;
       const pool = getEventEditorActiveFilterPool();
       const defaultCnt = (pool && pool.hasFilter && pool.count > 0) ? pool.count : 16;
+      const isRh = isEventEditorRequestHourMode();
+      const rhCfg = isRh ? getEventEditorRequestHourConfig() : null;
+      const defaultSongCode = isRh
+        ? computeRequestHourDefaultRankCode(songCount, songCount + 1, rhCfg.rankLimit, rhCfg.rankOrder)
+        : `M${String(songCount).padStart(2, "0")}`;
       const tr = kind === "anc"
         ? { id: uid("eanc"), kind: "anc", code: "ANC", title: "" }
         : (kind === "divider"
           ? { id: uid("ediv"), kind: "divider", code: "MC", title: "Talk Session" }
-          : { id: uid("etr"), kind: "song", code: `M${String(songCount).padStart(2, "0")}`, title: "", centerMemberId: "", centerName: "", participantsCount: defaultCnt, _isDefaultCount: true });
+          : { id: uid("etr"), kind: "song", code: defaultSongCode, title: "", centerMemberId: "", centerName: "", participantsCount: defaultCnt, _isDefaultCount: true });
       box.insertAdjacentHTML("beforeend", createEventEditorRowHtml(tr));
+      if (kind === "song" && isRh) recalculateRequestHourEditorRowCodes(false);
       box.scrollTop = box.scrollHeight;
     }
 
@@ -20532,7 +21352,15 @@
           return normalizeEventTrack({ id, kind: "divider", code, title }, idx);
         }
         const prev = oldMap.get(id);
-        const code = row.querySelector('[data-field="code"]')?.value || `M${String(idx).padStart(2, "0")}`;
+        const isRhSave = String(fd.get("category") || "") === "request_hour";
+        const rhSaveLimit = Number(fd.get("rankLimit")) || 0;
+        const rhSaveOrder = fd.get("rankOrder") === "desc" ? "desc" : "asc";
+        const rhSaveSongIdx = rows.slice(0, idx).filter(r => r.dataset.kind === "song").length;
+        const rhSaveSongTotal = rows.filter(r => r.dataset.kind === "song").length;
+        const fallbackCode = isRhSave
+          ? computeRequestHourDefaultRankCode(rhSaveSongIdx, rhSaveSongTotal, rhSaveLimit, rhSaveOrder)
+          : `M${String(idx).padStart(2, "0")}`;
+        const code = String(row.querySelector('[data-field="code"]')?.value || "").trim() || fallbackCode;
         const title = row.querySelector('[data-field="title"]')?.value || "";
         if (isOvertureTrack({ kind: "song", code, title })) {
           return normalizeEventTrack({
@@ -20584,6 +21412,10 @@
           }
         }
 
+        let parsedRhMeta = prev?.rhMeta || null;
+        if (row.dataset.rhMeta) {
+          try { parsedRhMeta = JSON.parse(row.dataset.rhMeta); } catch {}
+        }
         return normalizeEventTrack({
           id,
           kind: "song",
@@ -20597,23 +21429,28 @@
           blockingOrder,
           blockingLineupType: "",
           blockingLocked: false,
-          blockingSourceLabel: ""
+          blockingSourceLabel: "",
+          rhMeta: parsedRhMeta
         }, idx);
       });
 
+      const resolvedCat = store.isBirthday ? "birthday" : String(fd.get("category") || "events");
+      const rawRankLimit = parseInt(String(fd.get("rankLimit") || ""), 10);
       const rec = normalizeEventItem({
-        id: editId || uid(store.isBirthday ? "bday" : "evt"),
-        category: store.isBirthday ? "birthday" : String(fd.get("category") || "events"),
+        id: editId || uid(store.isBirthday ? "bday" : (resolvedCat === "request_hour" ? "rh" : "evt")),
+        category: resolvedCat,
         code: String(fd.get("code") || ""),
         title: String(fd.get("title") || ""),
         date: String(fd.get("date") || ""),
         venue: String(fd.get("venue") || ""),
         highlightLabel: oldEv?.highlightLabel || "",
         highlightValue: oldEv?.highlightValue || "",
-        isDebut,
-        debutGen,
-        isTeamEvent,
-        targetTeam,
+        isDebut: resolvedCat === "request_hour" ? false : isDebut,
+        debutGen: resolvedCat === "request_hour" ? "" : debutGen,
+        isTeamEvent: resolvedCat === "request_hour" ? false : isTeamEvent,
+        targetTeam: resolvedCat === "request_hour" ? "" : targetTeam,
+        rankLimit: resolvedCat === "request_hour" ? (Number.isFinite(rawRankLimit) && rawRankLimit > 0 ? rawRankLimit : tracks.filter(t => t.kind === "song").length) : 0,
+        rankOrder: resolvedCat === "request_hour" && String(fd.get("rankOrder") || "asc") === "desc" ? "desc" : "asc",
         tracks
       });
 
