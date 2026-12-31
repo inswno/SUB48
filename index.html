@@ -18633,16 +18633,18 @@
       const allFilledSoldOut = filledSlots.length > 0 && filledSlots.every(s => s.status === "Sold Out");
       const quotaStats = computeMngQuotaStats(selected, srcArg);
       const isMngMode = selected.mode === "Meet & Greet";
+      const sskInfo = quotaStats.sskInfo || { isSskSingle: false, editionTitle: "" };
+      const quotaSummaryText = sskInfo.isSskSingle
+        ? `Kuota SSK: Senbatsu <strong class="text-[#0C6442]">2 sesi</strong> · Non-Senbatsu <strong class="text-[#5A6F64]">1 sesi</strong> · Member Rank <strong class="text-[#B91B46]">+1 sesi</strong> (${quotaStats.senbatsuSlots} slot SB · ${quotaStats.nonSenbatsuSlots} slot Non-SB · ${quotaStats.rankedSlots || 0} slot Rank)`
+        : `Kuota: Senbatsu <strong class="text-[#0C6442]">2 sesi</strong> (${quotaStats.senbatsuSlots} slot) · Non-Senbatsu <strong class="text-[#5A6F64]">1 sesi</strong> (${quotaStats.nonSenbatsuSlots} slot)`;
       const quotaLineHtml = quotaStats.release
         ? `<p class="text-[10.5px] text-[#556B60] mt-0.5 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span>Acuan: <strong class="text-[#17231D]">${escapeHtml(quotaStats.release.type)} "${escapeHtml(quotaStats.release.title)}"</strong>${quotaStats.isAuto ? (isMngMode && quotaStats.release.type === 'Single' ? ' (single utama otomatis)' : ' (terdekat otomatis)') : ''}</span>
+            <span>Acuan: <strong class="text-[#17231D]">${escapeHtml(quotaStats.release.type)} "${escapeHtml(quotaStats.release.title)}"</strong>${sskInfo.isSskSingle ? ` <strong class="text-[#B91B46]">(SSK)</strong>` : ''}${quotaStats.isAuto ? (isMngMode && quotaStats.release.type === 'Single' ? ' (single utama otomatis)' : ' (terdekat otomatis)') : ''}</span>
             <span aria-hidden="true">·</span>
-            <span>Kuota: Senbatsu <strong class="text-[#0C6442]">2 sesi</strong> (${quotaStats.senbatsuSlots} slot) · Non-Senbatsu <strong class="text-[#5A6F64]">1 sesi</strong> (${quotaStats.nonSenbatsuSlots} slot)</span>
-            ${isMngMode ? `<span aria-hidden="true">·</span><span class="text-[#1E4B94] font-semibold">Jalur tetap · Jeda 1 sesi &gt;2 beruntun</span>` : ""}
+            <span>${quotaSummaryText}</span>
+            <span aria-hidden="true">·</span><span class="text-[#1E4B94] font-semibold">Jalur tetap · Jeda 1 sesi (≥2 sesi)</span>
           </p>`
-        : (isMngMode
-          ? `<p class="text-[10.5px] text-[#1E4B94] font-semibold mt-0.5">Aturan Meet &amp; Greet: jalur/room tetap per member · jeda 1 sesi setelah 2 sesi beruntun</p>`
-          : "");
+        : `<p class="text-[10.5px] text-[#1E4B94] font-semibold mt-0.5">Aturan ${escapeHtml(selected.mode)}: jalur/room tetap per member · jeda 1 sesi bagi member dengan ≥2 sesi</p>`;
 
       // Multi-day JKT48 VC-style layout exclusively for Online Talking (2SHOT & MnG untouched!)
       if (isMultiDayOtEvent(selected)) {
@@ -22042,6 +22044,14 @@
       return map;
     }
 
+    function wouldViolateOneSessionBreak(sessionIdxSet, candidateIdx) {
+      if (candidateIdx < 0 || !sessionIdxSet || !sessionIdxSet.size) return false;
+      for (const idx of sessionIdxSet) {
+        if (Math.abs(idx - candidateIdx) <= 1) return true;
+      }
+      return false;
+    }
+
     function wouldExceedTwoConsecutiveSessions(sessionIdxSet, candidateIdx) {
       if (candidateIdx < 0) return false;
       const temp = new Set(sessionIdxSet || []);
@@ -22069,7 +22079,7 @@
       return {
         candidateIdx,
         existingIndices: [...existing].sort((a, b) => a - b),
-        needsBreak: candidateIdx >= 0 ? wouldExceedTwoConsecutiveSessions(existing, candidateIdx) : false
+        needsBreak: candidateIdx >= 0 ? wouldViolateOneSessionBreak(existing, candidateIdx) : false
       };
     }
 
@@ -22149,11 +22159,91 @@
       return set;
     }
 
+    function getSskRankedMemberInfoForRelease(rel) {
+      const empty = { isSskSingle: false, edition: null, editionTitle: "", rankedSet: new Set(), rankMap: new Map() };
+      if (!rel || !rel.id) return empty;
+      if (String(rel.type || "Single").toLowerCase() === "album") return empty;
+      const allSsk = Array.isArray(sousenkyoList) ? sousenkyoList.filter(Boolean) : [];
+      const relCode = String(rel.code || "").trim();
+      const relTitle = String(rel.title || "").trim();
+      const relOrdMatch = relCode.match(/\b(\d+)(?:st|nd|rd|th)\s+single\b/i)
+        || relCode.match(/\bsingle\s*(?:ke-?)?(\d+)\b/i)
+        || relTitle.match(/\b(\d+)(?:st|nd|rd|th)\s+single\b/i)
+        || relTitle.match(/\bsingle\s*(?:ke-?)?(\d+)\b/i);
+      const relOrdinal = relOrdMatch ? Number(relOrdMatch[1]) : 0;
+      const relMainIds = Array.isArray(rel?.mainSong?.memberIds) && rel.mainSong.memberIds.length
+        ? rel.mainSong.memberIds
+        : (Array.isArray(rel?.mainSong?.blockingOrder) ? rel.mainSong.blockingOrder : []);
+      const relTitleHasSsk = /\bsousenkyo\b|\bssk\b/i.test(`${relTitle} ${relCode}`);
+
+      let matchedEd = null;
+      let matchScore = 0;
+      const relDt = parseFlexibleDate(rel.releaseDate);
+      const relMs = relDt ? relDt.getTime() : null;
+
+      allSsk.forEach(ed => {
+        const edTitle = String(ed?.title || "").trim();
+        const edOrdMatch = edTitle.match(/\b(\d+)(?:st|nd|rd|th)\s+single\b/i)
+          || edTitle.match(/\bsingle\s*(?:ke-?)?(\d+)\b/i);
+        const edOrdinal = edOrdMatch ? Number(edOrdMatch[1]) : 0;
+        const isOrdinalHit = edOrdinal > 0 && relOrdinal > 0 && relOrdinal === edOrdinal;
+
+        const tiers = typeof getSskTiersForEdition === "function" ? getSskTiersForEdition(ed) : [];
+        const sbTier = tiers.find(t => t.id === "senbatsu");
+        const sbIds = sbTier
+          ? (ed.entries || []).filter(en => en.rank >= sbTier.start && en.rank <= sbTier.end && en.memberId).map(en => en.memberId)
+          : [];
+        const sbSet = new Set(sbIds);
+        const isMemberOverlapHit = sbSet.size >= 6 && relMainIds.length >= 6 && sbSet.size === relMainIds.length && relMainIds.every(id => sbSet.has(id));
+
+        let score = 0;
+        if (isOrdinalHit) score += 100;
+        if (isMemberOverlapHit) score += 80;
+        if (relTitleHasSsk) score += 20;
+        if (score > 0 && relMs !== null) {
+          const edDt = parseFlexibleDate(ed?.date);
+          if (edDt) {
+            const diffDays = Math.abs(relMs - edDt.getTime()) / (1000 * 60 * 60 * 24);
+            if (diffDays <= 180) score += 10;
+            else if (diffDays <= 365) score += 5;
+          }
+        }
+        if (score > matchScore) {
+          matchScore = score;
+          matchedEd = ed;
+        }
+      });
+
+      if (!matchedEd && !relTitleHasSsk) return empty;
+      const rankedSet = new Set();
+      const rankMap = new Map();
+      if (matchedEd && Array.isArray(matchedEd.entries)) {
+        matchedEd.entries.forEach(en => {
+          if (!en || !en.memberId) return;
+          const rk = Number(en.rank);
+          if (Number.isFinite(rk) && rk > 0) {
+            const mid = String(en.memberId);
+            rankedSet.add(mid);
+            if (!rankMap.has(mid) || rk < rankMap.get(mid)) rankMap.set(mid, rk);
+          }
+        });
+      }
+      return {
+        isSskSingle: true,
+        edition: matchedEd,
+        editionTitle: String(matchedEd?.title || "Sousenkyo").trim(),
+        rankedSet,
+        rankMap
+      };
+    }
+
     function computeMngQuotaStats(ev, source = "events") {
       const { release, isAuto } = getResolvedMngRelease(ev, source);
       const senbatsuSet = getReleaseSenbatsuMemberIdSet(release);
+      const sskInfo = getSskRankedMemberInfoForRelease(release);
       let senbatsuSlots = 0;
       let nonSenbatsuSlots = 0;
+      let rankedSlots = 0;
       const uniqS = new Set();
       const uniqN = new Set();
       Object.values(ev?.slots || {}).forEach(s => {
@@ -22165,13 +22255,18 @@
           nonSenbatsuSlots++;
           uniqN.add(s.memberId);
         }
+        if (sskInfo.isSskSingle && sskInfo.rankedSet.has(s.memberId)) {
+          rankedSlots++;
+        }
       });
       return {
         release,
         isAuto,
         senbatsuSet,
+        sskInfo,
         senbatsuSlots,
         nonSenbatsuSlots,
+        rankedSlots,
         totalFilled: senbatsuSlots + nonSenbatsuSlots,
         uniqueSenbatsu: uniqS.size,
         uniqueNonSenbatsu: uniqN.size
@@ -22193,7 +22288,7 @@
       const currentRelId = String(ev?.releaseId || "");
       openModal(
         ev ? `Edit ${store.isBirthday ? 'Birthday ' : ''}Acara ${mode}` : `${store.isBirthday ? 'Birthday ' : ''}Acara ${mode} Baru`,
-        "Atur informasi utama acara, sinkronisasi single/album (Senbatsu 2 sesi, Non-Senbatsu 1 sesi), dan jumlah jalur booth/room.",
+        "Atur informasi utama acara, sinkronisasi single/album (Senbatsu 2 sesi, Non-Senbatsu 1 sesi, Rank SSK +1 sesi), serta jalur booth/room tetap dengan jeda 1 sesi.",
         `
           <form onsubmit="handleSaveMngEvent(event, '${escapeHtml(ev ? ev.id : '')}', '${store.source}')" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -22214,7 +22309,7 @@
               <input type="text" name="title" required value="${escapeHtml(ev?.title || '')}" placeholder="${store.isBirthday ? 'Contoh: Birthday 2SHOT Special' : 'Contoh: Meet & Greet Single ke-5'}" class="field-input" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Sinkronisasi Single / Album <span class="text-[10px] font-normal text-[#63746B]">(Senbatsu: 2 sesi · Non-Senbatsu: 1 sesi)</span></label>
+              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Sinkronisasi Single / Album <span class="text-[10px] font-normal text-[#63746B]">(Senbatsu: 2 sesi · Non-Senbatsu: 1 sesi · Rank SSK: +1 sesi)</span></label>
               <select name="releaseId" class="field-input cursor-pointer">
                 <option value="" ${!currentRelId ? 'selected' : ''}>Otomatis — ${mode === 'Meet & Greet' ? 'Single utama (cocok judul / terdekat)' : 'Single/Album terdekat dari tanggal acara'}${store.isBirthday ? ' (Rekomendasi Birthday)' : ''}</option>
                 ${sortedReleases.map(rel => {
@@ -22733,32 +22828,35 @@
 
       const sesDate = getMngSessionDate(ev, sesId);
       const isMngMode = ev.mode === "Meet & Greet";
-      const homeLaneMap = isMngMode ? getMngMemberHomeLaneMap(ev, key) : new Map();
+      const homeLaneMap = getMngMemberHomeLaneMap(ev, key);
       const { release: syncedRel } = getResolvedMngRelease(ev, store.source);
       const senbatsuSet = getReleaseSenbatsuMemberIdSet(syncedRel);
+      const sskInfo = getSskRankedMemberInfoForRelease(syncedRel);
       openModal(
         `${ev.lanes[laneIdx] || 'Jalur'} · ${ses.label} (${ses.time})${sesDate && isMultiDayOtEvent(ev) ? ` · ${formatShortDateID(sesDate)}` : ""}`,
         "Member yang sedang tampil Teater (durasi 3 jam) atau bentrok sesi lain di hari yang sama dikunci otomatis agar tidak double jadwal.",
         `
           <form onsubmit="handleSaveMngSlot(event, '${evId}', ${laneIdx}, '${escapeHtml(sesId)}', '${store.source}')" class="space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Pilih Member Aktif (Urut Abjad A–Z${syncedRel ? ` · acuan ${escapeHtml(syncedRel.title)}` : ''})</label>
+              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Pilih Member Aktif (Urut Abjad A–Z${syncedRel ? ` · acuan ${escapeHtml(syncedRel.title)}${sskInfo.isSskSingle ? ' (SSK)' : ''}` : ''})</label>
               <select id="mng-slot-member-select" name="memberId" onchange="updateMngSlotConflictHint()" class="field-input cursor-pointer">
                 <option value="">— Kosongkan Slot —</option>
                 ${activeMembers.map(m => {
                   const thConflicts = findMemberTheaterConflicts(m.id, sesDate, ses.time);
                   const conflicts = findMngMemberConflicts(m.id, sesDate, ses.time, ev.id, key);
                   const others = findMngMemberOtherSameDaySessions(m.id, sesDate, ses.time, ev.id, key);
-                  const breakInfo = isMngMode ? getMngMemberConsecutiveBreakInfo(ev, m.id, sesDate, sesId, key) : { needsBreak: false };
+                  const breakInfo = getMngMemberConsecutiveBreakInfo(ev, m.id, sesDate, sesId, key);
                   const homeLi = homeLaneMap.has(m.id) ? homeLaneMap.get(m.id) : -1;
-                  const diffHomeLane = isMngMode && homeLi >= 0 && homeLi !== laneIdx ? (ev.lanes[homeLi] || `Jalur ${homeLi + 1}`) : "";
+                  const diffHomeLane = homeLi >= 0 && homeLi !== laneIdx ? (ev.lanes[homeLi] || `Jalur ${homeLi + 1}`) : "";
                   const theaterSummary = thConflicts.map(t => `${t.eventTitle} (${t.timeRange})`).join("; ");
                   const conflictSummary = conflicts.map(c => `${c.menuLabel} ${c.mode} ${c.laneLabel} ${c.sessionLabel} (${c.sessionTime})`).join("; ");
-                  const breakSummary = breakInfo.needsBreak ? "Member akan tampil 3 sesi beruntun — disarankan jeda 1 sesi." : "";
-                  const homeLaneSummary = diffHomeLane ? `Member sudah berada di ${diffHomeLane}. Tempatkan di jalur yang sama agar mudah dicari.` : "";
+                  const breakSummary = breakInfo.needsBreak ? "Member dengan ≥2 sesi wajib diberi jeda 1 sesi antar sesinya." : "";
+                  const homeLaneSummary = diffHomeLane ? `Member sudah berada di ${diffHomeLane}. Tempatkan di jalur yang sama agar tetap konsisten.` : "";
                   const otherSummary = others.map(o => `${o.sessionLabel} ${o.sessionTime}`).join(", ");
                   const isLockedByTheater = thConflicts.length > 0 && cur.memberId !== m.id;
+                  const sskRank = sskInfo.isSskSingle ? (sskInfo.rankMap.get(m.id) || 0) : 0;
                   const senTag = syncedRel ? (senbatsuSet.has(m.id) ? " · ★Senbatsu" : " · Non-SB") : "";
+                  const rankTag = sskRank > 0 ? ` · Rank #${sskRank} (+1)` : "";
                   const labelExtra = thConflicts.length
                     ? ` [Teater: ${thConflicts[0].timeRange} · ${thConflicts[0].eventTitle}]`
                     : (conflicts.length
@@ -22768,7 +22866,7 @@
                         : (diffHomeLane
                           ? ` [Jalur tetap: ${diffHomeLane}]`
                           : (others.length ? ` [Sesi lain: ${others.map(o => o.sessionLabel).join(", ")}]` : ""))));
-                  return `<option value="${escapeHtml(m.id)}" data-theater-conflict="${escapeHtml(theaterSummary)}" data-conflict="${escapeHtml(conflictSummary)}" data-break-conflict="${escapeHtml(breakSummary)}" data-home-lane="${escapeHtml(homeLaneSummary)}" data-other="${escapeHtml(otherSummary)}" ${isLockedByTheater ? 'disabled' : ''} ${cur.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)}${escapeHtml(senTag)})${escapeHtml(labelExtra)}</option>`;
+                  return `<option value="${escapeHtml(m.id)}" data-theater-conflict="${escapeHtml(theaterSummary)}" data-conflict="${escapeHtml(conflictSummary)}" data-break-conflict="${escapeHtml(breakSummary)}" data-home-lane="${escapeHtml(homeLaneSummary)}" data-other="${escapeHtml(otherSummary)}" ${isLockedByTheater ? 'disabled' : ''} ${cur.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)}${escapeHtml(senTag)}${escapeHtml(rankTag)})${escapeHtml(labelExtra)}</option>`;
                 }).join("")}
               </select>
             </div>
@@ -22886,17 +22984,24 @@
       if (!ev.slots) ev.slots = {};
 
       const isMngMode = ev.mode === "Meet & Greet";
-      // Count how many slots each member already has + enforce fixed session cap (Senbatsu = 2 sessions, Non-Senbatsu = 1 session)
+      // Count how many slots each member already has + enforce fixed session cap:
+      // Senbatsu = 2 sessions, Non-Senbatsu = 1 session; on SSK single, ranked members get +1 session.
+      // Any member with >=2 sessions stays in the SAME lane/room with a 1-session break between sessions.
       const { release: syncedRel, isAuto: isAutoRel } = getResolvedMngRelease(ev, source);
       const senbatsuSet = getReleaseSenbatsuMemberIdSet(syncedRel);
       const hasSenbatsuQuota = senbatsuSet.size > 0;
+      const sskInfo = getSskRankedMemberInfoForRelease(syncedRel);
+      const isSskSingle = Boolean(sskInfo.isSskSingle);
       const getMemberSessionCap = (m) => {
-        if (!hasSenbatsuQuota) return Number.POSITIVE_INFINITY;
-        return senbatsuSet.has(m.id) ? 2 : 1;
+        if (!hasSenbatsuQuota && !isSskSingle) return Number.POSITIVE_INFINITY;
+        const base = hasSenbatsuQuota ? (senbatsuSet.has(m.id) ? 2 : 1) : 1;
+        const sskBonus = (isSskSingle && sskInfo.rankedSet.has(m.id)) ? 1 : 0;
+        return base + sskBonus;
       };
       const assignedCounts = new Map();
       let senbatsuAssigned = 0;
       let nonSenbatsuAssigned = 0;
+      let rankedAssigned = 0;
       const memberHomeLane = new Map();
       const memberDaySessionIndices = new Map();
 
@@ -22922,7 +23027,7 @@
         memberDaySessionIndices.get(mKey).add(sIdx);
       };
 
-      // Seed existing assignments, home lane per member, and consecutive-session tracker
+      // Seed existing assignments, home lane per member, and same-day session index tracker
       orderedItems.forEach(item => {
         const dKey = String(item.date || "").trim();
         for (let li = 0; li < ev.lanes.length; li++) {
@@ -22934,6 +23039,7 @@
             if (senbatsuSet.has(mid)) senbatsuAssigned++;
             else nonSenbatsuAssigned++;
           }
+          if (isSskSingle && sskInfo.rankedSet.has(mid)) rankedAssigned++;
           if (!memberHomeLane.has(mid)) memberHomeLane.set(mid, li);
           recordMemberDaySes(mid, dKey, item.ses.id);
         }
@@ -22947,34 +23053,134 @@
       });
 
       const underCapPool = (arr) => arr.filter(m => (assignedCounts.get(m.id) || 0) < getMemberSessionCap(m));
-      const sortByQuota = (arr) => [...arr].sort((a, b) => {
-        const ca = assignedCounts.get(a.id) || 0;
-        const cb = assignedCounts.get(b.id) || 0;
-        if (ca !== cb) return ca - cb;
-        if (hasSenbatsuQuota) {
-          const sa = senbatsuSet.has(a.id) ? 1 : 0;
-          const sb = senbatsuSet.has(b.id) ? 1 : 0;
-          if (sa !== sb) return sb - sa;
+      const shuffleArr = (arr) => {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
         }
-        return (a.nickName || a.fullName).localeCompare(b.nickName || b.fullName, "id");
-      });
+        return copy;
+      };
+      const isTraineeMember = (m) => String(m?.currentTeam || "").trim().toLowerCase() === "trainee";
+      const getTeamKey = (m) => String(m?.currentTeam || "Lainnya").trim() || "Lainnya";
+      const getGenKey = (m) => Number(m?.gen) || 0;
+      const randRank = new Map();
+      shuffleArr(pool).forEach((m, idx) => randRank.set(m.id, idx));
 
+      // Precompute total sessions per date & remaining sessions from each item onward so cap-2/cap-3 members don't miss slots
+      const daySessionTotal = new Map();
+      sessionOrderByDate.forEach((idxMap, dKey) => daySessionTotal.set(dKey, idxMap.size));
+      const getRemainingSlotsForMember = (m, itemIdx, dKey, curSesIdx) => {
+        const sameDayTotal = daySessionTotal.get(dKey) || 0;
+        const sameDayLeft = curSesIdx >= 0 ? Math.max(1, sameDayTotal - curSesIdx) : 0;
+        const sameDayMaxNonAdj = Math.ceil(sameDayLeft / 2);
+        let futureDaysMax = 0;
+        const seenFuture = new Map();
+        for (let k = itemIdx + 1; k < orderedItems.length; k++) {
+          const fk = String(orderedItems[k].date || "").trim();
+          if (fk === dKey) continue;
+          seenFuture.set(fk, (seenFuture.get(fk) || 0) + 1);
+        }
+        seenFuture.forEach(cnt => { futureDaysMax += Math.ceil(cnt / 2); });
+        return sameDayMaxNonAdj + futureDaysMax;
+      };
+      const isUrgentCapMember = (m, itemIdx, dKey, curSesIdx) => {
+        if (!hasSenbatsuQuota && !isSskSingle) return 0;
+        const remCap = Math.max(0, getMemberSessionCap(m) - (assignedCounts.get(m.id) || 0));
+        if (remCap <= 1) return 0;
+        const maxCanFit = getRemainingSlotsForMember(m, itemIdx, dKey, curSesIdx);
+        return maxCanFit <= remCap ? 1 : 0;
+      };
+
+      const memberById = new Map(members.map(m => [m.id, m]));
       let filled = 0;
       let unfilled = 0;
       let breakSkipped = 0;
-      const pickWithQuota = (candidates) => {
-        const eligible = underCapPool(candidates);
-        if (!eligible.length) return null;
-        return sortByQuota(eligible)[0] || null;
-      };
 
-      for (const item of orderedItems) {
-        const { ses, date: sesDate } = item;
+      for (let itemIdx = 0; itemIdx < orderedItems.length; itemIdx++) {
+        const { ses, date: sesDate } = orderedItems[itemIdx];
         const dKey = String(sesDate || "").trim();
         const idxMap = sessionOrderByDate.get(dKey);
         const curSesIdx = idxMap && idxMap.has(ses.id) ? idxMap.get(ses.id) : -1;
 
-        for (let li = 0; li < ev.lanes.length; li++) {
+        // Track team, trainee/team balance, and generation diversity inside THIS session
+        const sesTeamCounts = new Map();
+        const sesGenCounts = new Map();
+        let sesTraineeCount = 0;
+        let sesTeamCount = 0;
+        const recordSesMix = (m) => {
+          if (!m) return;
+          const tk = getTeamKey(m);
+          const gk = getGenKey(m);
+          sesTeamCounts.set(tk, (sesTeamCounts.get(tk) || 0) + 1);
+          sesGenCounts.set(gk, (sesGenCounts.get(gk) || 0) + 1);
+          if (isTraineeMember(m)) sesTraineeCount++;
+          else sesTeamCount++;
+        };
+        for (let lPre = 0; lPre < ev.lanes.length; lPre++) {
+          const existingId = ev.slots[`${lPre}|${ses.id}`]?.memberId;
+          if (existingId && memberById.has(existingId)) recordSesMix(memberById.get(existingId));
+        }
+
+        const getNeighborMembers = (laneIdx) => {
+          const out = [];
+          const leftId = laneIdx > 0 ? ev.slots[`${laneIdx - 1}|${ses.id}`]?.memberId : "";
+          const rightId = laneIdx + 1 < ev.lanes.length ? ev.slots[`${laneIdx + 1}|${ses.id}`]?.memberId : "";
+          if (leftId && memberById.has(leftId)) out.push(memberById.get(leftId));
+          if (rightId && memberById.has(rightId)) out.push(memberById.get(rightId));
+          return out;
+        };
+
+        const sortByDiversity = (arr, laneIdx, { preferUrgent = true } = {}) => {
+          const neighbors = getNeighborMembers(laneIdx);
+          const totalInSes = sesTraineeCount + sesTeamCount;
+          const poolHasTrainee = arr.some(isTraineeMember);
+          const poolHasTeam = arr.some(m => !isTraineeMember(m));
+          const shouldMixTraineeTeam = poolHasTrainee && poolHasTeam;
+          return [...arr].sort((a, b) => {
+            if (preferUrgent) {
+              const ua = isUrgentCapMember(a, itemIdx, dKey, curSesIdx);
+              const ub = isUrgentCapMember(b, itemIdx, dKey, curSesIdx);
+              if (ua !== ub) return ub - ua;
+            }
+            const ca = assignedCounts.get(a.id) || 0;
+            const cb = assignedCounts.get(b.id) || 0;
+            if (ca !== cb) return ca - cb;
+
+            // Spread Team S / Team U / Team B / Trainee evenly within each session
+            const ta = sesTeamCounts.get(getTeamKey(a)) || 0;
+            const tb = sesTeamCounts.get(getTeamKey(b)) || 0;
+            if (ta !== tb) return ta - tb;
+
+            // Spread Generations evenly within each session
+            const ga = sesGenCounts.get(getGenKey(a)) || 0;
+            const gb = sesGenCounts.get(getGenKey(b)) || 0;
+            if (ga !== gb) return ga - gb;
+
+            // Avoid matching immediate left/right booth team or generation
+            if (neighbors.length > 0) {
+              const penA = neighbors.reduce((s, n) => s + (getTeamKey(a) === getTeamKey(n) ? 2 : 0) + (getGenKey(a) === getGenKey(n) ? 1 : 0), 0);
+              const penB = neighbors.reduce((s, n) => s + (getTeamKey(b) === getTeamKey(n) ? 2 : 0) + (getGenKey(b) === getGenKey(n) ? 1 : 0), 0);
+              if (penA !== penB) return penA - penB;
+            }
+
+            // Interleave Trainee and Team members when balanced
+            if (shouldMixTraineeTeam && totalInSes > 0) {
+              const wantTrainee = sesTraineeCount < sesTeamCount * 0.5;
+              const aMatch = isTraineeMember(a) === wantTrainee ? 1 : 0;
+              const bMatch = isTraineeMember(b) === wantTrainee ? 1 : 0;
+              if (aMatch !== bMatch) return bMatch - aMatch;
+            }
+
+            // Fresh random tie-breaker on every Generate click
+            return (randRank.get(a.id) || 0) - (randRank.get(b.id) || 0);
+          });
+        };
+
+        const laneOrder = shuffleArr(Array.from({ length: ev.lanes.length }, (_, i) => i));
+        for (const li of laneOrder) {
           const key = `${li}|${ses.id}`;
           if (ev.slots[key]?.memberId) continue;
 
@@ -22985,30 +23191,22 @@
             return true;
           });
 
+          // 1) Enforce 1-session break between any two sessions on the same day (applies to 2SHOT, MnG, and Online Talking)
+          const restedFree = baseFree.filter(m => {
+            const sSet = memberDaySessionIndices.get(`${m.id}|${dKey}`);
+            return !wouldViolateOneSessionBreak(sSet, curSesIdx);
+          });
+          if (restedFree.length < baseFree.length) breakSkipped++;
+
+          // 2) Keep every member with >=2 sessions strictly in the SAME lane/room
+          const sameLane = underCapPool(restedFree.filter(m => memberHomeLane.get(m.id) === li));
+          const noLaneYet = underCapPool(restedFree.filter(m => !memberHomeLane.has(m.id)));
+
           let chosen = null;
-
-          if (isMngMode) {
-            // 1) Respect 1-session break after 2 consecutive sessions on the same day
-            const restedFree = baseFree.filter(m => {
-              const sSet = memberDaySessionIndices.get(`${m.id}|${dKey}`);
-              return !wouldExceedTwoConsecutiveSessions(sSet, curSesIdx);
-            });
-            if (restedFree.length < baseFree.length) breakSkipped++;
-
-            // 2) Keep every member strictly in the SAME lane/room for easy searchability
-            const sameLane = underCapPool(restedFree.filter(m => memberHomeLane.get(m.id) === li));
-            const noLaneYet = underCapPool(restedFree.filter(m => !memberHomeLane.has(m.id)));
-
-            // Prefer continuing the member already assigned to this lane (if still under session cap & rested)
-            // so her sessions stack cleanly inside the exact same Jalur/Room column.
-            if (sameLane.length > 0) {
-              chosen = sortByQuota(sameLane)[0] || null;
-            } else {
-              // Lane owner is resting/unavailable or reached session cap -> assign a member without a home lane yet under cap
-              chosen = pickWithQuota(noLaneYet);
-            }
-          } else {
-            chosen = pickWithQuota(baseFree);
+          if (sameLane.length > 0) {
+            chosen = sortByDiversity(sameLane, li, { preferUrgent: true })[0] || null;
+          } else if (noLaneYet.length > 0) {
+            chosen = sortByDiversity(noLaneYet, li, { preferUrgent: true })[0] || null;
           }
 
           if (chosen) {
@@ -23016,10 +23214,12 @@
             assignedCounts.set(chosen.id, (assignedCounts.get(chosen.id) || 0) + 1);
             if (!memberHomeLane.has(chosen.id)) memberHomeLane.set(chosen.id, li);
             recordMemberDaySes(chosen.id, dKey, ses.id);
+            recordSesMix(chosen);
             if (hasSenbatsuQuota) {
               if (senbatsuSet.has(chosen.id)) senbatsuAssigned++;
               else nonSenbatsuAssigned++;
             }
+            if (isSskSingle && sskInfo.rankedSet.has(chosen.id)) rankedAssigned++;
             filled++;
           } else {
             unfilled++;
@@ -23028,14 +23228,16 @@
       }
       store.save();
       store.render();
-      const quotaNote = hasSenbatsuQuota
-        ? ` · Kuota Senbatsu 2 sesi / Non-Senbatsu 1 sesi (${senbatsuAssigned} slot Senbatsu · ${nonSenbatsuAssigned} slot Non-Senbatsu · acuan ${syncedRel.type} "${syncedRel.title}"${isAutoRel ? (isMngMode && syncedRel.type === 'Single' ? ' utama' : ' terdekat') : ''})`
-        : "";
-      const mngRuleNote = isMngMode ? ` · Jalur tetap & jeda 1 sesi (>2 sesi beruntun)` : "";
+      const quotaNote = isSskSingle
+        ? ` · Kuota SSK (${senbatsuAssigned} slot SB · ${nonSenbatsuAssigned} slot Non-SB · ${rankedAssigned} slot Rank +1 · acuan ${syncedRel.type} "${syncedRel.title}"${isAutoRel ? ' otomatis' : ''})`
+        : (hasSenbatsuQuota
+          ? ` · Kuota Senbatsu 2 sesi / Non-Senbatsu 1 sesi (${senbatsuAssigned} slot Senbatsu · ${nonSenbatsuAssigned} slot Non-Senbatsu · acuan ${syncedRel.type} "${syncedRel.title}"${isAutoRel ? (isMngMode && syncedRel.type === 'Single' ? ' utama' : ' terdekat') : ''})`
+          : "");
+      const ruleNote = ` · Acak campur Team/Trainee/Gen · Jalur tetap & jeda 1 sesi`;
       showToast(
         filled > 0
-          ? `${filled} slot terisi otomatis${mngRuleNote}${quotaNote}${unfilled > 0 ? ` (${unfilled} slot dibiarkan kosong)` : ""}.`
-          : (unfilled > 0 ? `Tidak ada member kosong yang memenuhi aturan (bebas Teater/Event${hasSenbatsuQuota ? ", batas sesi Senbatsu 2 / Non-Senbatsu 1" : ""}${isMngMode ? ", jalur tetap & jeda 1 sesi" : ""}) untuk ${unfilled} slot.` : "Semua slot sudah terisi."),
+          ? `${filled} slot terisi otomatis${ruleNote}${quotaNote}${unfilled > 0 ? ` (${unfilled} slot dibiarkan kosong)` : ""}.`
+          : (unfilled > 0 ? `Tidak ada member kosong yang memenuhi aturan (bebas Teater/Event${hasSenbatsuQuota ? ", batas sesi" : ""}${isSskSingle ? " SSK" : ""}, jalur tetap & jeda 1 sesi) untuk ${unfilled} slot.` : "Semua slot sudah terisi."),
         filled > 0 ? "success" : "info"
       );
     }
