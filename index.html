@@ -13576,6 +13576,8 @@
             <div id="m01-slot-member-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-[48vh] overflow-y-auto pr-1">
               ${activeSorted.map(m => {
                 const mst = getTeamStyle(m.currentTeam);
+                const age = calculateAge(m.dob);
+                const ageLabel = age !== null ? `${age} thn` : "";
                 const isTrainee = m.currentTeam === "Trainee";
                 const selected = m.id === currentId;
                 const uList = unitMap.get(m.id) || [];
@@ -13591,6 +13593,7 @@
                 const isCenterAllowed = !isLocked && slotKey !== "sonichi" && Number(pos) > 1 && m.id === sonichiCenterId && Boolean(colCenterId) && colCenterId !== m.id;
                 const cardTitle = [
                   isLocked ? `${m.fullName} — ${lockReason}` : m.fullName,
+                  ageLabel,
                   uTip,
                   otherColTip,
                   otherSongTip
@@ -13620,7 +13623,10 @@
                   >
                     <div class="w-full rounded-lg px-2 py-1 text-white font-display font-bold text-xs flex items-center justify-between gap-1 ${isLocked ? 'grayscale' : ''}" style="background:${mst.hex};">
                       <span class="truncate">${escapeHtml(m.nickName || m.fullName)}</span>
-                      ${(uList.length || hasCenterBadge) ? `<span class="tb-unit-badge" title="${escapeHtml(hasCenterBadge ? `Center di ${blockInfo.centerCount} bloking setlist ini` : uTip)}">★${blockInfo.centerCount > 1 ? blockInfo.centerCount : (uList.length > 1 ? uList.length : '')}</span>` : ''}
+                      <div class="flex items-center gap-1 shrink-0">
+                        ${age !== null ? `<span class="px-1 py-[0.5px] rounded bg-white/22 text-white text-[8.5px] font-bold tabular-nums leading-none" title="${age} tahun">${age}</span>` : ''}
+                        ${(uList.length || hasCenterBadge) ? `<span class="tb-unit-badge" title="${escapeHtml(hasCenterBadge ? `Center di ${blockInfo.centerCount} bloking setlist ini` : uTip)}">★${blockInfo.centerCount > 1 ? blockInfo.centerCount : (uList.length > 1 ? uList.length : '')}</span>` : ''}
+                      </div>
                     </div>
                     <span class="text-[10px] text-[#51625A] truncate w-full">${escapeHtml(m.fullName)}</span>
                     ${otherColHits.length ? `
@@ -13855,6 +13861,8 @@
           return `<button type="button" onclick="openTheaterM01SlotModal('${selected.id}', ${row.pos}, '${escapeHtml(slotKey)}', '${escapeHtml(activeTrack ? activeTrack.id : '')}')" class="tb-empty-slot" title="Klik untuk pilih member">+ Tambah</button>`;
         }
         const mst = getTeamStyle(mem.currentTeam);
+        const age = calculateAge(mem.dob);
+        const ageTip = age !== null ? ` · ${age} thn` : "";
         const uList = unitMap.get(mem.id) || [];
         const isUnitCenter = uList.length > 0;
         const unitTip = isUnitCenter ? ` · ★ Center Unit: ${uList.map(u => `${u.code} ${u.title}`).join(", ")}` : "";
@@ -13870,11 +13878,12 @@
             onclick="openTheaterM01SlotModal('${selected.id}', ${row.pos}, '${escapeHtml(slotKey)}', '${escapeHtml(activeTrack ? activeTrack.id : '')}')"
             class="tb-nick-tile ${isUnitCenter ? 'is-unit-center' : ''} ${movedLock ? 'is-moved-locked' : ''}"
             style="background-color:${mst.hex};"
-            title="${escapeHtml(`${mem.fullName} (${mem.currentTeam})${movedTip}${defTip}${unitTip} · Klik untuk ${movedLock ? 'lihat status kunci' : 'ubah'}`)}"
+            title="${escapeHtml(`${mem.fullName} (${mem.currentTeam})${ageTip}${movedTip}${defTip}${unitTip} · Klik untuk ${movedLock ? 'lihat status kunci' : 'ubah'}`)}"
           >
             ${movedLock ? `<span class="shrink-0 text-[9px] leading-none" aria-label="Bloking terkunci">🔒</span>` : ''}
             ${defPos > 0 ? `<span class="px-1 py-[0.5px] rounded text-[8.5px] font-extrabold tabular-nums shrink-0 leading-none ${defBadgeCls}" title="${escapeHtml(`Default Bloking ${defTrack.code}: Blok ${defPos}`)}">#${defPos}</span>` : ''}
             <span class="truncate">${escapeHtml(mem.nickName || mem.fullName)}</span>
+            ${age !== null ? `<span class="px-1 py-[0.5px] rounded bg-white/22 text-white text-[8.5px] font-bold tabular-nums shrink-0 leading-none" title="${age} tahun">${age}</span>` : ''}
             ${isUnitCenter ? `<span class="tb-unit-badge" title="${escapeHtml(unitTip)}">★${uList.length > 1 ? uList.length : ''}</span>` : ''}
           </button>
         `;
@@ -14949,6 +14958,7 @@
               <div id="tb-member-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 max-h-48 overflow-y-auto pr-0.5">
                 ${activeSorted.map(m => {
                   const mst = getTeamStyle(m.currentTeam);
+                  const age = calculateAge(m.dob);
                   const checked = uiState.theaterBlockOrder.includes(m.id);
                   return `
                     <button
@@ -14956,10 +14966,12 @@
                       data-tb-member-id="${m.id}"
                       data-team="${escapeHtml(m.currentTeam)}"
                       onclick="toggleTheaterBlockingMember('${m.id}')"
+                      title="${escapeHtml(`${m.fullName} (${m.currentTeam})${age !== null ? ` · ${age} thn` : ''}`)}"
                       class="flex items-center gap-1.5 px-2 py-1.5 rounded-xl border text-left text-[11px] font-semibold cursor-pointer transition-all ${checked ? 'bg-[#EAF8F0] border-[#00A86B] text-[#0E5939]' : 'bg-[#FAFDFB] border-[#E1EAE5] text-[#17231D] hover:border-[#9CCCB1]'}"
                     >
                       <span class="w-2 h-2 rounded-full shrink-0" style="background:${mst.hex}"></span>
                       <span class="truncate flex-1">${escapeHtml(m.nickName || m.fullName)}</span>
+                      ${age !== null ? `<span class="px-1 py-[0.5px] rounded bg-[#EEF4F0] text-[#4D6358] text-[9px] font-semibold tabular-nums shrink-0 leading-none" title="${age} tahun">${age}</span>` : ''}
                       ${checked ? `<span class="text-[9.5px] font-extrabold text-[#00A86B]">✓</span>` : ""}
                     </button>
                   `;
@@ -15136,12 +15148,14 @@
         const m = members.find(x => x.id === mid);
         if (!m) return "";
         const st = getTeamStyle(m.currentTeam);
+        const age = calculateAge(m.dob);
         const isC = idx === 0;
         return `
-          <div class="inline-flex items-center gap-1 px-1.5 py-1 rounded-xl border text-[11px] font-semibold tabular-nums ${isC ? 'bg-[#FFF6DA] border-[#D9A31E] text-[#6E4D00]' : 'bg-white border-[#D6E4DC] text-[#17231D]'}" ${isC ? 'title="Bloking 1 (Center)"' : `title="Bloking ${idx + 1}"`}>
+          <div class="inline-flex items-center gap-1 px-1.5 py-1 rounded-xl border text-[11px] font-semibold tabular-nums ${isC ? 'bg-[#FFF6DA] border-[#D9A31E] text-[#6E4D00]' : 'bg-white border-[#D6E4DC] text-[#17231D]'}" title="${escapeHtml(`${isC ? 'Bloking 1 (Center)' : `Bloking ${idx + 1}`}${age !== null ? ` · ${age} thn` : ''}`)}">
             <span class="px-1 rounded-md text-[10px] font-extrabold ${isC ? 'bg-[#D9A31E] text-white' : 'bg-[#EEF4F0] text-[#45564E]'}">${idx + 1}</span>
             <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${st.hex}"></span>
             <span>${escapeHtml(m.nickName || m.fullName)}</span>
+            ${age !== null ? `<span class="px-1 py-[0.5px] rounded bg-[#EEF4F0] text-[#4D6358] text-[9px] font-semibold tabular-nums leading-none" title="${age} tahun">${age}</span>` : ''}
             <button type="button" onclick="moveTheaterBlockingSlot(${idx}, -1)" class="w-4 h-4 rounded hover:bg-[#EAF3EE] text-[#51625A] cursor-pointer leading-none ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}" title="Geser kiri">‹</button>
             <button type="button" onclick="moveTheaterBlockingSlot(${idx}, 1)" class="w-4 h-4 rounded hover:bg-[#EAF3EE] text-[#51625A] cursor-pointer leading-none ${idx === order.length - 1 ? 'opacity-30 pointer-events-none' : ''}" title="Geser kanan">›</button>
             <button type="button" onclick="removeTheaterBlockingSlot(${idx})" class="w-4 h-4 rounded hover:bg-[#FFEBEF] text-[#C71F4C] cursor-pointer leading-none" title="Hapus">×</button>
@@ -22510,13 +22524,17 @@
               <div id="evb-picker" class="flex flex-wrap gap-1.5 max-h-52 overflow-y-auto p-1">
                 ${activeMembers.map(m => {
                   const st = getTeamStyle(m.currentTeam);
+                  const age = calculateAge(m.dob);
                   const evTimeRange = getConcertEventTimeRange(ev);
                   const busyHits = ev.date ? findAllConcertBlockingConflicts([m.id], ev.date, ev.id, store.source, evTimeRange) : [];
                   const isBusy = busyHits.length > 0;
                   const alreadyInOrder = uiState.eventBlockOrder.includes(m.id);
                   const lockBtn = isBusy && !alreadyInOrder;
                   const busyHint = isBusy ? ` [Sibuk: ${busyHits[0].shortLabel}]` : "";
-                  return `<button type="button" data-team="${escapeHtml(m.currentTeam)}" ${lockBtn ? 'disabled title="' + escapeHtml(`Bentrok jadwal: ${busyHits.map(h => h.label).join("; ")}`) + '"' : `onclick="addEventBlockingMember('${escapeHtml(m.id)}')"`} class="evb-pick-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${lockBtn ? 'border-[#F3B2C2] bg-[#FFF1F5] text-[#B91B46] opacity-70 cursor-not-allowed' : 'border-[#DCE8E1] bg-white hover:bg-[#EAF6EF] cursor-pointer'}" ${lockBtn ? '' : `style="color:${st.hex}"`}>${escapeHtml(m.nickName || m.fullName)}${escapeHtml(busyHint)}</button>`;
+                  const btnTitle = lockBtn
+                    ? `Bentrok jadwal: ${busyHits.map(h => h.label).join("; ")}`
+                    : `${m.fullName} (${m.currentTeam})${age !== null ? ` · ${age} thn` : ''}`;
+                  return `<button type="button" data-team="${escapeHtml(m.currentTeam)}" ${lockBtn ? `disabled title="${escapeHtml(btnTitle)}"` : `title="${escapeHtml(btnTitle)}" onclick="addEventBlockingMember('${escapeHtml(m.id)}')"`} class="evb-pick-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${lockBtn ? 'border-[#F3B2C2] bg-[#FFF1F5] text-[#B91B46] opacity-70 cursor-not-allowed' : 'border-[#DCE8E1] bg-white hover:bg-[#EAF6EF] cursor-pointer'}" ${lockBtn ? '' : `style="color:${st.hex}"`}><span>${escapeHtml(m.nickName || m.fullName)}</span>${age !== null ? `<span class="px-1 py-[0.5px] rounded bg-[#EEF4F0] text-[#4D6358] text-[9px] font-semibold tabular-nums leading-none" title="${age} tahun">${age}</span>` : ''}${escapeHtml(busyHint)}</button>`;
                 }).join("")}
               </div>
             </div>
@@ -22609,12 +22627,14 @@
         const m = members.find(x => x.id === mid);
         if (!m) return "";
         const st = getTeamStyle(m.currentTeam);
+        const age = calculateAge(m.dob);
         const isC = centerSet.has(mid);
         return `
-          <div class="inline-flex items-center gap-1 px-1.5 py-1 rounded-xl border text-[11px] font-semibold tabular-nums ${isC ? 'bg-[#FFF6DA] border-[#D9A31E] text-[#6E4D00]' : 'bg-white border-[#D6E4DC] text-[#17231D]'}" title="${isC ? 'Center (klik ★ untuk batal)' : 'Klik ★ untuk jadikan Center'}">
+          <div class="inline-flex items-center gap-1 px-1.5 py-1 rounded-xl border text-[11px] font-semibold tabular-nums ${isC ? 'bg-[#FFF6DA] border-[#D9A31E] text-[#6E4D00]' : 'bg-white border-[#D6E4DC] text-[#17231D]'}" title="${escapeHtml(`${isC ? 'Center (klik ★ untuk batal)' : 'Klik ★ untuk jadikan Center'}${age !== null ? ` · ${age} thn` : ''}`)}">
             <span class="px-1 rounded text-[10px] font-extrabold ${isC ? 'bg-[#D9A31E] text-white' : 'bg-[#EEF4F0] text-[#45564E]'}">${idx + 1}</span>
             <span class="w-1.5 h-1.5 rounded-full" style="background:${st.hex}"></span>
             <span>${escapeHtml(m.nickName || m.fullName)}</span>
+            ${age !== null ? `<span class="px-1 py-[0.5px] rounded bg-[#EEF4F0] text-[#4D6358] text-[9px] font-semibold tabular-nums leading-none" title="${age} tahun">${age}</span>` : ''}
             <button type="button" onclick="toggleEventBlockingCenter('${escapeHtml(mid)}')" class="w-4 h-4 rounded hover:bg-[#FCEEC2] cursor-pointer ${isC ? 'text-[#B88412]' : 'text-[#A6B3AC]'}" title="${isC ? 'Batal jadikan Center' : 'Jadikan Center'}">★</button>
             <button type="button" onclick="moveEventBlockingSlot(${idx}, -1)" class="w-4 h-4 rounded hover:bg-[#EAF3EE] cursor-pointer ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}">‹</button>
             <button type="button" onclick="moveEventBlockingSlot(${idx}, 1)" class="w-4 h-4 rounded hover:bg-[#EAF3EE] cursor-pointer ${idx === order.length - 1 ? 'opacity-30 pointer-events-none' : ''}">›</button>
