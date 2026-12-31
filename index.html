@@ -3443,6 +3443,119 @@
       ];
     }
 
+    function getDateDiffDaysISO(targetIso, refIso) {
+      const a = normalizeConflictDateKey(targetIso);
+      const b = normalizeConflictDateKey(refIso);
+      const ma = a.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const mb = b.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!ma || !mb) return null;
+      const ua = Date.UTC(Number(ma[1]), Number(ma[2]) - 1, Number(ma[3]));
+      const ub = Date.UTC(Number(mb[1]), Number(mb[2]) - 1, Number(mb[3]));
+      return Math.round((ua - ub) / 86400000);
+    }
+
+    function formatBufferDayTag(diffDays) {
+      if (diffDays === 0) return "Hari-H";
+      return diffDays < 0 ? `H${diffDays}` : `H+${diffDays}`;
+    }
+
+    function findTheaterBufferConflicts(dateStr) {
+      const hits = [];
+      const targetIso = normalizeConflictDateKey(dateStr);
+      if (!targetIso) return hits;
+
+      const isEventsMngBufferMode = (mode) => {
+        const s = String(mode || "").trim().toLowerCase();
+        return s === "mng" || s === "meet & greet" || s === "2shot" || s === "2-shot";
+      };
+
+      const checkRange = (refDate, minDiff, maxDiff, meta) => {
+        const diff = getDateDiffDaysISO(targetIso, refDate);
+        if (diff === null || diff < minDiff || diff > maxDiff) return false;
+        const tag = formatBufferDayTag(diff);
+        hits.push({
+          ...meta,
+          date: targetIso,
+          eventDate: normalizeConflictDateKey(refDate),
+          diffDays: diff,
+          bufferTag: tag,
+          label: `${tag} ${meta.mode}: ${meta.eventTitle}`
+        });
+        return true;
+      };
+
+      // 1. Events (Events Concert / First Performance / Request Hour): kosongkan H-2 s/d H+1
+      const evList = (typeof eventsList !== "undefined" && Array.isArray(eventsList)) ? eventsList : [];
+      for (const ev of evList) {
+        if (!ev || !ev.date) continue;
+        const modeLabel = ev.category === "request_hour" ? "Request Hour" : "Events";
+        checkRange(ev.date, -2, 1, {
+          source: "events",
+          menuLabel: "Events",
+          eventId: ev.id,
+          eventTitle: String(ev.title || modeLabel).trim(),
+          mode: modeLabel
+        });
+      }
+
+      // 2. Events Meet & Greet (MnG) & 2SHOT: kosongkan H-2 s/d H+1
+      const evMngList = (typeof mngEvents !== "undefined" && Array.isArray(mngEvents)) ? mngEvents : [];
+      for (const ev of evMngList) {
+        if (!ev || !isEventsMngBufferMode(ev.mode)) continue;
+        const sesEntries = typeof getMngEventSessionsWithDates === "function"
+          ? getMngEventSessionsWithDates(ev)
+          : (Array.isArray(ev.sessions) ? ev.sessions.map(ses => ({ ses, date: ev.date })) : []);
+        const uniqDates = [...new Set((sesEntries.length ? sesEntries.map(x => x.date) : [ev.date]).map(normalizeConflictDateKey).filter(Boolean))];
+        for (const dIso of uniqDates) {
+          if (checkRange(dIso, -2, 1, {
+            source: "events",
+            menuLabel: "Events",
+            eventId: ev.id,
+            eventTitle: String(ev.title || ev.mode || "Event").trim(),
+            mode: ev.mode === "MnG" ? "Meet & Greet" : String(ev.mode || "Meet & Greet")
+          })) {
+            break;
+          }
+        }
+      }
+
+      // 3. Birthday Concert: kosongkan H-5 s/d H+5
+      const bdList = (typeof birthdayEventsList !== "undefined" && Array.isArray(birthdayEventsList)) ? birthdayEventsList : [];
+      for (const ev of bdList) {
+        if (!ev || !ev.date) continue;
+        checkRange(ev.date, -5, 5, {
+          source: "birthday",
+          menuLabel: "Birthday",
+          eventId: ev.id,
+          eventTitle: String(ev.title || "Birthday Concert").trim(),
+          mode: "Birthday"
+        });
+      }
+
+      // 4. Birthday Meet & Greet (MnG) & 2SHOT: kosongkan H-5 s/d H+5
+      const bdMngList = (typeof birthdayMngEvents !== "undefined" && Array.isArray(birthdayMngEvents)) ? birthdayMngEvents : [];
+      for (const ev of bdMngList) {
+        if (!ev) continue;
+        const sesEntries = typeof getMngEventSessionsWithDates === "function"
+          ? getMngEventSessionsWithDates(ev)
+          : (Array.isArray(ev.sessions) ? ev.sessions.map(ses => ({ ses, date: ev.date })) : []);
+        const uniqDates = [...new Set((sesEntries.length ? sesEntries.map(x => x.date) : [ev.date]).map(normalizeConflictDateKey).filter(Boolean))];
+        for (const dIso of uniqDates) {
+          if (checkRange(dIso, -5, 5, {
+            source: "birthday",
+            menuLabel: "Birthday",
+            eventId: ev.id,
+            eventTitle: String(ev.title || ev.mode || "Birthday").trim(),
+            mode: `Birthday ${ev.mode === "MnG" ? "Meet & Greet" : String(ev.mode || "")}`.trim()
+          })) {
+            break;
+          }
+        }
+      }
+
+      return hits;
+    }
+
     function getScheduleMemberBlockingSortMeta(info, preferredKey = "") {
       if (!info || !Array.isArray(info.entries) || !info.entries.length) {
         return { group: 99, pos: 9999, displayEntry: null };
@@ -17628,7 +17741,8 @@
         return (teams.length === 1 && teams[0] === "Trainee") || (teamMode === "setlist" && String(sl.category || "").trim() === "Trainee");
       };
 
-      // 1. Collect all conflict-free candidate slots across the month (skip Theater overlaps, Events/Birthday full-day, & overlapping MnG/2SHOT/OT)
+      // 1. Collect all conflict-free candidate slots across the month
+      // (skip H-2..H+1 Events/MnG/2SHOT, H-5..H+5 Birthday, overlapping Online Talking, & 3-hour Theater overlaps)
       const candidateSlots = [];
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(y, m, d);
@@ -17637,6 +17751,14 @@
         const slotTimes = dayTimeMap.get(dow);
         if (!slotTimes || !slotTimes.length) continue;
         slotTimes.forEach(time => {
+          const bufHits = findTheaterBufferConflicts(iso);
+          if (bufHits.length > 0) {
+            skippedEventConflicts++;
+            if (!skippedEventDetails.has(iso)) {
+              skippedEventDetails.set(iso, `${d} ${SCHEDULE_MONTHS_ID[m].slice(0, 3)} (${bufHits[0].bufferTag} ${bufHits[0].eventTitle || bufHits[0].mode})`);
+            }
+            return;
+          }
           const otherHits = findScheduleOtherActivityConflicts(iso, time);
           if (otherHits.length > 0) {
             skippedEventConflicts++;
@@ -17847,7 +17969,7 @@
           const already = monthAll.some(s => s.showType === "Seitansai" && s.seitansaiMemberId === b.member.id);
           if (already) return;
           const candidate = monthAll
-            .filter(s => s.showType === "Reguler" && !isTraineeOnlyScheduleShow(s) && findScheduleOtherActivityConflicts(s.date, s.time).length === 0 && findMemberMngConflictsForTheater(b.member.id, s.date, s.time).length === 0)
+            .filter(s => s.showType === "Reguler" && !isTraineeOnlyScheduleShow(s) && findTheaterBufferConflicts(s.date).length === 0 && findScheduleOtherActivityConflicts(s.date, s.time).length === 0 && findMemberMngConflictsForTheater(b.member.id, s.date, s.time).length === 0)
             .sort((a, c) => {
               const catMatchA = getScheduleDisplayCat(a) === b.member.currentTeam ? 0 : 1;
               const catMatchC = getScheduleDisplayCat(c) === b.member.currentTeam ? 0 : 1;
@@ -17873,7 +17995,7 @@
       const trNote = trWkTotal > 0 ? ` · Trainee weekend: ${traineeWeekend1400}×14:00 / ${traineeWeekend1830}×18:30` : "";
       const evSkipList = [...skippedEventDetails.values()];
       const evSkipNote = skippedEventConflicts > 0
-        ? ` · ${skippedEventConflicts} slot dilewati bentrok Events/Birthday${evSkipList.length ? ` (${evSkipList.slice(0, 3).join(", ")}${evSkipList.length > 3 ? ` +${evSkipList.length - 3}` : ""})` : ""}`
+        ? ` · ${skippedEventConflicts} slot dikosongkan (Events H-2..H+1 / Birthday H-5..H+5)${evSkipList.length ? ` [${evSkipList.slice(0, 3).join(", ")}${evSkipList.length > 3 ? ` +${evSkipList.length - 3}` : ""}]` : ""}`
         : "";
       showToast(
         `${created.length} jadwal show acak dibuat untuk ${SCHEDULE_MONTHS_ID[m]} ${y}${blkNote}${trNote}${evSkipNote}${skippedTimeConflicts > 0 ? ` (${skippedTimeConflicts} slot dilewati karena bentrok durasi 3 jam)` : ""}${newMilestones.length ? ` · ★ ${newMilestones.map(h => h.milestoneNote).join(", ")}` : ""}.`,
