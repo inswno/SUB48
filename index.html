@@ -4072,6 +4072,7 @@
       activeMenu: "informasi", // informasi | tracklist | senbatsu | teater | jadwal | events | birthday
       infoSubMenu: "members", // members | shuffle
       shuffleSearch: "",
+      shuffleGen: "all",
       shuffleOnlyChanged: false,
       search: "",
       gen: "all",
@@ -6284,6 +6285,11 @@
       }
     }
 
+    function handleShuffleGenFilter(val) {
+      uiState.shuffleGen = String(val || "all");
+      renderShuffleTeamView();
+    }
+
     function toggleShuffleOnlyChanged(checked) {
       uiState.shuffleOnlyChanged = Boolean(checked);
       renderShuffleTeamView();
@@ -7191,6 +7197,8 @@
       const subTab = uiState.shuffleSubTab === "history" ? "history" : "draft";
       const diff = computeShuffleDiff();
       const query = (uiState.shuffleSearch || "").trim().toLowerCase();
+      const selectedGen = String(uiState.shuffleGen || "all");
+      const availGens = [...new Set(diff.active.map(m => Number(m.gen)).filter(Boolean))].sort((a, b) => a - b);
       const onlyChanged = Boolean(uiState.shuffleOnlyChanged);
       const changeMap = new Map(diff.changes.map(c => [c.member.id, c]));
       const theaterPartIdx = buildMemberTheaterParticipationIndex();
@@ -7228,6 +7236,16 @@
                 aria-label="Cari member pada papan shuffle"
               />
             </div>
+
+            <select
+              id="shuffle-gen-filter"
+              onchange="handleShuffleGenFilter(this.value)"
+              class="field-input !py-1.5 !text-xs w-auto cursor-pointer"
+              aria-label="Filter generasi pada papan shuffle"
+            >
+              <option value="all" ${selectedGen === "all" ? "selected" : ""}>Semua Gen</option>
+              ${availGens.map(g => `<option value="${g}" ${selectedGen === String(g) ? "selected" : ""}>Gen ${g}</option>`).join("")}
+            </select>
 
             <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#45564E] whitespace-nowrap cursor-pointer select-none px-1">
               <input type="checkbox" class="status-check" ${onlyChanged ? "checked" : ""} onchange="toggleShuffleOnlyChanged(this.checked)" />
@@ -7277,6 +7295,7 @@
         const avgAgeVal = teamAvgAges[team] || 0;
 
         const visibleMembers = teamMembersAll.filter(m => {
+          if (selectedGen !== "all" && String(m.gen) !== selectedGen) return false;
           if (onlyChanged && !changeMap.has(m.id)) return false;
           if (!query) return true;
           const ageStr = calculateAge(m.dob);
@@ -7285,7 +7304,7 @@
         });
 
         const rowsHtml = visibleMembers.length === 0
-          ? `<p class="text-[11px] text-[#7A8A82] text-center py-6">${onlyChanged || query ? "Tidak ada member yang cocok." : "Belum ada member."}</p>`
+          ? `<p class="text-[11px] text-[#7A8A82] text-center py-6">${onlyChanged || query || selectedGen !== "all" ? "Tidak ada member yang cocok." : "Belum ada member."}</p>`
           : visibleMembers.map(m => {
             const change = changeMap.get(m.id);
             const isCap = Boolean(shuffleDraft.captains[m.id]) && team !== "Trainee";
@@ -19404,19 +19423,22 @@
                         `;
                       }
                       const rhRankNum = isRhCard ? parseInt(String(tr.code || "").replace(/[^0-9]/g, ""), 10) : 0;
-                      const rhCodeClass = isRhCard && rhRankNum === 1
-                        ? "text-[#9A6B00] font-extrabold"
-                        : (isRhCard && rhRankNum === 2
-                          ? "text-[#4A5E78] font-extrabold"
-                          : (isRhCard && rhRankNum === 3
-                            ? "text-[#8C4A1E] font-extrabold"
-                            : "text-[#5A6F64] font-bold"));
+                      const isFirstCode = String(tr.code || "").trim().toUpperCase() === "FIRST";
+                      const rhCodeClass = isFirstCode
+                        ? "text-[#0C6442] font-extrabold"
+                        : (isRhCard && rhRankNum === 1
+                          ? "text-[#9A6B00] font-extrabold"
+                          : (isRhCard && rhRankNum === 2
+                            ? "text-[#4A5E78] font-extrabold"
+                            : (isRhCard && rhRankNum === 3
+                              ? "text-[#8C4A1E] font-extrabold"
+                              : "text-[#5A6F64] font-bold")));
                       const rhTagHtml = (isRhCard && tr.rhMeta && tr.rhMeta.label)
                         ? `<span class="block text-[9px] leading-tight text-[#7D6550] font-semibold truncate">${escapeHtml(tr.rhMeta.label)}</span>`
                         : "";
                       return `
-                        <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_44px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors ${isRhCard && rhRankNum === 1 ? 'bg-[#FFFBF0]' : ''}">
-                          <span class="text-center text-[10.5px] ${rhCodeClass}">${escapeHtml(tr.code)}</span>
+                        <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_44px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors ${isRhCard && rhRankNum === 1 ? 'bg-[#FFFBF0]' : (isFirstCode ? 'bg-[#F4FBF7]' : '')}">
+                          <span class="text-center text-[10.5px] ${rhCodeClass}"${isFirstCode ? ' title="First Performance Single (Senbatsu)"' : ''}>${escapeHtml(tr.code)}</span>
                           <div class="px-1.5 min-w-0">
                             <span class="block font-medium text-[#17231D] truncate" title="${escapeHtml(tr.title || "—")}">${escapeHtml(tr.title || "—")}</span>
                             ${rhTagHtml}
@@ -20525,6 +20547,130 @@
       };
     }
 
+    function isFirstPerfTrack(tr) {
+      return String(tr?.code || "").trim().toUpperCase() === "FIRST";
+    }
+
+    function resolveFirstPerfReleaseInfo(rawTitle = "") {
+      const allRels = Array.isArray(releases) ? releases.filter(Boolean) : [];
+      if (!allRels.length) return null;
+      const singles = allRels.filter(r => String(r.type || "Single").toLowerCase() === "single");
+      const poolRels = singles.length ? singles : allRels;
+      const sorted = [...poolRels].sort((a, b) => {
+        const da = parseFlexibleDate(a.releaseDate);
+        const db = parseFlexibleDate(b.releaseDate);
+        return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+      });
+
+      const keyExact = normalizeSongLookupKey(rawTitle, false);
+      const keyLoose = normalizeSongLookupKey(rawTitle, true);
+      let matchedRel = null;
+      let matchedSong = null;
+      let matchedKind = ""; // "main" | "coupling"
+
+      if (keyExact) {
+        const findHit = (exactMode) => {
+          const targetKey = exactMode ? keyExact : keyLoose;
+          if (!targetKey) return false;
+          for (const rel of sorted) {
+            if (rel?.mainSong?.title && normalizeSongLookupKey(rel.mainSong.title, !exactMode) === targetKey) {
+              matchedRel = rel;
+              matchedSong = rel.mainSong;
+              matchedKind = "main";
+              return true;
+            }
+            for (const cs of (rel?.couplingSongs || [])) {
+              if (cs?.title && normalizeSongLookupKey(cs.title, !exactMode) === targetKey) {
+                matchedRel = rel;
+                matchedSong = cs;
+                matchedKind = "coupling";
+                return true;
+              }
+            }
+          }
+          return false;
+        };
+        if (!findHit(true)) findHit(false);
+      }
+
+      const rel = matchedRel || sorted[0];
+      if (!rel) return null;
+      const isLatest = sorted[0] && rel.id === sorted[0].id;
+
+      const rawSbIds = [
+        ...(Array.isArray(rel?.mainSong?.memberIds) ? rel.mainSong.memberIds : []),
+        ...(Array.isArray(rel?.mainSong?.blockingOrder) ? rel.mainSong.blockingOrder : [])
+      ].filter(Boolean);
+      const senbatsuIds = [];
+      const seenSb = new Set();
+      rawSbIds.forEach(id => {
+        const sid = String(id);
+        if (seenSb.has(sid)) return;
+        const m = members.find(mm => mm.id === sid && isActiveMember(mm));
+        if (m) {
+          seenSb.add(sid);
+          senbatsuIds.push(sid);
+        }
+      });
+      const senbatsuSet = new Set(senbatsuIds);
+
+      const toUniqueActiveSbIds = (entries, excludeSet = null) => {
+        const out = [];
+        const localSeen = new Set();
+        (entries || []).forEach(entry => {
+          const m = entry?.member || findMemberByRef(entry?.memberId, entry?.name);
+          if (!m || !isActiveMember(m) || !senbatsuSet.has(m.id)) return;
+          if (excludeSet && excludeSet.has(m.id)) return;
+          if (localSeen.has(m.id)) return;
+          localSeen.add(m.id);
+          out.push(m.id);
+        });
+        return out;
+      };
+
+      // Exact FIRST order: 1) Center Senbatsu -> 2) Senbatsu yang menjadi Center Coupling -> 3) Sisa Senbatsu
+      const mainCenterIds = toUniqueActiveSbIds(getSongCentersResolved(rel.mainSong));
+      const mainCenterSet = new Set(mainCenterIds);
+
+      const couplingCenterIds = [];
+      const seenCc = new Set(mainCenterIds);
+      (rel?.couplingSongs || []).forEach(cs => {
+        toUniqueActiveSbIds(getSongCentersResolved(cs), seenCc).forEach(mid => {
+          seenCc.add(mid);
+          couplingCenterIds.push(mid);
+        });
+      });
+
+      const otherSenbatsuIds = senbatsuIds.filter(id => !seenCc.has(id));
+      const orderedSenbatsuIds = [...mainCenterIds, ...couplingCenterIds, ...otherSenbatsuIds];
+
+      // Row Center chips: matched song's active centers inside Senbatsu (fallback to Center Senbatsu)
+      const matchedCentersIds = matchedSong
+        ? toUniqueActiveSbIds(getSongCentersResolved(matchedSong))
+        : [];
+      const rowCenterIds = matchedCentersIds.length ? matchedCentersIds : mainCenterIds;
+      const toCenterObj = (mid) => {
+        const m = members.find(mm => mm.id === mid);
+        return m ? { member: m, memberId: m.id, name: m.nickName || m.fullName, fullName: m.fullName } : null;
+      };
+
+      return {
+        release: rel,
+        isLatest,
+        matchedKind,
+        senbatsuIds,
+        senbatsuSet,
+        mainCenterIds,
+        couplingCenterIds,
+        otherSenbatsuIds,
+        orderedSenbatsuIds,
+        orderedSenbatsuMembers: orderedSenbatsuIds.map(id => members.find(mm => mm.id === id)).filter(Boolean),
+        rowCenterEntries: rowCenterIds.map(toCenterObj).filter(Boolean),
+        mainCenterNames: mainCenterIds.map(id => { const m = members.find(mm => mm.id === id); return m ? (m.nickName || m.fullName) : ""; }).filter(Boolean),
+        couplingCenterNames: couplingCenterIds.map(id => { const m = members.find(mm => mm.id === id); return m ? (m.nickName || m.fullName) : ""; }).filter(Boolean)
+      };
+    }
+
     // --- Event DEBUT (Generasi belum debut) & TEAM Filter Helpers ---
     function normalizeEventGenValue(val) {
       const raw = String(val ?? "").trim();
@@ -20845,9 +20991,28 @@
 
         if (!metaEl) return;
         if (isOv || !title) {
+          if (isFirstPerfTrack({ kind: "song", code, title })) {
+            const firstInfo = resolveFirstPerfReleaseInfo("");
+            if (firstInfo) {
+              metaEl.textContent = `FIRST · Single ${firstInfo.isLatest ? 'Terbaru ' : ''}"${firstInfo.release.title}" · ${firstInfo.orderedSenbatsuIds.length} member Senbatsu (Center SB → SB Center Coupling)`;
+              metaEl.className = "text-[10.5px] leading-tight text-[#0C6442] font-semibold truncate";
+              return;
+            }
+          }
           metaEl.textContent = "";
-          metaEl.className = "text-[9.5px] leading-tight text-[#2F6B50] truncate hidden";
+          metaEl.className = "text-[10.5px] leading-tight text-[#2F6B50] truncate hidden";
           return;
+        }
+        if (isFirstPerfTrack({ kind: "song", code, title })) {
+          const firstInfo = resolveFirstPerfReleaseInfo(title);
+          if (firstInfo && firstInfo.orderedSenbatsuIds.length > 0) {
+            const orderParts = [];
+            if (firstInfo.mainCenterNames.length) orderParts.push(`Center SB: ${firstInfo.mainCenterNames.join("-")}`);
+            if (firstInfo.couplingCenterNames.length) orderParts.push(`SB Center Coupling: ${firstInfo.couplingCenterNames.join("-")}`);
+            metaEl.textContent = `FIRST · ${firstInfo.release.type} "${firstInfo.release.title}" (${firstInfo.orderedSenbatsuIds.length} Senbatsu)${orderParts.length ? ` · ${orderParts.join(" → ")}` : ""}`;
+            metaEl.className = "text-[10.5px] leading-tight text-[#0C6442] font-semibold truncate";
+            return;
+          }
         }
         const found = lookupOriginalSongCenters(title);
         if (found) {
@@ -20858,13 +21023,13 @@
             metaParts.push(`${found.participantsCount} member`);
           }
           metaEl.textContent = metaParts.join(" · ");
-          metaEl.className = "text-[9.5px] leading-tight text-[#2F6B50] truncate";
+          metaEl.className = "text-[10.5px] leading-tight text-[#2F6B50] truncate";
         } else if (evPool && evPool.hasFilter) {
           metaEl.textContent = `${evPool.label} · ${evPool.count} member`;
-          metaEl.className = "text-[9.5px] leading-tight text-[#2F6B50] truncate";
+          metaEl.className = "text-[10.5px] leading-tight text-[#2F6B50] truncate";
         } else {
           metaEl.textContent = "";
-          metaEl.className = "text-[9.5px] leading-tight text-[#2F6B50] truncate hidden";
+          metaEl.className = "text-[10.5px] leading-tight text-[#2F6B50] truncate hidden";
         }
       });
     }
@@ -20918,6 +21083,65 @@
           refreshEventEditorSongStates();
           return;
         }
+      }
+
+      if (!isOvertureTrack({ kind: "song", code: rowCode, title: rawTitle }) && isFirstPerfTrack({ kind: "song", code: rowCode, title: rawTitle })) {
+        const firstInfo = resolveFirstPerfReleaseInfo(rawTitle);
+        if (firstInfo && firstInfo.orderedSenbatsuIds.length > 0) {
+          row.setAttribute("data-first-order", firstInfo.orderedSenbatsuIds.join(","));
+          const targetCenters = firstInfo.rowCenterEntries;
+          const targetCount = firstInfo.orderedSenbatsuIds.length;
+          let filledCenter = false;
+          let filledCount = false;
+
+          if (widget) {
+            const existingChips = widget.querySelectorAll(".mc-chip").length;
+            const wasCenterAuto = widget.getAttribute("data-center-autofilled") === "1";
+            if (existingChips === 0 || wasCenterAuto) {
+              const chipsWrap = widget.querySelector("[data-role='mc-chips']");
+              if (chipsWrap) {
+                chipsWrap.innerHTML = "";
+                if (targetCenters.length) {
+                  targetCenters.forEach(c => {
+                    addMultiCenterEntryToWidget(widget, {
+                      member: c.member || null,
+                      centerMemberId: c.memberId,
+                      centerName: c.fullName || c.name,
+                      _isAutoFill: true
+                    }, "event");
+                  });
+                  widget.setAttribute("data-center-autofilled", "1");
+                  filledCenter = true;
+                } else {
+                  widget.removeAttribute("data-center-autofilled");
+                }
+              }
+            }
+          }
+          if (countInput && targetCount > 0) {
+            const curVal = String(countInput.value || "").trim();
+            const canOverwriteCount = curVal === ""
+              || countInput.getAttribute("data-count-autofilled") === "1"
+              || countInput.getAttribute("data-count-is-default") === "1"
+              || Number(curVal) !== targetCount;
+            if (canOverwriteCount) {
+              countInput.value = String(targetCount);
+              countInput.setAttribute("data-count-autofilled", "1");
+              countInput.removeAttribute("data-count-is-default");
+              filledCount = true;
+            }
+          }
+          refreshEventEditorSongStates();
+          if (isBlurOrChange && (filledCenter || filledCount)) {
+            const seqParts = [];
+            if (firstInfo.mainCenterNames.length) seqParts.push(`Center SB: ${firstInfo.mainCenterNames.join("-")}`);
+            if (firstInfo.couplingCenterNames.length) seqParts.push(`SB Center Coupling: ${firstInfo.couplingCenterNames.join("-")}`);
+            showToast(`FIRST "${firstInfo.release.title}": otomatis ${targetCount} member Senbatsu (${seqParts.join(" → ") || "Senbatsu"}).`, "success");
+          }
+          return;
+        }
+      } else {
+        row.removeAttribute("data-first-order");
       }
 
       const found = lookupOriginalSongCenters(rawTitle);
@@ -21043,6 +21267,14 @@
         if (chipsWrap) chipsWrap.innerHTML = "";
         const cIn = row.querySelector("[data-field='centerInput']");
         if (cIn) cIn.value = "";
+        row.removeAttribute("data-first-order");
+      } else if (inputEl?.getAttribute("data-field") === "code") {
+        const titleEl = row.querySelector('[data-field="title"]');
+        if (isFirstPerfTrack({ kind: "song", code, title })) {
+          if (titleEl && String(titleEl.value || "").trim()) handleEventSongTitleAutoCenter(titleEl, false);
+        } else {
+          row.removeAttribute("data-first-order");
+        }
       }
     }
 
@@ -21443,7 +21675,42 @@
         let cData = readMultiCenterWidget(cWidget, "main");
         let blockingOrder = prev?.blockingOrder ? [...prev.blockingOrder] : [];
 
-        if (savePool.hasFilter) {
+        if (isFirstPerfTrack({ kind: "song", code, title })) {
+          const firstInfo = resolveFirstPerfReleaseInfo(title);
+          if (firstInfo && firstInfo.orderedSenbatsuIds.length > 0) {
+            const sbSet = firstInfo.senbatsuSet;
+            const validCenterIds = [];
+            const validCenterNames = [];
+            (cData.centerMemberIds || []).forEach((cid, ci) => {
+              const mem = findMemberByRef(cid, (cData.centerNames || [])[ci]);
+              if (mem && sbSet.has(mem.id)) {
+                validCenterIds.push(mem.id);
+                validCenterNames.push(mem.fullName);
+              }
+            });
+            const finalCenterIds = validCenterIds.length
+              ? validCenterIds
+              : firstInfo.rowCenterEntries.map(c => c.memberId).filter(Boolean);
+            const finalCenterNames = finalCenterIds.map(mid => {
+              const mm = members.find(x => x.id === mid);
+              return mm ? mm.fullName : "";
+            }).filter(Boolean);
+            cData = {
+              centerMemberId: finalCenterIds[0] || "",
+              centerName: finalCenterNames[0] || "",
+              centerMemberIds: finalCenterIds,
+              centerNames: finalCenterNames
+            };
+            const rowFirstIds = row.dataset.firstOrder
+              ? row.dataset.firstOrder.split(",").filter(mid => sbSet.has(mid))
+              : [];
+            const filteredPrev = blockingOrder.filter(mid => sbSet.has(mid));
+            blockingOrder = (filteredPrev.length === firstInfo.orderedSenbatsuIds.length && !rowFirstIds.length)
+              ? filteredPrev
+              : [...firstInfo.orderedSenbatsuIds];
+            cnt = blockingOrder.length;
+          }
+        } else if (savePool.hasFilter) {
           // Enforce only members inside selected Debut Gen / Team
           const validCenterIds = [];
           const validCenterNames = [];
@@ -21599,12 +21866,23 @@
       const tr = (ev.tracks || []).find(t => t.id === trackId);
       if (!tr) return;
 
-      const evPool = getEventFilterPoolFromConfig({
-        isDebut: Boolean(ev.isDebut),
-        debutGen: ev.debutGen || "",
-        isTeamEvent: Boolean(ev.isTeamEvent),
-        targetTeam: ev.targetTeam || ""
-      });
+      const isFirstTr = isFirstPerfTrack(tr);
+      const firstInfo = isFirstTr ? resolveFirstPerfReleaseInfo(tr.title) : null;
+      const useFirstPool = Boolean(firstInfo && firstInfo.orderedSenbatsuIds.length > 0);
+      const evPool = useFirstPool
+        ? {
+            hasFilter: true,
+            label: `FIRST · Senbatsu "${firstInfo.release.title}"`,
+            count: firstInfo.orderedSenbatsuIds.length,
+            poolIds: firstInfo.senbatsuSet,
+            poolMembers: firstInfo.orderedSenbatsuMembers
+          }
+        : getEventFilterPoolFromConfig({
+            isDebut: Boolean(ev.isDebut),
+            debutGen: ev.debutGen || "",
+            isTeamEvent: Boolean(ev.isTeamEvent),
+            targetTeam: ev.targetTeam || ""
+          });
       uiState.eventBlockTarget = { eventId, trackId, source: store.source };
       uiState.eventBlockOrder = normalizeMemberIdList(tr.blockingOrder)
         .filter(id => members.some(m => m.id === id && isActiveMember(m)))
@@ -21612,7 +21890,9 @@
       const existingCenterIds = getSongCentersResolved(tr)
         .map(c => c.memberId)
         .filter(id => id && (!evPool.hasFilter || evPool.poolIds.has(id)));
-      if (evPool.hasFilter && !uiState.eventBlockOrder.length && evPool.count > 0) {
+      if (useFirstPool && !uiState.eventBlockOrder.length) {
+        uiState.eventBlockOrder = [...firstInfo.orderedSenbatsuIds];
+      } else if (evPool.hasFilter && !uiState.eventBlockOrder.length && evPool.count > 0) {
         const poolIdsOrdered = evPool.poolMembers.map(m => m.id);
         uiState.eventBlockOrder = [
           ...existingCenterIds,
@@ -21622,7 +21902,9 @@
       const inOrderCenters = existingCenterIds.filter(id => uiState.eventBlockOrder.includes(id));
       uiState.eventBlockCenterIds = inOrderCenters.length
         ? inOrderCenters
-        : (uiState.eventBlockOrder.length ? [uiState.eventBlockOrder[0]] : []);
+        : (useFirstPool && firstInfo.rowCenterEntries.length
+          ? firstInfo.rowCenterEntries.map(c => c.memberId).filter(id => uiState.eventBlockOrder.includes(id))
+          : (uiState.eventBlockOrder.length ? [uiState.eventBlockOrder[0]] : []));
       uiState.eventBlockLineupType = "";
       uiState.eventBlockLocked = false;
       uiState.eventBlockSourceLabel = "";
@@ -21652,11 +21934,16 @@
               </div>`
             : "")
       ) : "";
-      const filterBannerHtml = evPool.hasFilter
-        ? `<div class="px-3 py-2 rounded-xl bg-[#EEF8F2] border border-[#BFE3CD] text-[11px] text-[#17643C]">
-            Filter event aktif: <strong>${escapeHtml(evPool.label)}</strong> (${evPool.count} member aktif) — hanya member ini yang ditampilkan &amp; dapat dipilih sebagai Center/Partisipan.
+      const filterBannerHtml = useFirstPool
+        ? `<div class="px-3 py-2 rounded-xl bg-[#EEF8F2] border border-[#BFE3CD] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#17643C]">
+            <span>Mode <strong>FIRST</strong> (${escapeHtml(firstInfo.release.type)} <strong>"${escapeHtml(firstInfo.release.title)}"</strong>) — khusus <strong>${firstInfo.orderedSenbatsuIds.length} member Senbatsu</strong>. Urutan: Center Senbatsu → Senbatsu Center Coupling → Senbatsu.</span>
+            <button type="button" onclick="applyFirstPerfOrderToBlocking()" class="px-2 py-0.5 rounded-lg bg-[#008C58] text-white font-semibold hover:bg-[#007449] cursor-pointer">Urutan FIRST</button>
           </div>`
-        : "";
+        : (evPool.hasFilter
+          ? `<div class="px-3 py-2 rounded-xl bg-[#EEF8F2] border border-[#BFE3CD] text-[11px] text-[#17643C]">
+              Filter event aktif: <strong>${escapeHtml(evPool.label)}</strong> (${evPool.count} member aktif) — hanya member ini yang ditampilkan &amp; dapat dipilih sebagai Center/Partisipan.
+            </div>`
+          : "");
 
       openModal(
         `Bloking ${tr.code} · ${tr.title || ev.title}`,
@@ -21703,6 +21990,21 @@
         "max-w-4xl"
       );
       renderEventBlockingSlots();
+    }
+
+    function applyFirstPerfOrderToBlocking() {
+      const target = uiState.eventBlockTarget;
+      if (!target) return;
+      const store = getConcertStore(target.source || "events");
+      const ev = store.getList().find(x => x.id === target.eventId);
+      const tr = ev ? (ev.tracks || []).find(t => t.id === target.trackId) : null;
+      if (!tr) return;
+      const firstInfo = resolveFirstPerfReleaseInfo(tr.title);
+      if (!firstInfo || !firstInfo.orderedSenbatsuIds.length) return;
+      uiState.eventBlockOrder = [...firstInfo.orderedSenbatsuIds];
+      uiState.eventBlockCenterIds = firstInfo.rowCenterEntries.map(c => c.memberId).filter(id => uiState.eventBlockOrder.includes(id));
+      renderEventBlockingSlots();
+      showToast(`Urutan FIRST diterapkan (${firstInfo.orderedSenbatsuIds.length} member Senbatsu).`, "success");
     }
 
     function filterEventBlockingPicker() {
