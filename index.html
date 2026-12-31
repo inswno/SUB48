@@ -3261,35 +3261,162 @@
       };
     }
 
+    function getOrderedBlockingEntriesForMember(info, preferredKey = "") {
+      if (!info || !Array.isArray(info.entries) || !info.entries.length) return [];
+      const pref = normalizeLineupTypeKey(preferredKey || "");
+      const sorted = [...info.entries].sort((a, b) => {
+        if (pref) {
+          const ap = a.key === pref ? 0 : 1;
+          const bp = b.key === pref ? 0 : 1;
+          if (ap !== bp) return ap - bp;
+        }
+        const pa = Number(a.pos) || 0;
+        const pb = Number(b.pos) || 0;
+        if (pa !== pb) return pa - pb;
+        return getLineupTypeSortRank(a.key) - getLineupTypeSortRank(b.key);
+      });
+      // Deduplicate by blocking position keeping the best matching column entry for each pos
+      const seenPos = new Set();
+      const out = [];
+      for (const en of sorted) {
+        const pos = Number(en?.pos) || 0;
+        if (pos <= 0 || seenPos.has(pos)) continue;
+        seenPos.add(pos);
+        out.push({ pos, key: en.key, label: en.label, short: en.short });
+      }
+      return out;
+    }
+
+    function resolveScheduleBlockingAssignment(bMap, memberIds, preferredKey = "") {
+      const assignedByMember = new Map();
+      const holderByPos = new Map();
+      const unmatched = [];
+      if (!bMap || !Array.isArray(memberIds) || !memberIds.length) {
+        return { assignedByMember, holderByPos, unmatched, canFitAll: true };
+      }
+
+      const uniqueIds = [...new Set(memberIds.map(id => String(id || "").trim()).filter(Boolean))];
+      const candidates = new Map();
+      const activeIds = [];
+      for (const mid of uniqueIds) {
+        const info = bMap.get(mid);
+        const entries = getOrderedBlockingEntriesForMember(info, preferredKey);
+        if (!entries.length) continue;
+        candidates.set(mid, entries);
+        activeIds.push(mid);
+      }
+
+      // Match more constrained members first (e.g. Aulia with only [B1] before Amel with [B1, B3])
+      activeIds.sort((a, b) => (candidates.get(a).length - candidates.get(b).length));
+
+      const matchMemberToPos = (mid, visitedPos) => {
+        const entries = candidates.get(mid) || [];
+        for (const en of entries) {
+          if (visitedPos.has(en.pos)) continue;
+          visitedPos.add(en.pos);
+          const holder = holderByPos.get(en.pos);
+          if (!holder || matchMemberToPos(holder, visitedPos)) {
+            holderByPos.set(en.pos, mid);
+            assignedByMember.set(mid, en);
+            return true;
+          }
+        }
+        return false;
+      };
+
+      for (const mid of activeIds) {
+        const visitedPos = new Set();
+        if (!matchMemberToPos(mid, visitedPos)) {
+          unmatched.push({ memberId: mid, visitedPos });
+        }
+      }
+
+      return {
+        assignedByMember,
+        holderByPos,
+        unmatched,
+        canFitAll: unmatched.length === 0
+      };
+    }
+
+    function canAddMemberToBlockingAssignment(bMap, existingMemberIds, candidateMemberId, preferredKey = "") {
+      const cid = String(candidateMemberId || "").trim();
+      const info = (bMap && cid) ? bMap.get(cid) : null;
+      const entries = getOrderedBlockingEntriesForMember(info, preferredKey);
+      if (!cid || !entries.length) {
+        return { ok: true, assignedEntry: null, conflictPositions: [], conflictMemberIds: [] };
+      }
+      const existing = Array.isArray(existingMemberIds) ? existingMemberIds.filter(id => id && id !== cid) : [];
+      const res = resolveScheduleBlockingAssignment(bMap, [...existing, cid], preferredKey);
+      if (res.canFitAll) {
+        return {
+          ok: true,
+          assignedEntry: res.assignedByMember.get(cid) || entries[0],
+          conflictPositions: [],
+          conflictMemberIds: []
+        };
+      }
+      // Identify exact tight positions and competing members blocking `cid`
+      const um = res.unmatched.find(u => u.memberId === cid) || res.unmatched[0];
+      const visited = um ? [...um.visitedPos].sort((a, b) => a - b) : entries.map(e => e.pos);
+      const holders = [...new Set(visited.map(p => res.holderByPos.get(p)).filter(Boolean))];
+      return {
+        ok: false,
+        assignedEntry: null,
+        conflictPositions: visited,
+        conflictMemberIds: holders
+      };
+    }
+
     function findScheduleBlockingConflicts(sl, memberIds, opts = {}) {
       if (!sl || !Array.isArray(memberIds) || memberIds.length < 2) return [];
       const uniqueIds = [...new Set(memberIds.map(id => String(id || "").trim()).filter(Boolean))];
       if (uniqueIds.length < 2) return [];
-      const ctx = getEffectiveBlockingContextForDate(sl, opts.date || "", opts.blockingLineupType || "");
+      const prefKey = opts.blockingLineupType || "";
+      const ctx = getEffectiveBlockingContextForDate(sl, opts.date || "", prefKey);
       const bMap = ctx.lockMap || ctx.map;
-      const posHolders = new Map();
-      uniqueIds.forEach(mid => {
+      const res = resolveScheduleBlockingAssignment(bMap, uniqueIds, prefKey);
+      if (res.canFitAll) return [];
+
+      const byPos = new Map();
+      const formatHolder = (mid, fallbackPos) => {
+        const mem = members.find(m => m.id === mid);
         const info = bMap.get(mid);
-        if (!info || !info.allPos.length) return;
-        info.allPos.forEach(pos => {
-          const list = posHolders.get(pos) || [];
-          const mem = members.find(m => m.id === mid);
-          const matchEntry = info.entries.find(en => en.pos === pos) || info;
-          list.push({
-            id: mid,
-            name: mem ? (mem.nickName || mem.fullName) : mid,
-            key: matchEntry.key,
-            short: matchEntry.short,
-            label: matchEntry.label
-          });
-          posHolders.set(pos, list);
+        const entries = getOrderedBlockingEntriesForMember(info, prefKey);
+        const matchEntry = entries.find(en => en.pos === fallbackPos) || res.assignedByMember.get(mid) || entries[0] || info || {};
+        return {
+          id: mid,
+          name: mem ? (mem.nickName || mem.fullName) : mid,
+          key: matchEntry.key || "",
+          short: matchEntry.short || "",
+          label: matchEntry.label || ""
+        };
+      };
+
+      res.unmatched.forEach(um => {
+        const visited = [...um.visitedPos].sort((a, b) => a - b);
+        const umEntries = getOrderedBlockingEntriesForMember(bMap.get(um.memberId), prefKey);
+        const primaryPos = visited[0] || (umEntries[0] ? umEntries[0].pos : 0);
+        if (!primaryPos) return;
+        const list = byPos.get(primaryPos) || [];
+        const seen = new Set(list.map(x => x.id));
+        visited.forEach(vp => {
+          const hid = res.holderByPos.get(vp);
+          if (hid && !seen.has(hid)) {
+            seen.add(hid);
+            list.push(formatHolder(hid, vp));
+          }
         });
-      });
-      const conflicts = [];
-      posHolders.forEach((holders, pos) => {
-        if (holders.length >= 2) {
-          conflicts.push({ pos, members: holders });
+        if (!seen.has(um.memberId)) {
+          seen.add(um.memberId);
+          list.push(formatHolder(um.memberId, primaryPos));
         }
+        byPos.set(primaryPos, list);
+      });
+
+      const conflicts = [];
+      byPos.forEach((holders, pos) => {
+        if (holders.length >= 2) conflicts.push({ pos, members: holders });
       });
       conflicts.sort((a, b) => a.pos - b.pos);
       return conflicts;
@@ -15392,27 +15519,22 @@
       const conflictSetlist = opts.conflictSetlist || null;
       const conflictDate = String(opts.conflictDate || "").trim();
       const conflictTime = String(opts.conflictTime || "").trim();
-      const bCtx = conflictSetlist ? getEffectiveBlockingContextForDate(conflictSetlist, conflictDate, opts.blockingLineupType || "") : null;
+      const prefBlockKey = normalizeLineupTypeKey(opts.blockingLineupType || "");
+      const bCtx = conflictSetlist ? getEffectiveBlockingContextForDate(conflictSetlist, conflictDate, prefBlockKey) : null;
       const bMap = bCtx ? (bCtx.lockMap || bCtx.map) : null;
-      const usedBlockingPos = new Set();
       const picked = [];
       const seen = new Set();
 
       const hasBlockingConflict = (mid) => {
         if (!bMap) return false;
-        const info = bMap.get(mid);
-        if (!info || !info.allPos.length) return false;
-        return info.allPos.some(p => usedBlockingPos.has(p));
+        return !canAddMemberToBlockingAssignment(bMap, picked, mid, prefBlockKey).ok;
       };
       const hasEventConflict = (mid) => {
         if (!conflictDate || !conflictTime) return false;
         return findMemberMngConflictsForTheater(mid, conflictDate, conflictTime).length > 0;
       };
-      const markBlockingUsed = (mid) => {
-        if (!bMap) return;
-        const info = bMap.get(mid);
-        if (!info || !info.allPos.length) return;
-        info.allPos.forEach(p => usedBlockingPos.add(p));
+      const markBlockingUsed = () => {
+        // Assignment is computed dynamically via bipartite matching against `picked`
       };
 
       const isEligible = (m) => {
@@ -15516,26 +15638,22 @@
       const pinnedIds = Array.isArray(opts.pinnedMemberIds) ? opts.pinnedMemberIds : [];
       const conflictDate = String(opts.conflictDate || "").trim();
       const conflictTime = String(opts.conflictTime || "").trim();
-      const bMap = setlist ? getSetlistMemberBlockingMap(setlist) : null;
-      const usedBlockingPos = new Set();
+      const prefBlockKey = normalizeLineupTypeKey(opts.lineupType || "");
+      const bCtx = setlist ? getEffectiveBlockingContextForDate(setlist, conflictDate, prefBlockKey) : null;
+      const bMap = bCtx ? (bCtx.lockMap || bCtx.map) : null;
       const picked = [];
       const seen = new Set();
 
       const hasBlockingConflict = (mid) => {
         if (!bMap) return false;
-        const info = bMap.get(mid);
-        if (!info || !info.allPos.length) return false;
-        return info.allPos.some(p => usedBlockingPos.has(p));
+        return !canAddMemberToBlockingAssignment(bMap, picked, mid, prefBlockKey).ok;
       };
       const hasEventConflict = (mid) => {
         if (!conflictDate || !conflictTime) return false;
         return findMemberMngConflictsForTheater(mid, conflictDate, conflictTime).length > 0;
       };
-      const markBlockingUsed = (mid) => {
-        if (!bMap) return;
-        const info = bMap.get(mid);
-        if (!info || !info.allPos.length) return;
-        info.allPos.forEach(p => usedBlockingPos.add(p));
+      const markBlockingUsed = () => {
+        // Assignment is computed dynamically via bipartite matching against `picked`
       };
 
       const pushIfValid = (mid, requireTeam = true) => {
@@ -16521,8 +16639,9 @@
         const sl = theaterSetlists.find(s => s.id === slId) || null;
         const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
         const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
-        const bMap = sl ? getSetlistMemberBlockingMap(sl) : null;
-        const usedPos = new Set();
+        const prefKey = normalizeLineupTypeKey(document.getElementById("sch-blocking-lineup-type")?.value || "");
+        const bCtx = sl ? getEffectiveBlockingContextForDate(sl, dateVal, prefKey) : null;
+        const bMap = bCtx ? (bCtx.lockMap || bCtx.map) : null;
         const pinSet = new Set();
         let skippedPins = 0;
         let skippedEvPins = 0;
@@ -16531,13 +16650,11 @@
             skippedEvPins++;
             return;
           }
-          const info = bMap ? bMap.get(mid) : null;
-          if (info && info.allPos.some(p => usedPos.has(p))) {
+          if (bMap && !canAddMemberToBlockingAssignment(bMap, [...pinSet], mid, prefKey).ok) {
             skippedPins++;
             return;
           }
           pinSet.add(mid);
-          if (info) info.allPos.forEach(p => usedPos.add(p));
         });
         document.querySelectorAll('#sch-lineup-grid input[name="lineupIds"]').forEach(cb => {
           cb.checked = pinSet.has(cb.value);
@@ -16642,26 +16759,45 @@
       const lockMap = effCtx.lockMap || effCtx.map;
       const bMapAll = sl ? getSetlistMemberBlockingMap(sl) : new Map();
       const checkboxes = [...document.querySelectorAll('#sch-lineup-grid input[name="lineupIds"]')];
-      const occupiedPos = new Map();
-      checkboxes.forEach(cb => {
-        if (!cb.checked) return;
-        const info = lockMap.get(cb.value);
-        if (!info || !info.allPos.length) return;
-        const mem = members.find(x => x.id === cb.value);
-        const name = mem ? (mem.nickName || mem.fullName) : cb.value;
-        info.allPos.forEach(p => {
-          const list = occupiedPos.get(p) || [];
-          list.push({ id: cb.value, name });
-          occupiedPos.set(p, list);
-        });
-      });
-
+      const checkedIds = checkboxes.filter(cb => cb.checked).map(cb => cb.value);
+      const matchRes = resolveScheduleBlockingAssignment(lockMap, checkedIds, preferredKey);
       const conflictPosList = [];
-      occupiedPos.forEach((holders, pos) => {
-        if (holders.length >= 2) conflictPosList.push({ pos, holders });
-      });
-      conflictPosList.sort((a, b) => a.pos - b.pos);
-      const conflictPosSet = new Set(conflictPosList.map(c => c.pos));
+      const conflictMemberMap = new Map();
+      if (!matchRes.canFitAll) {
+        const byPos = new Map();
+        const getMemberName = (mid) => {
+          const mem = members.find(x => x.id === mid);
+          return mem ? (mem.nickName || mem.fullName) : mid;
+        };
+        matchRes.unmatched.forEach(um => {
+          const visited = [...um.visitedPos].sort((a, b) => a - b);
+          const umEntries = getOrderedBlockingEntriesForMember(lockMap.get(um.memberId), preferredKey);
+          const primaryPos = visited[0] || (umEntries[0] ? umEntries[0].pos : 0);
+          if (!primaryPos) return;
+          const list = byPos.get(primaryPos) || [];
+          const seen = new Set(list.map(x => x.id));
+          visited.forEach(vp => {
+            const hid = matchRes.holderByPos.get(vp);
+            if (hid && !seen.has(hid)) {
+              seen.add(hid);
+              list.push({ id: hid, name: getMemberName(hid), pos: vp });
+            }
+          });
+          if (!seen.has(um.memberId)) {
+            seen.add(um.memberId);
+            list.push({ id: um.memberId, name: getMemberName(um.memberId), pos: primaryPos });
+          }
+          byPos.set(primaryPos, list);
+          list.forEach(h => {
+            const others = list.filter(x => x.id !== h.id).map(x => x.name);
+            conflictMemberMap.set(h.id, { pos: primaryPos, positions: visited, others });
+          });
+        });
+        byPos.forEach((holders, pos) => {
+          if (holders.length >= 2) conflictPosList.push({ pos, holders });
+        });
+        conflictPosList.sort((a, b) => a.pos - b.pos);
+      }
 
       // Sort line-up cards by effective blocking order (selected col -> active backup cols -> legacy cols -> name)
       const gridEl = document.getElementById("sch-lineup-grid");
@@ -16747,48 +16883,69 @@
 
         const sortMeta = getScheduleMemberBlockingSortMeta(info, preferredKey);
         const disp = sortMeta.displayEntry || info;
-        const baseCls = disp.key === "sonichi"
+        const makeBadgeCls = (colKey) => colKey === "sonichi"
           ? "bg-[#E7F7EF] text-[#0C6442] border border-[#B4DEC8]"
-          : (disp.key === "backup1"
+          : (colKey === "backup1"
             ? "bg-[#EDF5FC] text-[#1D5687] border border-[#B7D5EE]"
-            : (disp.key === "backup2"
+            : (colKey === "backup2"
               ? "bg-[#FFF6DF] text-[#8A5A00] border border-[#ECD18A]"
               : "bg-[#F4EEFC] text-[#5B328A] border border-[#D4C0EE]"));
+        const baseCls = makeBadgeCls(disp.key);
         const baseText = `B${disp.pos}${disp.isCenter && disp.pos === 1 ? "★" : ""}·${disp.short}`;
 
         if (cb.checked) {
-          const hitPos = info.allPos.find(p => conflictPosSet.has(p));
-          if (hitPos !== undefined) {
+          const conflictMeta = conflictMemberMap.get(cb.value);
+          if (conflictMeta) {
             lbl.classList.remove("border-[#E2ECE6]", "bg-white");
             lbl.classList.add("border-[#E11D48]", "bg-[#FFF1F5]");
             if (badge) {
               badge.className = "sch-blk-badge text-[9px] font-extrabold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums bg-[#FFE1E8] text-[#B91B46] border border-[#F3B2C2]";
-              badge.textContent = `Bentrok B${hitPos}`;
+              badge.textContent = `Bentrok B${conflictMeta.pos}`;
             }
-            const others = (occupiedPos.get(hitPos) || []).filter(h => h.id !== cb.value).map(h => h.name).join(", ");
-            lbl.title = `Bentrok dengan ${others} di Bloking ${hitPos} (${disp.label} · ${info.trackCode}).`;
+            const posText = conflictMeta.positions.length > 1
+              ? `Bloking ${conflictMeta.positions.join("/")}`
+              : `Bloking ${conflictMeta.pos}`;
+            lbl.title = `Bentrok dengan ${conflictMeta.others.join(", ")} di ${posText} (${info.trackCode}).`;
           } else if (badge) {
-            badge.className = `sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums ${baseCls}`;
-            badge.textContent = baseText;
-            lbl.title = `Acuan Bloking ${info.trackCode}: Blok ${disp.pos} (${disp.label})`;
+            const assigned = matchRes.assignedByMember.get(cb.value);
+            if (assigned && assigned.pos !== disp.pos) {
+              badge.className = `sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums ${makeBadgeCls(assigned.key)}`;
+              badge.textContent = `B${assigned.pos}${assigned.pos === 1 ? "★" : ""}·${assigned.short}`;
+              lbl.title = `Memakai bloking lain ${info.trackCode}: Blok ${assigned.pos} (${assigned.label}) · Blok ${disp.pos} terisi member lain.`;
+            } else {
+              badge.className = `sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums ${baseCls}`;
+              badge.textContent = baseText;
+              lbl.title = `Acuan Bloking ${info.trackCode}: Blok ${disp.pos} (${disp.label})`;
+            }
           }
         } else {
-          const blockedPos = info.allPos.find(p => occupiedPos.has(p));
-          if (blockedPos !== undefined) {
-            const holders = occupiedPos.get(blockedPos) || [];
-            const holderLabel = holders.map(h => h.name).join(", ");
+          const fit = canAddMemberToBlockingAssignment(lockMap, checkedIds, cb.value, preferredKey);
+          if (!fit.ok) {
+            const holderNames = fit.conflictMemberIds.map(hid => {
+              const hm = members.find(x => x.id === hid);
+              return hm ? (hm.nickName || hm.fullName) : hid;
+            });
+            const posLabelShort = fit.conflictPositions.join("/");
+            const firstHolder = holderNames[0] || "";
             cb.disabled = true;
             lbl.classList.remove("border-[#E2ECE6]", "bg-white", "cursor-pointer");
             lbl.classList.add("opacity-60", "border-dashed", "border-[#D6B0B8]", "bg-[#FAF4F6]", "cursor-not-allowed");
             if (badge) {
               badge.className = "sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums bg-[#FDECEF] text-[#A12B4A] border border-[#EBC1CB]";
-              badge.textContent = `🔒 B${blockedPos} (${holders[0]?.name || ""})`;
+              badge.textContent = `🔒 B${posLabelShort}${firstHolder ? ` (${firstHolder})` : ""}`;
             }
-            lbl.title = `Terkunci otomatis: tidak bisa tampil bersama ${holderLabel} karena sama-sama di Bloking ${blockedPos} (${disp.label} · ${info.trackCode}).`;
+            lbl.title = `Terkunci otomatis: semua posisi bloking member ini (${fit.conflictPositions.map(p => `B${p}`).join(", ")}) sedang terisi oleh ${holderNames.join(", ")} (${info.trackCode}).`;
           } else if (badge) {
-            badge.className = `sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums ${baseCls}`;
-            badge.textContent = baseText;
-            lbl.title = `Acuan Bloking ${info.trackCode}: Blok ${disp.pos} (${disp.label})`;
+            const assigned = fit.assignedEntry;
+            if (assigned && assigned.pos !== disp.pos) {
+              badge.className = `sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums ${makeBadgeCls(assigned.key)}`;
+              badge.textContent = `B${assigned.pos}${assigned.pos === 1 ? "★" : ""}·${assigned.short}`;
+              lbl.title = `Blok ${disp.pos} terisi — tetap bisa show memakai bloking lain: Blok ${assigned.pos} (${assigned.label} · ${info.trackCode}).`;
+            } else {
+              badge.className = `sch-blk-badge text-[9px] font-bold rounded px-1 py-[0.5px] w-fit leading-tight tabular-nums ${baseCls}`;
+              badge.textContent = baseText;
+              lbl.title = `Acuan Bloking ${info.trackCode}: Blok ${disp.pos} (${disp.label})`;
+            }
           }
         }
       });
@@ -16970,12 +17127,10 @@
       const sl = theaterSetlists.find(s => s.id === slId) || null;
       const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
       const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
-      const bMap = sl ? getSetlistMemberBlockingMap(sl) : null;
-      const usedPos = new Set();
-      document.querySelectorAll('#sch-lineup-grid input[name="lineupIds"]:checked').forEach(cb => {
-        const info = bMap ? bMap.get(cb.value) : null;
-        if (info) info.allPos.forEach(p => usedPos.add(p));
-      });
+      const prefKey = normalizeLineupTypeKey(document.getElementById("sch-blocking-lineup-type")?.value || "");
+      const bCtx = sl ? getEffectiveBlockingContextForDate(sl, dateVal, prefKey) : null;
+      const bMap = bCtx ? (bCtx.lockMap || bCtx.map) : null;
+      const chosenIds = [...document.querySelectorAll('#sch-lineup-grid input[name="lineupIds"]:checked')].map(cb => cb.value);
       let cnt = 0;
       let skipped = 0;
       let skippedEv = 0;
@@ -16991,13 +17146,12 @@
             skippedEv++;
             return;
           }
-          const info = bMap ? bMap.get(cb.value) : null;
-          if (info && info.allPos.some(p => usedPos.has(p))) {
+          if (bMap && !canAddMemberToBlockingAssignment(bMap, chosenIds, cb.value, prefKey).ok) {
             skipped++;
             return;
           }
           cb.checked = true;
-          if (info) info.allPos.forEach(p => usedPos.add(p));
+          chosenIds.push(cb.value);
           cnt++;
         }
       });
