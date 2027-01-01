@@ -18249,24 +18249,9 @@
       syncTheaterScheduleMilestones(theaterSchedules);
 
       if (autoSeitansai) {
-        const monthAll = theaterSchedules.filter(s => String(s.date).startsWith(monthPrefix));
         const bdays = getBirthdaysInMonth(m).filter(b => isMemberEligibleForSeitansai(b.member));
         bdays.forEach(b => {
-          const already = monthAll.some(s => s.showType === "Seitansai" && s.seitansaiMemberId === b.member.id);
-          if (already) return;
-          const candidate = monthAll
-            .filter(s => s.showType === "Reguler" && !isTraineeOnlyScheduleShow(s) && findTheaterBufferConflicts(s.date).length === 0 && findScheduleOtherActivityConflicts(s.date, s.time).length === 0 && findMemberMngConflictsForTheater(b.member.id, s.date, s.time).length === 0)
-            .sort((a, c) => {
-              const catMatchA = getScheduleDisplayCat(a) === b.member.currentTeam ? 0 : 1;
-              const catMatchC = getScheduleDisplayCat(c) === b.member.currentTeam ? 0 : 1;
-              if (catMatchA !== catMatchC) return catMatchA - catMatchC;
-              return Math.abs(Number(a.date.slice(8, 10)) - b.day) - Math.abs(Number(c.date.slice(8, 10)) - b.day);
-            })[0];
-          if (candidate) {
-            candidate.showType = "Seitansai";
-            candidate.seitansaiMemberId = b.member.id;
-            candidate.notes = `Seitansai ${b.member.nickName || b.member.fullName}`;
-          }
+          assignSeitansaiAfterBirthday(b.member, y, m, { allowCreateNew: true });
         });
       }
 
@@ -18276,6 +18261,7 @@
       saveTheaterSchedules();
       closeModal();
       renderSchedule();
+      if (typeof renderAgenda === "function") renderAgenda();
       const blkNote = chosenBlockingType ? ` · Bloking ${getM01SlotLabel(chosenBlockingType)}` : "";
       const trWkTotal = traineeWeekend1400 + traineeWeekend1830;
       const trNote = trWkTotal > 0 ? ` · Trainee weekend: ${traineeWeekend1400}×14:00 / ${traineeWeekend1830}×18:30` : "";
@@ -18289,6 +18275,174 @@
       );
     }
 
+    function getSeitansaiBirthdayIso(memberObj, year, monthZeroBased) {
+      const dt = parseFlexibleDate(memberObj?.dob);
+      const maxDay = new Date(year, monthZeroBased + 1, 0).getDate();
+      const bDay = dt ? Math.min(dt.getDate(), maxDay) : Math.min(15, maxDay);
+      return toISODateLocal(new Date(year, monthZeroBased, bDay));
+    }
+
+    function findExistingSeitansaiAfterBirthday(memberId, bdayIso) {
+      if (!memberId || !bdayIso) return null;
+      const limitDt = parseFlexibleDate(bdayIso);
+      if (!limitDt) return null;
+      limitDt.setDate(limitDt.getDate() + 62);
+      const limitIso = toISODateLocal(limitDt);
+      return theaterSchedules.find(s =>
+        s
+        && s.showType === "Seitansai"
+        && s.seitansaiMemberId === memberId
+        && s.date > bdayIso
+        && s.date <= limitIso
+        && s.time === "18:30"
+        && (() => {
+          const d = parseFlexibleDate(s.date);
+          return d && (d.getDay() === 0 || d.getDay() === 6);
+        })()
+      ) || null;
+    }
+
+    function assignSeitansaiAfterBirthday(mObj, year, monthZeroBased, opts = {}) {
+      if (!mObj || !isMemberEligibleForSeitansai(mObj)) return { ok: false, reason: "ineligible" };
+      const bdayIso = getSeitansaiBirthdayIso(mObj, year, monthZeroBased);
+      const existing = findExistingSeitansaiAfterBirthday(mObj.id, bdayIso);
+      if (existing) return { ok: true, already: true, show: existing };
+
+      const allowCreateNew = opts.allowCreateNew !== false;
+      const bdayDt = parseFlexibleDate(bdayIso);
+      if (!bdayDt) return { ok: false, reason: "invalid_dob" };
+      const TARGET_TIME = "18:30";
+      const memberName = mObj.nickName || mObj.fullName;
+
+      // Collect weekend dates strictly AFTER birthday (up to 60 days ahead so late-month birthdays roll into next month)
+      const weekendIsos = [];
+      for (let offset = 1; offset <= 60; offset++) {
+        const dtTry = new Date(bdayDt.getFullYear(), bdayDt.getMonth(), bdayDt.getDate() + offset);
+        const dow = dtTry.getDay();
+        if (dow === 0 || dow === 6) {
+          weekendIsos.push(toISODateLocal(dtTry));
+        }
+      }
+
+      const pickShow = (iso) => {
+        if (typeof findTheaterBufferConflicts === "function" && findTheaterBufferConflicts(iso).length > 0) return null;
+        if (findScheduleOtherActivityConflicts(iso, TARGET_TIME).length > 0) return null;
+        if (findMemberMngConflictsForTheater(mObj.id, iso, TARGET_TIME).length > 0) return null;
+
+        const sameDayShows = theaterSchedules.filter(s => s && s.date === iso);
+        const regAt1830 = sameDayShows.filter(s => s.time === TARGET_TIME && s.showType === "Reguler" && !isTraineeOnlyScheduleShow(s));
+
+        // Priority 1: Member's own team Reguler show at 18:30 (prefer one with member already in lineup)
+        const ownAt1830 = regAt1830.filter(s => getScheduleDisplayCat(s) === mObj.currentTeam);
+        if (ownAt1830.length) {
+          const withMem = ownAt1830.find(s => Array.isArray(s.lineupMemberIds) && s.lineupMemberIds.includes(mObj.id));
+          return { action: "use", show: withMem || ownAt1830[0] };
+        }
+        // Priority 2: Other non-Trainee team Reguler show at 18:30
+        if (regAt1830.length) {
+          const withMem = regAt1830.find(s => Array.isArray(s.lineupMemberIds) && s.lineupMemberIds.includes(mObj.id));
+          return { action: "use", show: withMem || regAt1830[0] };
+        }
+        // Priority 3: Member's own team Reguler show on same weekend date at another time -> swap to 18:30 (Trainee 18:30 -> 14:00)
+        const ownOtherTime = sameDayShows
+          .filter(s => s.showType === "Reguler" && !isTraineeOnlyScheduleShow(s) && getScheduleDisplayCat(s) === mObj.currentTeam && s.time !== TARGET_TIME)
+          .sort((a, b) => (Array.isArray(b.lineupMemberIds) && b.lineupMemberIds.includes(mObj.id) ? 1 : 0) - (Array.isArray(a.lineupMemberIds) && a.lineupMemberIds.includes(mObj.id) ? 1 : 0))[0];
+        if (ownOtherTime) {
+          const blockerAt1830 = sameDayShows.filter(s => s.id !== ownOtherTime.id && findScheduleTimeConflicts(iso, TARGET_TIME, ownOtherTime.id).some(c => c.id === s.id));
+          if (blockerAt1830.length === 0) {
+            return { action: "move", show: ownOtherTime, swapWith: null };
+          }
+          if (blockerAt1830.length === 1 && blockerAt1830[0].showType === "Reguler" && isTraineeOnlyScheduleShow(blockerAt1830[0])) {
+            const trShow = blockerAt1830[0];
+            const prevTime = ownOtherTime.time || "14:00";
+            const prevStart = parseShowTimeToMinutes(prevTime);
+            const conflictForTr = sameDayShows.some(s => {
+              if (s.id === ownOtherTime.id || s.id === trShow.id) return false;
+              const sStart = parseShowTimeToMinutes(s.time);
+              if (sStart === null || prevStart === null) return false;
+              return doTimeRangesOverlap(
+                { start: sStart, end: sStart + THEATER_SHOW_DURATION_MINUTES },
+                { start: prevStart, end: prevStart + THEATER_SHOW_DURATION_MINUTES }
+              );
+            });
+            if (!conflictForTr) {
+              return { action: "move", show: ownOtherTime, swapWith: trShow, swapTime: prevTime };
+            }
+          }
+        }
+        // Priority 4: Create a brand new show at 18:30 on that weekend if slot is completely free
+        if (allowCreateNew && findScheduleTimeConflicts(iso, TARGET_TIME).length === 0) {
+          const sl = theaterSetlists.find(s => !s.isInactive && s.category === mObj.currentTeam)
+            || theaterSetlists.find(s => !s.isInactive && s.category !== "Trainee")
+            || theaterSetlists.find(s => s.category !== "Trainee");
+          if (sl) {
+            return { action: "create", iso, setlist: sl };
+          }
+        }
+        return null;
+      };
+
+      let chosen = null;
+      for (const iso of weekendIsos) {
+        const cand = pickShow(iso);
+        if (cand) {
+          chosen = cand;
+          break;
+        }
+      }
+      if (!chosen) return { ok: false, reason: "no_slot", bdayIso };
+
+      if (chosen.action === "use" || chosen.action === "move") {
+        const target = chosen.show;
+        if (chosen.action === "move") {
+          if (chosen.swapWith) {
+            const swapTime = chosen.swapTime || "14:00";
+            chosen.swapWith.time = swapTime;
+            if (swapTime === "14:00" && !String(chosen.swapWith.notes || "").trim()) {
+              chosen.swapWith.notes = "Show Siang";
+            }
+          }
+          target.time = TARGET_TIME;
+          if (String(target.notes || "").trim() === "Show Siang") {
+            target.notes = "";
+          }
+        }
+        target.showType = "Seitansai";
+        target.seitansaiMemberId = mObj.id;
+        target.notes = `Seitansai ${memberName}`;
+        return { ok: true, created: false, show: target, swapped: Boolean(chosen.swapWith), moved: chosen.action === "move" };
+      }
+
+      const sl = chosen.setlist;
+      const lineupIds = computeAutoLineupForSetlist(sl, getTheaterSetlistTargetCount(sl), [sl.category], {
+        pinnedMemberIds: [mObj.id],
+        conflictDate: chosen.iso,
+        conflictTime: TARGET_TIME
+      });
+      if (!lineupIds.includes(mObj.id)) {
+        const bMap = getSetlistMemberBlockingMap(sl);
+        if (canAddMemberToBlockingAssignment(bMap, lineupIds, mObj.id, "").ok) {
+          lineupIds.unshift(mObj.id);
+        }
+      }
+      const newShow = normalizeScheduleItem({
+        id: uid("sch"),
+        date: chosen.iso,
+        time: TARGET_TIME,
+        setlistId: sl.id,
+        category: sl.category,
+        performingTeams: [sl.category],
+        setlistTitle: sl.title,
+        showType: "Seitansai",
+        seitansaiMemberId: mObj.id,
+        blockingLineupType: "",
+        lineupMemberIds: lineupIds,
+        notes: `Seitansai ${memberName}`
+      });
+      theaterSchedules.push(newShow);
+      return { ok: true, created: true, show: newShow };
+    }
+
     function quickScheduleSeitansai(memberId) {
       const mObj = members.find(x => x.id === memberId);
       if (!mObj) return;
@@ -18298,85 +18452,26 @@
       }
       const y = uiState.scheduleYear;
       const mo = uiState.scheduleMonth;
-      const monthPrefix = `${y}-${String(mo + 1).padStart(2, "0")}`;
-      const dt = parseFlexibleDate(mObj.dob);
-      const bDay = dt ? dt.getDate() : 15;
-      const monthShows = theaterSchedules.filter(s => String(s.date).startsWith(monthPrefix));
-
-      const targetShow = monthShows
-        .filter(s => s.showType === "Reguler" && !isTraineeOnlyScheduleShow(s))
-        .sort((a, c) => {
-          const mA = getScheduleDisplayCat(a) === mObj.currentTeam ? 0 : 1;
-          const mC = getScheduleDisplayCat(c) === mObj.currentTeam ? 0 : 1;
-          if (mA !== mC) return mA - mC;
-          return Math.abs(Number(a.date.slice(8, 10)) - bDay) - Math.abs(Number(c.date.slice(8, 10)) - bDay);
-        })[0];
-
-      if (targetShow) {
-        targetShow.showType = "Seitansai";
-        targetShow.seitansaiMemberId = mObj.id;
-        targetShow.notes = `Seitansai ${mObj.nickName || mObj.fullName}`;
-        saveTheaterSchedules();
-        renderSchedule();
-        showToast(`Seitansai ${mObj.nickName || mObj.fullName} dijadwalkan pada ${formatShortDateID(targetShow.date)}.`, "success");
-      } else {
-        const sl = theaterSetlists.find(s => !s.isInactive && s.category === mObj.currentTeam)
-          || theaterSetlists.find(s => !s.isInactive && s.category !== "Trainee")
-          || theaterSetlists.find(s => s.category !== "Trainee");
-        if (!sl) {
-          showToast("Tidak ada setlist khusus tim (non-Trainee) yang tersedia untuk show Seitansai.", "warning");
-          return;
-        }
-        const maxDay = new Date(y, mo + 1, 0).getDate();
-        const startDay = Math.min(bDay, maxDay);
-        const preferredTimes = ["19:00", "18:30", "14:00", "13:00", "10:00"];
-        let chosenIso = "";
-        let chosenTime = "";
-        for (let offset = 0; offset < maxDay; offset++) {
-          const dayNum = ((startDay - 1 + offset) % maxDay) + 1;
-          const dtTry = new Date(y, mo, dayNum);
-          const isoTry = toISODateLocal(dtTry);
-          const dayPrefs = dtTry.getDay() === 0
-            ? ["18:30", "14:00", "19:00", "13:00", "10:00"]
-            : (dtTry.getDay() === 6 ? ["14:00", "18:30", "19:00", "13:00", "10:00"] : preferredTimes);
-          const freeTime = dayPrefs.find(t =>
-            findScheduleTimeConflicts(isoTry, t).length === 0
-            && findScheduleOtherActivityConflicts(isoTry, t).length === 0
-            && findMemberMngConflictsForTheater(mObj.id, isoTry, t).length === 0
-          );
-          if (freeTime) {
-            chosenIso = isoTry;
-            chosenTime = freeTime;
-            break;
-          }
-        }
-        if (!chosenIso) {
-          showToast(`Tidak ada slot kosong (durasi 3 jam) untuk Seitansai ${mObj.nickName || mObj.fullName} di ${SCHEDULE_MONTHS_ID[mo]} ${y}.`, "warning");
-          return;
-        }
-        theaterSchedules.push(normalizeScheduleItem({
-          id: uid("sch"),
-          date: chosenIso,
-          time: chosenTime,
-          setlistId: sl.id,
-          category: sl.category,
-          setlistTitle: sl.title,
-          showType: "Seitansai",
-          seitansaiMemberId: mObj.id,
-          lineupMemberIds: computeAutoLineupForSetlist(sl, getTheaterSetlistTargetCount(sl)),
-          notes: `Seitansai ${mObj.nickName || mObj.fullName}`
-        }));
-        syncTheaterScheduleMilestones(theaterSchedules);
-        saveTheaterSchedules();
-        renderSchedule();
-        showToast(`Show Seitansai baru dibuat untuk ${mObj.nickName || mObj.fullName} (${formatShortDateID(chosenIso)} · ${formatShowTimeRange(chosenTime)}).`, "success");
+      const res = assignSeitansaiAfterBirthday(mObj, y, mo, { allowCreateNew: true });
+      if (!res.ok) {
+        showToast(`Tidak ada slot weekend 18:30 kosong setelah ulang tahun ${mObj.nickName || mObj.fullName}.`, "warning");
+        return;
       }
+      if (res.already) {
+        showToast(`Seitansai ${mObj.nickName || mObj.fullName} sudah terjadwal pada ${formatShortDateID(res.show.date)} · ${res.show.time}.`, "info");
+        return;
+      }
+      syncTheaterScheduleMilestones(theaterSchedules);
+      saveTheaterSchedules();
+      renderSchedule();
+      if (typeof renderAgenda === "function") renderAgenda();
+      const extra = res.created ? " (show baru dibuat)" : (res.swapped ? " (ditukar ke 18:30, Trainee pindah ke 14:00)" : (res.moved ? " (dipindah ke 18:30)" : ""));
+      showToast(`Seitansai ${mObj.nickName || mObj.fullName} dijadwalkan pada ${formatShortDateID(res.show.date)} · ${formatShowTimeRange(res.show.time)}${extra}.`, "success");
     }
 
     function detectAndSuggestSeitansai() {
       const m = uiState.scheduleMonth;
       const y = uiState.scheduleYear;
-      const monthPrefix = `${y}-${String(m + 1).padStart(2, "0")}`;
       const bdays = getBirthdaysInMonth(m);
       if (!bdays.length) {
         showToast(`Tidak ada member aktif yang berulang tahun di ${SCHEDULE_MONTHS_ID[m]}.`, "info");
@@ -18390,14 +18485,20 @@
       }
       let added = 0;
       eligibleBdays.forEach(b => {
-        const exists = theaterSchedules.some(s => String(s.date).startsWith(monthPrefix) && s.showType === "Seitansai" && s.seitansaiMemberId === b.member.id);
-        if (!exists) {
-          quickScheduleSeitansai(b.member.id);
-          added++;
+        const bdayIso = getSeitansaiBirthdayIso(b.member, y, m);
+        if (!findExistingSeitansaiAfterBirthday(b.member.id, bdayIso)) {
+          const res = assignSeitansaiAfterBirthday(b.member, y, m, { allowCreateNew: true });
+          if (res.ok && !res.already) added++;
         }
       });
-      if (!added) {
-        showToast(`Semua member tim yang ultah ${SCHEDULE_MONTHS_ID[m]} (${eligibleBdays.length}) sudah terjadwal Seitansai${skippedTrainee > 0 ? ` (${skippedTrainee} Trainee dikecualikan)` : ""}.`, "success");
+      if (added > 0) {
+        syncTheaterScheduleMilestones(theaterSchedules);
+        saveTheaterSchedules();
+        renderSchedule();
+        if (typeof renderAgenda === "function") renderAgenda();
+        showToast(`${added} show Seitansai dijadwalkan di weekend 18:30 setelah tanggal lahir${skippedTrainee > 0 ? ` (${skippedTrainee} Trainee dikecualikan)` : ""}.`, "success");
+      } else {
+        showToast(`Semua member tim yang ultah ${SCHEDULE_MONTHS_ID[m]} (${eligibleBdays.length}) sudah terjadwal Seitansai weekend 18:30 setelah tanggal lahir${skippedTrainee > 0 ? ` (${skippedTrainee} Trainee dikecualikan)` : ""}.`, "success");
       }
     }
 
