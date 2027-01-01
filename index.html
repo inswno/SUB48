@@ -3072,6 +3072,8 @@
       const onlyKeysSet = opts && opts.onlyKeys
         ? (opts.onlyKeys instanceof Set ? opts.onlyKeys : new Set(opts.onlyKeys))
         : null;
+      const hasExcludeMoved = Boolean(opts && Object.prototype.hasOwnProperty.call(opts, "excludeMovedForDate"));
+      const excludeMovedDate = hasExcludeMoved ? String(opts.excludeMovedForDate || "") : "";
       const cols = onlyKeysSet ? allCols.filter(c => onlyKeysSet.has(c.key)) : allCols;
       cols.forEach(col => {
         const key = col.key;
@@ -3081,6 +3083,7 @@
         rows.forEach(r => {
           const mid = getM01SlotMemberId(r, key);
           if (!mid) return;
+          if (hasExcludeMoved && getMemberMovedLockForSetlist(sl, mid, excludeMovedDate)) return;
           const pos = Number(r.pos) || 0;
           if (pos <= 0) return;
           const cur = map.get(mid) || {
@@ -3102,7 +3105,7 @@
             cur.entries.push({ pos, key, label, short });
           }
           if (pos === 1) cur.isCenter = true;
-          if (tRank < cur.typeRank || (tRank === cur.typeRank && pos < cur.pos)) {
+          if (tRank > cur.typeRank || (tRank === cur.typeRank && pos < cur.pos)) {
             cur.pos = pos;
             cur.key = key;
             cur.label = label;
@@ -3114,7 +3117,7 @@
       });
       map.forEach(info => {
         info.allPos.sort((a, b) => a - b);
-        info.entries.sort((a, b) => (a.pos - b.pos) || (getLineupTypeSortRank(a.key) - getLineupTypeSortRank(b.key)));
+        info.entries.sort((a, b) => (getLineupTypeSortRank(b.key) - getLineupTypeSortRank(a.key)) || (a.pos - b.pos));
       });
       return map;
     }
@@ -3131,10 +3134,9 @@
           return { isInactive: false, reason: "manual-active", isManual: true };
         }
       }
-      if (movedCount > 0) {
-        return { isInactive: true, reason: "moved", isManual: false };
-      }
-      return { isInactive: false, reason: "clean", isManual: false };
+      // Moved/promoted members are locked individually via getMemberMovedLockForSetlist;
+      // remaining active members performing in this setlist keep their blocking ACTIVE.
+      return { isInactive: false, reason: movedCount > 0 ? "has-moved" : "clean", isManual: false };
     }
 
     function getEffectiveBlockingContextForDate(sl, dateIso = "", preferredKey = "") {
@@ -3209,8 +3211,8 @@
           : [...new Set([cleanKey, ...activeColKeys])];
         const otherInactiveCols = inactiveStats.map(st => st.col).filter(c => c.key !== cleanKey);
         return {
-          map: getSetlistMemberBlockingMap(sl, { onlyKeys: [cleanKey] }),
-          lockMap: getSetlistMemberBlockingMap(sl, { onlyKeys: lockKeys }),
+          map: getSetlistMemberBlockingMap(sl, { onlyKeys: [cleanKey], excludeMovedForDate: cleanDate }),
+          lockMap: getSetlistMemberBlockingMap(sl, { onlyKeys: lockKeys, excludeMovedForDate: cleanDate }),
           mode: "explicit",
           onlyKeys: [cleanKey],
           activeCols: [colObj],
@@ -3224,15 +3226,14 @@
         };
       }
 
-      // 2. Auto mode when any column is Nonaktif (moved/promoted members OR manual toggle in Menu Teater)
+      // 2. Auto mode when any column is manually Nonaktif in Menu Teater (keep all active columns active & locked together)
       if (inactiveStats.length > 0 && activeStats.length > 0) {
-        const sortedActive = [...activeStats].sort((a, b) => (b.total - a.total) || (getLineupTypeSortRank(b.col.key) - getLineupTypeSortRank(a.col.key)));
-        const chosen = sortedActive[0].col;
+        const activeMap = getSetlistMemberBlockingMap(sl, { onlyKeys: activeColKeys, excludeMovedForDate: cleanDate });
         return {
-          map: getSetlistMemberBlockingMap(sl, { onlyKeys: [chosen.key] }),
-          lockMap: getSetlistMemberBlockingMap(sl, { onlyKeys: activeColKeys }),
+          map: activeMap,
+          lockMap: activeMap,
           mode: "post-shuffle",
-          onlyKeys: [chosen.key],
+          onlyKeys: activeColKeys,
           activeCols: activeStats.map(st => st.col),
           legacyCols: inactiveStats.map(st => st.col),
           legacyColKeys: inactiveKeySet,
@@ -3244,7 +3245,7 @@
         };
       }
 
-      const fullMap = getSetlistMemberBlockingMap(sl);
+      const fullMap = getSetlistMemberBlockingMap(sl, { excludeMovedForDate: cleanDate });
       return {
         map: fullMap,
         lockMap: fullMap,
@@ -3269,11 +3270,15 @@
           const ap = a.key === pref ? 0 : 1;
           const bp = b.key === pref ? 0 : 1;
           if (ap !== bp) return ap - bp;
+          const pa = Number(a.pos) || 0;
+          const pb = Number(b.pos) || 0;
+          if (pa !== pb) return pa - pb;
+          return getLineupTypeSortRank(b.key) - getLineupTypeSortRank(a.key);
         }
-        const pa = Number(a.pos) || 0;
-        const pb = Number(b.pos) || 0;
-        if (pa !== pb) return pa - pb;
-        return getLineupTypeSortRank(a.key) - getLineupTypeSortRank(b.key);
+        // Without a forced column filter, prefer the newest blocking column first (higher sort rank)
+        const rDiff = getLineupTypeSortRank(b.key) - getLineupTypeSortRank(a.key);
+        if (rDiff !== 0) return rDiff;
+        return (Number(a.pos) || 0) - (Number(b.pos) || 0);
       });
       // Deduplicate by blocking position keeping the best matching column entry for each pos
       const seenPos = new Set();
@@ -3752,7 +3757,7 @@
 
     function getScheduleMemberBlockingSortMeta(info, preferredKey = "") {
       if (!info || !Array.isArray(info.entries) || !info.entries.length) {
-        return { group: 99, pos: 9999, displayEntry: null };
+        return { group: 99, pos: 9999, colRank: 999, displayEntry: null };
       }
       if (preferredKey) {
         const matched = info.entries
@@ -3762,6 +3767,7 @@
           return {
             group: 0,
             pos: matched.pos,
+            colRank: getLineupTypeSortRank(matched.key),
             displayEntry: {
               pos: matched.pos,
               key: matched.key,
@@ -3775,13 +3781,26 @@
         return {
           group: 1 + getLineupTypeSortRank(info.key),
           pos: info.pos,
+          colRank: getLineupTypeSortRank(info.key),
           displayEntry: info
         };
       }
+      // Place member strictly at their newest blocking column (highest sort rank); tie-break by lowest pos.
+      const newest = [...info.entries].sort(
+        (a, b) => (getLineupTypeSortRank(b.key) - getLineupTypeSortRank(a.key)) || (a.pos - b.pos)
+      )[0];
       return {
-        group: getLineupTypeSortRank(info.key),
-        pos: info.pos,
-        displayEntry: info
+        group: 0,
+        pos: newest.pos,
+        colRank: getLineupTypeSortRank(newest.key),
+        displayEntry: {
+          pos: newest.pos,
+          key: newest.key,
+          short: newest.short,
+          label: newest.label,
+          isCenter: newest.pos === 1,
+          trackCode: info.trackCode
+        }
       };
     }
 
@@ -13902,11 +13921,7 @@
       const curStatus = getBlockingColEffectiveStatus(sl, cleanKey, movedCount);
       const colLabel = getM01SlotLabel(cleanKey);
       if (curStatus.isInactive) {
-        if (curStatus.reason === "manual" && movedCount === 0) {
-          delete sl.disabledBlockingCols[cleanKey];
-        } else {
-          sl.disabledBlockingCols[cleanKey] = false;
-        }
+        delete sl.disabledBlockingCols[cleanKey];
         saveTheaterSetlists();
         renderTheater();
         showToast(`Bloking ${colLabel} diaktifkan kembali dan tersinkron ke Jadwal Show.`, "success");
@@ -14169,8 +14184,10 @@
                       const cStatus = colInactiveMap.get(col.key);
                       const dotColor = cStatus.isInactive ? "#9CA3AF" : (col.isSonichi ? st.hex : "#00A86B");
                       const statusTip = cStatus.isInactive
-                        ? (cStatus.reason === "moved" ? "Otomatis Nonaktif (member pindah tim). Klik untuk aktifkan." : "Nonaktif manual. Klik untuk aktifkan.")
-                        : "Aktif & tersinkron ke Jadwal. Klik untuk nonaktifkan.";
+                        ? "Nonaktif manual. Klik untuk aktifkan."
+                        : (cStatus.reason === "has-moved"
+                          ? "Aktif (member pindah tim dikunci otomatis, member aktif tetap dikunci bloking). Klik untuk nonaktifkan."
+                          : "Aktif & tersinkron ke Jadwal. Klik untuk nonaktifkan.");
                       return `
                         <th class="py-1.5 px-1.5 text-center align-middle ${cStatus.isInactive ? 'bg-[#F1F3F5]' : ''}">
                           <div class="flex items-center justify-center gap-1">
@@ -16272,10 +16289,7 @@
       const smVal = item ? item.seitansaiMemberId : "";
       const notesVal = item ? item.notes : "";
       const selectedSl = theaterSetlists.find(s => s.id === setlistVal) || defaultSetlist || null;
-      const autoPostCtx = (!item && selectedSl) ? getEffectiveBlockingContextForDate(selectedSl, dateVal, "") : null;
-      const blockingTypeVal = item
-        ? normalizeLineupTypeKey(item.blockingLineupType)
-        : (autoPostCtx && autoPostCtx.mode === "post-shuffle" && autoPostCtx.activeCols[0] ? autoPostCtx.activeCols[0].key : "sonichi");
+      const blockingTypeVal = "";
       const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
       const lineupIds = new Set(item ? (item.lineupMemberIds || []) : []);
       const initTarget = selectedSl ? getTheaterSetlistTargetCount(selectedSl) : 16;
@@ -16373,12 +16387,6 @@
                   <span id="sch-lineup-breakdown" class="text-[10.5px] font-medium text-[#5A6F64] tabular-nums"></span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <select id="sch-blocking-lineup-type" name="blockingLineupType" onchange="updateScheduleBlockingHint()" class="field-input !py-1 !px-2 !text-[10.5px] font-bold w-auto cursor-pointer" title="Pilih jenis bloking agar tidak silang data">
-                    <option value="sonichi" ${blockingTypeVal === "sonichi" ? "selected" : ""}>Bloking: Sonichi</option>
-                    <option value="backup1" ${blockingTypeVal === "backup1" ? "selected" : ""}>Bloking: Backup 1</option>
-                    <option value="backup2" ${blockingTypeVal === "backup2" ? "selected" : ""}>Bloking: Backup 2</option>
-                  </select>
-                  <button type="button" onclick="autoCheckScheduleModalLineup('m01')" class="btn-soft px-2.5 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer" title="Muat tepat sesuai jenis bloking yang dipilih (anti silang)">Muat Bloking</button>
                   <button id="sch-auto-balanced-btn" type="button" onclick="autoCheckScheduleModalLineup('balanced')" class="btn-soft !bg-[#EAF7F1] !text-[#0C6442] !border-[#B4DEC8] px-2.5 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer">Auto Seimbang (${initTarget})</button>
                   <button type="button" onclick="selectAllScheduleModalVisibleTeams()" class="btn-soft px-2.5 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer">Semua Tim Ini</button>
                   <button type="button" onclick="clearScheduleModalLineup()" class="text-[10.5px] font-semibold text-[#B91B46] hover:underline cursor-pointer px-1">Kosongkan</button>
@@ -16639,7 +16647,7 @@
         const sl = theaterSetlists.find(s => s.id === slId) || null;
         const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
         const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
-        const prefKey = normalizeLineupTypeKey(document.getElementById("sch-blocking-lineup-type")?.value || "");
+        const prefKey = "";
         const bCtx = sl ? getEffectiveBlockingContextForDate(sl, dateVal, prefKey) : null;
         const bMap = bCtx ? (bCtx.lockMap || bCtx.map) : null;
         const pinSet = new Set();
@@ -16750,8 +16758,7 @@
 
       const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
       const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
-      const sel = document.getElementById("sch-blocking-lineup-type");
-      const preferredKey = normalizeLineupTypeKey(sel?.value || "");
+      const preferredKey = "";
       const effCtx = sl
         ? getEffectiveBlockingContextForDate(sl, dateVal, preferredKey)
         : { map: new Map(), lockMap: new Map(), mode: "empty", activeCols: [], legacyCols: [], legacyColKeys: new Set(), lockColKeys: [], shuffleDateIso: "" };
@@ -16799,22 +16806,23 @@
         conflictPosList.sort((a, b) => a.pos - b.pos);
       }
 
-      // Sort line-up cards by effective blocking order (selected col -> active backup cols -> legacy cols -> name)
+      // Sort line-up cards strictly by blocking position (same blocking side-by-side);
+      // dual-blocking members are placed at their newest blocking column.
       const gridEl = document.getElementById("sch-lineup-grid");
       if (gridEl) {
         const items = [...gridEl.querySelectorAll(".sch-lineup-item")];
         const sortedItems = [...items].sort((a, b) => {
           const cbA = a.querySelector('input[name="lineupIds"]');
           const cbB = b.querySelector('input[name="lineupIds"]');
-          const infoA = cbA ? (bMap.get(cbA.value) || lockMap.get(cbA.value) || bMapAll.get(cbA.value)) : null;
-          const infoB = cbB ? (bMap.get(cbB.value) || lockMap.get(cbB.value) || bMapAll.get(cbB.value)) : null;
-          const rankA = cbA ? (bMap.has(cbA.value) ? 0 : (lockMap.has(cbA.value) ? 1 : 2)) : 3;
-          const rankB = cbB ? (bMap.has(cbB.value) ? 0 : (lockMap.has(cbB.value) ? 1 : 2)) : 3;
+          const infoA = cbA ? (lockMap.get(cbA.value) || bMapAll.get(cbA.value)) : null;
+          const infoB = cbB ? (lockMap.get(cbB.value) || bMapAll.get(cbB.value)) : null;
+          const rankA = cbA ? (lockMap.has(cbA.value) ? 0 : (bMapAll.has(cbA.value) ? 1 : 2)) : 3;
+          const rankB = cbB ? (lockMap.has(cbB.value) ? 0 : (bMapAll.has(cbB.value) ? 1 : 2)) : 3;
           if (rankA !== rankB) return rankA - rankB;
           const mA = getScheduleMemberBlockingSortMeta(infoA, preferredKey);
           const mB = getScheduleMemberBlockingSortMeta(infoB, preferredKey);
-          if (mA.group !== mB.group) return mA.group - mB.group;
           if (mA.pos !== mB.pos) return mA.pos - mB.pos;
+          if (mA.colRank !== mB.colRank) return mA.colRank - mB.colRank;
           return (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "", "id");
         });
         const orderChanged = sortedItems.some((el, i) => el !== items[i]);
@@ -16876,7 +16884,7 @@
               : `Lama: B${dispFb.pos}·${dispFb.short}`;
             lbl.title = isManualOff
               ? `Bloking ${dispFb.label} dinonaktifkan di Menu Teater — tidak dikunci.`
-              : `Bloking lama (${dispFb.label} Blok ${dispFb.pos}) — nonaktif otomatis karena member di bloking lama sudah naik tim (tidak dikunci).`;
+              : `Bloking lama (${dispFb.label} Blok ${dispFb.pos}) — tidak dikunci.`;
           }
           return;
         }
@@ -16975,15 +16983,14 @@
           } else if (effCtx.mode === "post-shuffle" && effCtx.activeCols.length > 0) {
             const actLabel = effCtx.activeCols.map(c => c.label).join(", ");
             const legLabel = effCtx.legacyCols.map(c => getLineupTypeShort(c.key)).join("/");
-            const dtHint = effCtx.shuffleDateIso ? ` per ${formatShortDateID(effCtx.shuffleDateIso)}` : "";
-            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · <span class="text-[#5B328A] font-bold">Bloking aktif${escapeHtml(dtHint)}: ${escapeHtml(actLabel)}</span> (kunci bentrok otomatis aktif · ${escapeHtml(legLabel)} Nonaktif · ${refLabel})${movedHint}${unblockedHint}.`;
+            hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking · <span class="text-[#5B328A] font-bold">Bloking aktif: ${escapeHtml(actLabel)}</span> (kunci bentrok otomatis aktif · ${escapeHtml(legLabel)} Nonaktif manual · ${refLabel})${movedHint}${unblockedHint}.`;
           } else if (!preferredKey) {
             hint.innerHTML = `Target setlist: <strong>${targetCount} member</strong> · Urut bloking · Anti-bentrok bloking & event aktif (${refLabel})${movedHint}${unblockedHint}.`;
           } else {
             const hasMultiLock = Array.isArray(effCtx.lockColKeys) && effCtx.lockColKeys.length > 1;
             const hasLegacy = Array.isArray(effCtx.legacyCols) && effCtx.legacyCols.length > 0;
             const selOffWarn = effCtx.selectedIsInactive
-              ? ` <span class="text-[#B45309] font-bold">· ⚠ ${escapeHtml(getM01SlotLabel(preferredKey))} Nonaktif (${effCtx.selectedInactiveReason === 'moved' ? 'member pindah/naik tim' : 'dinonaktifkan di Teater'})</span>`
+              ? ` <span class="text-[#B45309] font-bold">· ⚠ ${escapeHtml(getM01SlotLabel(preferredKey))} Nonaktif (dinonaktifkan di Teater)</span>`
               : "";
             const modeNote = hasLegacy
               ? (hasMultiLock ? "kunci bentrok otomatis aktif lintas backup aktif · bloking nonaktif tidak dikunci" : "bloking nonaktif tidak dikunci")
@@ -17127,7 +17134,7 @@
       const sl = theaterSetlists.find(s => s.id === slId) || null;
       const dateVal = String(document.getElementById("sch-date-input")?.value || "").trim();
       const timeVal = String(document.getElementById("sch-time-input")?.value || "").trim();
-      const prefKey = normalizeLineupTypeKey(document.getElementById("sch-blocking-lineup-type")?.value || "");
+      const prefKey = "";
       const bCtx = sl ? getEffectiveBlockingContextForDate(sl, dateVal, prefKey) : null;
       const bMap = bCtx ? (bCtx.lockMap || bCtx.map) : null;
       const chosenIds = [...document.querySelectorAll('#sch-lineup-grid input[name="lineupIds"]:checked')].map(cb => cb.value);
@@ -17199,7 +17206,7 @@
         renderScheduleModalTimeConflictState();
         return;
       }
-      const chosenBlockingType = normalizeLineupTypeKey(fd.get("blockingLineupType") || "");
+      const chosenBlockingType = "";
       const conflicts = findScheduleBlockingConflicts(sl, lineupMemberIds, {
         blockingLineupType: chosenBlockingType,
         date: dateVal
@@ -17250,7 +17257,7 @@
         setlistTitle: sl ? sl.title : "Show Teater",
         showType: showTypeVal,
         seitansaiMemberId,
-        blockingLineupType: normalizeLineupTypeKey(fd.get("blockingLineupType") || ""),
+        blockingLineupType: "",
         lineupMemberIds,
         notes: String(fd.get("notes") || "")
       });
