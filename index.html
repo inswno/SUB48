@@ -1953,7 +1953,10 @@
             </g>
           </svg>
         </div>
-        <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[#17231D] whitespace-nowrap">SURABAYA48</span>
+        <div class="flex flex-col justify-center items-center text-center leading-none">
+          <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[#17231D] leading-tight whitespace-nowrap">SURABAYA48</span>
+          <span id="sub48-standing-duration" class="text-[10px] sm:text-[10.5px] font-semibold text-[#51625A] tracking-tight leading-tight mt-0.5 whitespace-nowrap tabular-nums"></span>
+        </div>
       </div>
 
       <!-- Zone 2: Clean ALL-CAPS Menu Navigation + Global Date Control -->
@@ -5232,6 +5235,56 @@
       return `${dt.getDate()} ${MONTH_NAMES_ID[dt.getMonth() + 1]} ${dt.getFullYear()}`;
     }
 
+    const SUB48_DEFAULT_DEBUT_ISO = "2020-09-20";
+
+    function getSub48DebutDate() {
+      let earliest = null;
+      const list = (typeof members !== "undefined" && Array.isArray(members)) ? members : [];
+      for (const m of list) {
+        const dt = parseFlexibleDate(m?.joinDate);
+        if (!dt) continue;
+        const clean = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+        if (!earliest || clean < earliest) earliest = clean;
+      }
+      if (earliest) return earliest;
+      const [y, mo, d] = SUB48_DEFAULT_DEBUT_ISO.split("-").map(Number);
+      return new Date(y, mo - 1, d);
+    }
+
+    function formatSub48StandingDuration(debutDate, refDate) {
+      if (!debutDate || !refDate) return "";
+      const start = new Date(debutDate.getFullYear(), debutDate.getMonth(), debutDate.getDate());
+      const end = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+      if (end < start) return "0 Tahun 0 Bulan 0 Hari";
+
+      let years = end.getFullYear() - start.getFullYear();
+      let months = end.getMonth() - start.getMonth();
+      let days = end.getDate() - start.getDate();
+
+      if (days < 0) {
+        months -= 1;
+        const prevMonthLastDay = new Date(end.getFullYear(), end.getMonth(), 0).getDate();
+        days += prevMonthLastDay;
+      }
+      if (months < 0) {
+        years -= 1;
+        months += 12;
+      }
+
+      return `${years} Tahun ${months} Bulan ${days} Hari`;
+    }
+
+    function renderSub48StandingDuration() {
+      const el = document.getElementById("sub48-standing-duration");
+      if (!el) return;
+      const debut = getSub48DebutDate();
+      const ref = getEffectiveReferenceDate();
+      el.textContent = formatSub48StandingDuration(debut, ref);
+      const debutLabel = `${debut.getDate()} ${MONTH_NAMES_ID[debut.getMonth() + 1] || ""} ${debut.getFullYear()}`.trim();
+      const refLabel = `${ref.getDate()} ${MONTH_NAMES_ID[ref.getMonth() + 1] || ""} ${ref.getFullYear()}`.trim();
+      el.title = `Berdiri sejak debut ${debutLabel} (per ${refLabel})`;
+    }
+
     function renderReferenceDateControl() {
       const input = document.getElementById("ref-date-input");
       const shell = document.getElementById("ref-date-shell");
@@ -5247,6 +5300,7 @@
       if (resetBtn) {
         resetBtn.classList.toggle("hidden", !isCustom);
       }
+      renderSub48StandingDuration();
     }
 
     function setPortalReferenceDate(rawIso) {
@@ -18581,21 +18635,25 @@
       renderAgenda();
     }
 
+    function formatAgendaStartTimeOnly(rawTime) {
+      const s = String(rawTime || "").trim();
+      if (!s) return "Seharian";
+      const m = s.match(/(\d{1,2})[:.](\d{2})/);
+      if (m) return `${String(Number(m[1])).padStart(2, "0")}:${m[2]}`;
+      return s;
+    }
+
     function getAgendaSessionTimeSummary(sessions) {
       if (!Array.isArray(sessions) || !sessions.length) return { label: "Seharian", sortTime: "00:00" };
       let minStart = "";
-      let maxEnd = "";
       sessions.forEach(ses => {
         const raw = String(ses?.time || "").trim();
-        const m = raw.match(/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/);
+        const m = raw.match(/(\d{1,2})[:.](\d{2})/);
         if (m) {
-          const st = m[1].padStart(5, "0");
-          const en = m[2].padStart(5, "0");
+          const st = `${String(Number(m[1])).padStart(2, "0")}:${m[2]}`;
           if (!minStart || st < minStart) minStart = st;
-          if (!maxEnd || en > maxEnd) maxEnd = en;
         }
       });
-      if (minStart && maxEnd) return { label: `${minStart} – ${maxEnd}`, sortTime: minStart };
       if (minStart) return { label: minStart, sortTime: minStart };
       return { label: "Seharian", sortTime: "00:00" };
     }
@@ -18754,11 +18812,13 @@
       evList.forEach(ev => {
         const dIso = formatDateToInputISO(ev?.date || "");
         if (!dIso || !dIso.startsWith(monthPrefix)) return;
-        const tLabel = typeof formatConcertEventTimeLabel === "function" ? formatConcertEventTimeLabel(ev) : "Seharian";
         const rng = typeof getConcertEventTimeRange === "function" ? getConcertEventTimeRange(ev) : null;
-        const sortTime = (rng && !rng.isFullDay && Number.isFinite(rng.startMin))
-          ? `${String(Math.floor(rng.startMin / 60)).padStart(2, "0")}:${String(rng.startMin % 60).padStart(2, "0")}`
+        const sortTime = (rng && !rng.isFullDay && Number.isFinite(rng.start))
+          ? `${String(Math.floor(rng.start / 60)).padStart(2, "0")}:${String(rng.start % 60).padStart(2, "0")}`
           : (ev.startTime || "00:00");
+        const tLabel = ev.startTime
+          ? formatAgendaStartTimeOnly(ev.startTime)
+          : (rng && !rng.isFullDay ? sortTime : "Seharian");
         items.push({
           id: `evt:${ev.id}`,
           sourceType: "events",
@@ -18827,11 +18887,13 @@
       bdEvList.forEach(ev => {
         const dIso = formatDateToInputISO(ev?.date || "");
         if (!dIso || !dIso.startsWith(monthPrefix)) return;
-        const tLabel = typeof formatConcertEventTimeLabel === "function" ? formatConcertEventTimeLabel(ev) : "Seharian";
         const rng = typeof getConcertEventTimeRange === "function" ? getConcertEventTimeRange(ev) : null;
-        const sortTime = (rng && !rng.isFullDay && Number.isFinite(rng.startMin))
-          ? `${String(Math.floor(rng.startMin / 60)).padStart(2, "0")}:${String(rng.startMin % 60).padStart(2, "0")}`
+        const sortTime = (rng && !rng.isFullDay && Number.isFinite(rng.start))
+          ? `${String(Math.floor(rng.start / 60)).padStart(2, "0")}:${String(rng.start % 60).padStart(2, "0")}`
           : (ev.startTime || "00:00");
+        const tLabel = ev.startTime
+          ? formatAgendaStartTimeOnly(ev.startTime)
+          : (rng && !rng.isFullDay ? sortTime : "Seharian");
         items.push({
           id: `bday:${ev.id}`,
           sourceType: "birthday",
@@ -18956,9 +19018,9 @@
       const manList = (typeof manualAgendas !== "undefined" && Array.isArray(manualAgendas)) ? manualAgendas : [];
       manList.forEach(ag => {
         if (!ag || !String(ag.date || "").startsWith(monthPrefix)) return;
-        const timeLabel = ag.startTime && ag.endTime
-          ? `${ag.startTime} – ${ag.endTime}`
-          : (ag.startTime || "Seharian");
+        const timeLabel = ag.startTime
+          ? formatAgendaStartTimeOnly(ag.startTime)
+          : "Seharian";
         items.push({
           id: `man:${ag.id}`,
           sourceType: "manual",
@@ -19187,6 +19249,10 @@
           ${filtered.map(it => {
             const monShort = (SCHEDULE_MONTHS_ID[Number(it.date.slice(5, 7)) - 1] || "").slice(0, 3);
             const dayNum = it.date.slice(8, 10);
+            const _dParts = String(it.date || "").split("-").map(Number);
+            const dayName = (_dParts.length === 3 && _dParts.every(Number.isFinite))
+              ? (["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][new Date(_dParts[0], _dParts[1] - 1, _dParts[2]).getDay()] || "")
+              : "";
 
             if (it.sourceType === "theater") {
               const item = it.raw;
@@ -19228,10 +19294,13 @@
               return `
                 <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${isMilestone ? 'bg-[#FFFBEB] border-l-4 border-l-[#D97706] hover:bg-[#FEF3C7]/60' : 'hover:bg-[#F9FCFA]'}">
                   <div class="flex items-start gap-3.5 min-w-0">
-                    <div class="w-16 shrink-0 text-center rounded-xl py-1.5 text-white tabular-nums ${isMilestone ? 'ring-2 ring-[#F5B700]/70' : ''}" style="background:${dateBoxBg};">
-                      <p class="text-[10px] font-semibold opacity-90">${escapeHtml(monShort)}</p>
-                      <p class="font-display font-extrabold text-lg leading-none">${escapeHtml(dayNum)}</p>
-                      <p class="text-[10px] font-bold mt-0.5">${escapeHtml(item.time)}</p>
+                    <div class="w-16 shrink-0 flex flex-col items-center gap-1">
+                      <div class="w-full text-center rounded-xl py-1.5 text-white tabular-nums ${isMilestone ? 'ring-2 ring-[#F5B700]/70' : ''}" style="background:${dateBoxBg};">
+                        <p class="font-display font-extrabold text-lg leading-none">${escapeHtml(dayNum)}</p>
+                        <p class="text-[10px] font-semibold opacity-90 uppercase mt-0.5 leading-tight">${escapeHtml(monShort)}</p>
+                        <p class="text-[10px] font-bold mt-0.5 leading-tight">${escapeHtml(formatAgendaStartTimeOnly(item.time))}</p>
+                      </div>
+                      ${dayName ? `<p class="text-[9px] font-extrabold uppercase tracking-wider leading-none" style="color:${isMilestone ? '#B45309' : st.hex};">${escapeHtml(dayName)}</p>` : ""}
                     </div>
                     <div class="min-w-0 space-y-1">
                       <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-[#566C61]">
@@ -19307,10 +19376,13 @@
             return `
               <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${sty.rowBg} ${sty.borderL} hover:brightness-[0.985]">
                 <div class="flex items-start gap-3.5 min-w-0">
-                  <div class="w-16 shrink-0 text-center rounded-xl py-1.5 text-white tabular-nums" style="background:${sty.bg};">
-                    <p class="text-[10px] font-semibold opacity-90">${escapeHtml(monShort)}</p>
-                    <p class="font-display font-extrabold text-lg leading-none">${escapeHtml(dayNum)}</p>
-                    <p class="text-[9.5px] font-bold mt-0.5 leading-tight px-0.5 truncate">${escapeHtml(it.timeLabel)}</p>
+                  <div class="w-16 shrink-0 flex flex-col items-center gap-1">
+                    <div class="w-full text-center rounded-xl py-1.5 text-white tabular-nums" style="background:${sty.bg};">
+                      <p class="font-display font-extrabold text-lg leading-none">${escapeHtml(dayNum)}</p>
+                      <p class="text-[10px] font-semibold opacity-90 uppercase mt-0.5 leading-tight">${escapeHtml(monShort)}</p>
+                      <p class="text-[9.5px] font-bold mt-0.5 leading-tight px-0.5 truncate">${escapeHtml(formatAgendaStartTimeOnly(it.timeLabel))}</p>
+                    </div>
+                    ${dayName ? `<p class="text-[9px] font-extrabold uppercase tracking-wider leading-none" style="color:${sty.badgeText};">${escapeHtml(dayName)}</p>` : ""}
                   </div>
                   <div class="min-w-0 space-y-1">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-[#566C61]">
