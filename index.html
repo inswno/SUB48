@@ -1961,6 +1961,14 @@
         <nav aria-label="Menu Utama" class="nav-menu-shell p-1 rounded-2xl inline-flex flex-wrap items-center gap-0.5 shrink-0">
           <button
             type="button"
+            id="menu-btn-agenda"
+            onclick="switchMenu('agenda')"
+            class="nav-menu-btn px-2 xl:px-3 py-2 rounded-xl text-[11px] xl:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            AGENDA
+          </button>
+          <button
+            type="button"
             id="menu-btn-informasi"
             onclick="switchMenu('informasi')"
             class="nav-menu-btn is-active px-2 xl:px-3 py-2 rounded-xl text-[11px] xl:text-xs uppercase whitespace-nowrap shrink-0 cursor-pointer"
@@ -2050,6 +2058,74 @@
 
     <!-- Main Workspace -->
     <main class="flex-1 flex flex-col gap-5">
+
+      <!-- ================================================================= -->
+      <!-- MENU 0: AGENDA (Teater + Events + MnG/2SHOT/OT + Birthday + Grad) -->
+      <!-- ================================================================= -->
+      <div id="section-agenda" class="hidden flex-col gap-3">
+        <section class="glass-shell rounded-[20px] p-3.5 sm:p-4 flex flex-col gap-2.5">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <h1 class="font-display font-bold text-lg sm:text-xl tracking-tight text-[#17231D] leading-tight">
+                Agenda
+              </h1>
+              <p class="text-[11px] sm:text-xs text-[#566C61] truncate">Jadwal lengkap teater, events, Meet &amp; Greet, 2SHOT, Online Talking, birthday, kelulusan/resign &amp; agenda manual</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openScheduleModal()" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">
+                + Tambah Show
+              </button>
+              <button type="button" onclick="openManualAgendaModal()" class="btn-primary px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">
+                + Tambah Agenda
+              </button>
+            </div>
+          </div>
+
+          <div id="agenda-metrics-strip" class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2.5 border-t border-[#E1EAE5] text-xs text-[#51625A] tabular-nums"></div>
+        </section>
+
+        <!-- Controls: Synced Month Navigator & Filters -->
+        <section class="glass-shell rounded-[18px] p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#EDF4F0]">
+              <button type="button" onclick="shiftScheduleMonth(-1)" class="w-8 h-8 rounded-lg bg-white/80 hover:bg-white text-[#17231D] font-bold cursor-pointer" aria-label="Bulan sebelumnya">‹</button>
+              <span id="agenda-month-label" class="font-display font-bold text-xs sm:text-sm text-[#17231D] px-3 min-w-[138px] text-center tabular-nums">Bulan</span>
+              <button type="button" onclick="shiftScheduleMonth(1)" class="w-8 h-8 rounded-lg bg-white/80 hover:bg-white text-[#17231D] font-bold cursor-pointer" aria-label="Bulan berikutnya">›</button>
+            </div>
+            <button type="button" onclick="goScheduleToday()" class="btn-soft px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap">Bulan Ini</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="agenda-filter-source" onchange="setAgendaFilter('source', this.value)" class="field-input !py-1.5 !text-xs w-auto min-w-[150px] cursor-pointer" aria-label="Filter jenis agenda">
+              <option value="all">Semua Agenda</option>
+              <option value="theater">Teater</option>
+              <option value="events">Events</option>
+              <option value="mng">Meet &amp; Greet</option>
+              <option value="2shot">2SHOT</option>
+              <option value="ot">Online Talking</option>
+              <option value="birthday">Birthday</option>
+              <option value="exit">Kelulusan / Resign</option>
+              <option value="manual">Manual</option>
+            </select>
+            <select id="agenda-filter-cat" onchange="setAgendaFilter('category', this.value)" class="field-input !py-1.5 !text-xs w-auto min-w-[144px] cursor-pointer" aria-label="Filter tim teater">
+              <option value="all">Semua Tim / Kategori</option>
+              <option value="GABUNGAN">Gabungan Tim</option>
+              <option value="SUB48">SUB48 (Semua Tim)</option>
+              <option value="Team S">Team S</option>
+              <option value="Team U">Team U</option>
+              <option value="Team B">Team B</option>
+              <option value="Trainee">Trainee</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Debut Color Legend & Birthday Strip -->
+        <div id="agenda-debut-legend" class="hidden"></div>
+        <div id="agenda-birthday-strip"></div>
+
+        <!-- Unified Agenda Viewport -->
+        <section id="agenda-viewport" class="min-h-[300px]"></section>
+      </div>
 
       <!-- ================================================================= -->
       <!-- MENU 1: INFORMASI                                                 -->
@@ -2440,11 +2516,6 @@
               <button type="button" onclick="shiftScheduleMonth(1)" class="w-8 h-8 rounded-lg bg-white/80 hover:bg-white text-[#17231D] font-bold cursor-pointer" aria-label="Bulan berikutnya">›</button>
             </div>
             <button type="button" onclick="goScheduleToday()" class="btn-soft px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap">Bulan Ini</button>
-
-            <div class="subtab-bar" role="tablist" aria-label="Mode Tampilan Jadwal">
-              <button type="button" id="jadwal-view-calendar" onclick="setScheduleViewMode('calendar')" class="subtab-btn is-active">Kalender</button>
-              <button type="button" id="jadwal-view-agenda" onclick="setScheduleViewMode('agenda')" class="subtab-btn">Agenda</button>
-            </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -4532,9 +4603,12 @@
       // JADWAL Teater state
       scheduleYear: new Date().getFullYear(),
       scheduleMonth: new Date().getMonth(), // 0-11
-      scheduleViewMode: "calendar", // calendar | agenda
+      scheduleViewMode: "calendar", // calendar (Agenda moved to top-level menu)
       scheduleFilterCat: "all",
       scheduleFilterType: "all",
+      // AGENDA state (shares scheduleYear & scheduleMonth with Jadwal)
+      agendaFilterSource: "all", // all | theater | events | mng | 2shot | ot | birthday | exit | manual
+      agendaFilterCat: "all",
       // EVENTS state
       eventsSubMenu: "events", // events | mng | sousenkyo | janken | request_hour
       eventsSearch: "",
@@ -4961,6 +5035,7 @@
 
     function saveMembers() {
       if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("members");
+      if (typeof renderAgenda === "function" && uiState?.activeMenu === "agenda") renderAgenda();
     }
 
     function loadSheetConfig() {
@@ -5192,6 +5267,7 @@
       if (typeof renderSenbatsu === "function") renderSenbatsu();
       if (typeof renderTheater === "function") renderTheater();
       if (typeof renderSchedule === "function") renderSchedule();
+      if (typeof renderAgenda === "function") renderAgenda();
       if (typeof renderEvents === "function") renderEvents();
       if (typeof renderBirthday === "function") renderBirthday();
       updateMemberFormPreview();
@@ -5744,15 +5820,16 @@
     }
 
     // =========================================================================
-    // HEADER MENU SWITCHER (INFORMASI | TRACKLIST | SENBATSU | TEATER | JADWAL | EVENTS | BIRTHDAY)
+    // HEADER MENU SWITCHER (AGENDA | INFORMASI | TRACKLIST | SENBATSU | TEATER | JADWAL | EVENTS | BIRTHDAY)
     // =========================================================================
     function switchMenu(menu) {
-      const normalized = ["tracklist", "senbatsu", "teater", "jadwal", "events", "birthday"].includes(menu) ? menu : "informasi";
+      const normalized = ["agenda", "tracklist", "senbatsu", "teater", "jadwal", "events", "birthday"].includes(menu) ? menu : "informasi";
       uiState.activeMenu = normalized;
       hideTeamHistoryPopover();
       hideMemberPeekPopover();
 
       const sections = {
+        agenda: [document.getElementById("section-agenda"), document.getElementById("menu-btn-agenda")],
         informasi: [document.getElementById("section-informasi"), document.getElementById("menu-btn-informasi")],
         tracklist: [document.getElementById("section-tracklist"), document.getElementById("menu-btn-tracklist")],
         senbatsu: [document.getElementById("section-senbatsu"), document.getElementById("menu-btn-senbatsu")],
@@ -5774,7 +5851,9 @@
         }
       });
 
-      if (normalized === "tracklist") {
+      if (normalized === "agenda") {
+        if (typeof renderAgenda === "function") renderAgenda();
+      } else if (normalized === "tracklist") {
         renderTracklist();
       } else if (normalized === "senbatsu") {
         renderSenbatsu();
@@ -5812,6 +5891,8 @@
         note = uiState.theaterSubView === "blocking"
           ? "Bloking 1 = Center M01. Satu member di line-up yang sama tidak dapat mengisi dua posisi sekaligus."
           : "Angka di kanan header = total penampilan setlist dari Jadwal. Klik angka lagu untuk atur bloking.";
+      } else if (menu === "agenda") {
+        note = "Ringkasan bulanan terpadu (Teater, Events, MnG, 2SHOT, Online Talking, Birthday, Kelulusan/Resign & Manual). Nama berwarna menandai debut teater pertama kali.";
       } else if (menu === "jadwal") {
         note = "Klik tanggal untuk tambah show, atau klik jadwal untuk edit & atur line-up tim.";
       } else if (menu === "events") {
@@ -10167,6 +10248,7 @@
       if (typeof sousenkyoList !== "undefined") sousenkyoList = [];
       if (typeof jankenList !== "undefined") jankenList = [];
       if (typeof shuffleHistory !== "undefined") shuffleHistory = [];
+      if (typeof manualAgendas !== "undefined") manualAgendas = [];
       if (typeof shuffleDraft !== "undefined") shuffleDraft = { assignments: {}, captains: {}, updatedAt: new Date().toISOString() };
       if (typeof portalSettings !== "undefined") portalSettings = { referenceDate: "" };
 
@@ -11207,6 +11289,7 @@
         sousenkyoList: (typeof sousenkyoList !== "undefined" && Array.isArray(sousenkyoList)) ? sousenkyoList : [],
         jankenList: (typeof jankenList !== "undefined" && Array.isArray(jankenList)) ? jankenList : [],
         shuffleHistory: (typeof shuffleHistory !== "undefined" && Array.isArray(shuffleHistory)) ? shuffleHistory : [],
+        manualAgendas: (typeof manualAgendas !== "undefined" && Array.isArray(manualAgendas)) ? manualAgendas : [],
         shuffleDraft: (typeof shuffleDraft !== "undefined" && shuffleDraft) ? shuffleDraft : {},
         portalSettings: {
           referenceDate: typeof normalizeReferenceDateIso === "function"
@@ -11773,6 +11856,11 @@
       if (Array.isArray(parsed.shuffleHistory) && typeof shuffleHistory !== "undefined") {
         shuffleHistory = parsed.shuffleHistory;
       }
+      if (Array.isArray(parsed.manualAgendas) && typeof manualAgendas !== "undefined") {
+        manualAgendas = typeof normalizeManualAgendaItem === "function"
+          ? parsed.manualAgendas.map((a, i) => normalizeManualAgendaItem(a, i)).filter(Boolean)
+          : parsed.manualAgendas;
+      }
       if (parsed.shuffleDraft && typeof parsed.shuffleDraft === "object" && typeof shuffleDraft !== "undefined") {
         shuffleDraft = syncShuffleDraftWithActiveMembers(parsed.shuffleDraft);
       }
@@ -11837,6 +11925,7 @@
       safeRun("renderSenbatsu", renderSenbatsu);
       safeRun("renderTheater", renderTheater);
       safeRun("renderSchedule", () => { if (typeof renderSchedule === "function") renderSchedule(); });
+      safeRun("renderAgenda", () => { if (typeof renderAgenda === "function") renderAgenda(); });
       safeRun("renderEvents", () => { if (typeof renderEvents === "function") renderEvents(); });
       safeRun("renderBirthday", () => { if (typeof renderBirthday === "function") renderBirthday(); });
       safeRun("updateFooterMenuNote", updateFooterMenuNote);
@@ -15911,6 +16000,7 @@
 
     function saveTheaterSchedules() {
       if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("schedules");
+      if (typeof renderAgenda === "function" && uiState?.activeMenu === "agenda") renderAgenda();
     }
 
     let theaterSchedules = loadTheaterSchedules();
@@ -15933,6 +16023,7 @@
       uiState.scheduleYear = y;
       uiState.scheduleMonth = m;
       renderSchedule();
+      if (typeof renderAgenda === "function") renderAgenda();
     }
 
     function goScheduleToday() {
@@ -15940,10 +16031,16 @@
       uiState.scheduleYear = now.getFullYear();
       uiState.scheduleMonth = now.getMonth();
       renderSchedule();
+      if (typeof renderAgenda === "function") renderAgenda();
     }
 
     function setScheduleViewMode(mode) {
-      uiState.scheduleViewMode = mode === "agenda" ? "agenda" : "calendar";
+      if (mode === "agenda") {
+        uiState.scheduleViewMode = "calendar";
+        switchMenu("agenda");
+        return;
+      }
+      uiState.scheduleViewMode = "calendar";
       renderSchedule();
     }
 
@@ -17279,6 +17376,7 @@
       saveTheaterSchedules();
       closeModal();
       renderSchedule();
+      if (typeof renderAgenda === "function") renderAgenda();
       const unblockedNote = skippedUnblockedCount > 0 ? ` (${skippedUnblockedCount} belum masuk bloking dilewati)` : "";
       showToast(
         savedMs?.isMilestone
@@ -17299,6 +17397,7 @@
       syncTheaterScheduleMilestones(theaterSchedules);
       saveTheaterSchedules();
       renderSchedule();
+      if (typeof renderAgenda === "function") renderAgenda();
       showToast(`Jadwal ${getScheduleDisplayTitle(record)} dipulihkan.`, "success");
     }
 
@@ -17315,6 +17414,7 @@
       saveTheaterSchedules();
       if (closeAfter) closeModal();
       renderSchedule();
+      if (typeof renderAgenda === "function") renderAgenda();
       showToast(`Jadwal ${getScheduleDisplayTitle(target)} dihapus.`, "info", {
         label: "Urungkan",
         onClick: undoDeleteScheduleItem
@@ -17352,6 +17452,7 @@
         const lockedHit = msLocked.map.get(item.id);
         saveTheaterSchedules();
         renderSchedule();
+        if (typeof renderAgenda === "function") renderAgenda();
         const skippedGrad = rawIds.length - activeIds.length;
         const skippedMoved = movedIds.length;
         const skippedEv = stayedIds.length - freeIds.length;
@@ -17391,6 +17492,7 @@
       const balHit = msBal.map.get(item.id);
       saveTheaterSchedules();
       renderSchedule();
+      if (typeof renderAgenda === "function") renderAgenda();
       showToast(
         `Line-up ${item.lineupMemberIds.length}/${effTarget} member diisi seimbang (${getScheduleTeamSummary(item, true)})${balHit?.memberMilestones?.length ? ` · ★ ${balHit.memberMilestones.map(mm => mm.label).join(", ")}` : ""}.`,
         "success"
@@ -18321,6 +18423,953 @@
     }
 
     // =========================================================================
+    // MENU 0: AGENDA (Terpadu: Teater, Events, MnG/2SHOT/OT, Birthday, Grad/Resign, Manual)
+    // =========================================================================
+    const MANUAL_AGENDA_STORAGE_KEY = "sub48_manual_agendas_v1";
+    const MANUAL_AGENDA_CATEGORIES = [
+      "Events",
+      "Teater",
+      "Meet & Greet",
+      "2SHOT",
+      "Online Talking",
+      "Birthday",
+      "Kelulusan",
+      "Pengumuman",
+      "Lainnya"
+    ];
+
+    function normalizeManualAgendaItem(raw, idx = 0) {
+      if (!raw || typeof raw !== "object") return null;
+      const title = String(raw.title || "").trim();
+      const dateIso = formatDateToInputISO(raw.date || "");
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) return null;
+      const category = MANUAL_AGENDA_CATEGORIES.includes(String(raw.category || "").trim())
+        ? String(raw.category).trim()
+        : "Lainnya";
+      const startTime = typeof normalizeEventTimeHHMM === "function" ? normalizeEventTimeHHMM(raw.startTime) : String(raw.startTime || "").trim();
+      const endTime = typeof normalizeEventTimeHHMM === "function" ? normalizeEventTimeHHMM(raw.endTime) : String(raw.endTime || "").trim();
+      return {
+        id: String(raw.id || `agm_${Date.now()}_${idx}`),
+        title,
+        date: dateIso,
+        startTime: /^\d{2}:\d{2}$/.test(startTime) ? startTime : "",
+        endTime: /^\d{2}:\d{2}$/.test(endTime) ? endTime : "",
+        category,
+        team: String(raw.team || "").trim(),
+        venue: String(raw.venue || "").trim(),
+        notes: String(raw.notes || "").trim(),
+        createdAt: String(raw.createdAt || new Date().toISOString())
+      };
+    }
+
+    function loadManualAgendas() {
+      return [];
+    }
+
+    function saveManualAgendas() {
+      if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("manual_agendas");
+      if (typeof renderAgenda === "function" && uiState?.activeMenu === "agenda") renderAgenda();
+    }
+
+    let manualAgendas = loadManualAgendas();
+    let _lastDeletedManualAgenda = null;
+
+    function setAgendaFilter(key, val) {
+      if (key === "source") uiState.agendaFilterSource = val || "all";
+      if (key === "category") uiState.agendaFilterCat = val || "all";
+      renderAgenda();
+    }
+
+    function getAgendaSessionTimeSummary(sessions) {
+      if (!Array.isArray(sessions) || !sessions.length) return { label: "Seharian", sortTime: "00:00" };
+      let minStart = "";
+      let maxEnd = "";
+      sessions.forEach(ses => {
+        const raw = String(ses?.time || "").trim();
+        const m = raw.match(/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/);
+        if (m) {
+          const st = m[1].padStart(5, "0");
+          const en = m[2].padStart(5, "0");
+          if (!minStart || st < minStart) minStart = st;
+          if (!maxEnd || en > maxEnd) maxEnd = en;
+        }
+      });
+      if (minStart && maxEnd) return { label: `${minStart} – ${maxEnd}`, sortTime: minStart };
+      if (minStart) return { label: minStart, sortTime: minStart };
+      return { label: "Seharian", sortTime: "00:00" };
+    }
+
+    function countUniqueMembersInMngSlots(slotsObj, sessionIdsSet = null) {
+      if (!slotsObj || typeof slotsObj !== "object") return 0;
+      const set = new Set();
+      Object.entries(slotsObj).forEach(([k, val]) => {
+        if (sessionIdsSet && sessionIdsSet.size > 0) {
+          const sesId = String(k).split("|")[1] || "";
+          if (!sessionIdsSet.has(sesId)) return;
+        }
+        const mid = String(val?.memberId || "").trim();
+        if (mid) set.add(mid);
+      });
+      return set.size;
+    }
+
+    function computeTheaterDebutMap(schedules = theaterSchedules) {
+      const showMap = new Map();
+      const sorted = [...(Array.isArray(schedules) ? schedules : [])]
+        .filter(s => s && s.id && s.date && /^\d{4}-\d{2}-\d{2}$/.test(String(s.date).trim()))
+        .sort((a, b) => {
+          const ka = `${a.date} ${a.time || "00:00"} ${a.id}`;
+          const kb = `${b.date} ${b.time || "00:00"} ${b.id}`;
+          return ka.localeCompare(kb);
+        });
+
+      const seenEver = new Set();
+      const seenSetlist = new Set();
+      const seenTeam = new Set();
+
+      sorted.forEach(s => {
+        const setlistKey = s.setlistId
+          ? `id:${s.setlistId}`
+          : `title:${String(s.setlistTitle || "").trim().toLowerCase()}`;
+        const teamCat = typeof getScheduleDisplayCat === "function" ? getScheduleDisplayCat(s) : (s.category || "SUB48");
+        const teams = typeof normalizePerformingTeams === "function"
+          ? normalizePerformingTeams(s.performingTeams, teamCat)
+          : [teamCat];
+        const uniqueIds = [...new Set(Array.isArray(s.lineupMemberIds) ? s.lineupMemberIds.map(String).filter(Boolean) : [])];
+        const byMember = new Map();
+
+        uniqueIds.forEach(mid => {
+          const isFirstEver = !seenEver.has(mid);
+          const slPair = `${mid}|${setlistKey}`;
+          const isFirstSetlist = !seenSetlist.has(slPair);
+          const newTeams = teams.filter(t => t && !seenTeam.has(`${mid}|${t}`));
+          const isFirstTeam = newTeams.length > 0;
+
+          if (isFirstEver || isFirstSetlist || isFirstTeam) {
+            const reasons = [];
+            if (isFirstEver) {
+              reasons.push("Debut Teater Pertama Kali");
+            } else {
+              if (isFirstSetlist) reasons.push(`Debut Setlist ${typeof getScheduleDisplayTitle === "function" ? getScheduleDisplayTitle(s) : (s.setlistTitle || "")}`);
+              if (isFirstTeam) reasons.push(`Debut Tim ${newTeams.join(" + ")}`);
+            }
+            byMember.set(mid, {
+              memberId: mid,
+              isFirstEver,
+              isFirstSetlist,
+              isFirstTeam,
+              newTeams,
+              primaryType: isFirstEver ? "theater" : (isFirstSetlist ? "setlist" : "team"),
+              tooltip: reasons.join(" · ")
+            });
+          }
+
+          seenEver.add(mid);
+          seenSetlist.add(slPair);
+          teams.forEach(t => { if (t) seenTeam.add(`${mid}|${t}`); });
+        });
+
+        showMap.set(s.id, byMember);
+      });
+
+      return showMap;
+    }
+
+    function getMemberPrevActiveTeam(m) {
+      const hist = Array.isArray(m?.teamHistory) ? m.teamHistory : [];
+      for (let i = hist.length - 1; i >= 0; i--) {
+        const t = String(hist[i]?.team || "").trim();
+        if (t && t !== "Graduated") return t;
+      }
+      return (m?.currentTeam && m.currentTeam !== "Graduated") ? m.currentTeam : "";
+    }
+
+    function jumpFromAgendaToEvents(subMenu, mngMode = "", eventId = "") {
+      if (subMenu === "mng") {
+        if (mngMode) uiState.mngMode = mngMode;
+        if (eventId) uiState.mngSelectedEventId = eventId;
+        switchMenu("events");
+        if (typeof setEventsSubMenu === "function") setEventsSubMenu("mng");
+      } else if (subMenu === "sousenkyo") {
+        if (eventId) uiState.sskSelectedId = eventId;
+        switchMenu("events");
+        if (typeof setEventsSubMenu === "function") setEventsSubMenu("sousenkyo");
+      } else if (subMenu === "janken") {
+        if (eventId) uiState.jankenSelectedId = eventId;
+        switchMenu("events");
+        if (typeof setEventsSubMenu === "function") setEventsSubMenu("janken");
+      } else {
+        switchMenu("events");
+        if (typeof setEventsSubMenu === "function") setEventsSubMenu("events");
+      }
+    }
+
+    function jumpFromAgendaToBirthday(subMenu, mngMode = "", eventId = "") {
+      if (subMenu === "mng") {
+        if (mngMode) uiState.birthdayMngMode = mngMode;
+        if (eventId) uiState.birthdayMngSelectedEventId = eventId;
+        switchMenu("birthday");
+        if (typeof setBirthdaySubMenu === "function") setBirthdaySubMenu("mng");
+      } else {
+        switchMenu("birthday");
+        if (typeof setBirthdaySubMenu === "function") setBirthdaySubMenu("concert");
+      }
+    }
+
+    function getAgendaSourceStyle(sourceType) {
+      const map = {
+        theater: { label: "Teater", bg: "#00A86B", badgeBg: "#E7F7EF", badgeText: "#0C6442", badgeBorder: "#B4DEC8", rowBg: "", borderL: "" },
+        events: { label: "Events", bg: "linear-gradient(135deg,#0B63CE 0%,#2563EB 100%)", badgeBg: "#EAF3FF", badgeText: "#1D4ED8", badgeBorder: "#BFDBFE", rowBg: "bg-[#F7FAFF]", borderL: "border-l-4 border-l-[#2563EB]" },
+        mng: { label: "Meet & Greet", bg: "linear-gradient(135deg,#0F766E 0%,#14B8A6 100%)", badgeBg: "#E6FAF8", badgeText: "#0F766E", badgeBorder: "#99F6E4", rowBg: "bg-[#F4FCFB]", borderL: "border-l-4 border-l-[#0D9488]" },
+        "2shot": { label: "2SHOT", bg: "linear-gradient(135deg,#0369A1 0%,#0EA5E9 100%)", badgeBg: "#E8F6FE", badgeText: "#0369A1", badgeBorder: "#BAE6FD", rowBg: "bg-[#F5FBFF]", borderL: "border-l-4 border-l-[#0284C7]" },
+        ot: { label: "Online Talking", bg: "linear-gradient(135deg,#6D28D9 0%,#8B5CF6 100%)", badgeBg: "#F3EEFF", badgeText: "#6D28D9", badgeBorder: "#DDD6FE", rowBg: "bg-[#FAF7FF]", borderL: "border-l-4 border-l-[#7C3AED]" },
+        birthday: { label: "Birthday", bg: "linear-gradient(135deg,#BE123C 0%,#F43F5E 100%)", badgeBg: "#FFF0F4", badgeText: "#BE123C", badgeBorder: "#FECDD3", rowBg: "bg-[#FFF7F9]", borderL: "border-l-4 border-l-[#E11D48]" },
+        exit: { label: "Kelulusan / Resign", bg: "linear-gradient(135deg,#374151 0%,#6B7280 100%)", badgeBg: "#F3F4F6", badgeText: "#374151", badgeBorder: "#D1D5DB", rowBg: "bg-[#F9FAFB]", borderL: "border-l-4 border-l-[#4B5563]" },
+        manual: { label: "Manual", bg: "linear-gradient(135deg,#B45309 0%,#D97706 100%)", badgeBg: "#FEF3C7", badgeText: "#92400E", badgeBorder: "#FDE68A", rowBg: "bg-[#FFFDF5]", borderL: "border-l-4 border-l-[#D97706]" }
+      };
+      return map[sourceType] || map.manual;
+    }
+
+    function collectUnifiedAgendaItemsForMonth(year, monthZeroBased) {
+      const monthPrefix = `${year}-${String(monthZeroBased + 1).padStart(2, "0")}`;
+      const items = [];
+
+      // 1. Theater schedules
+      const schList = (typeof theaterSchedules !== "undefined" && Array.isArray(theaterSchedules)) ? theaterSchedules : [];
+      schList.forEach(s => {
+        if (!s || !String(s.date || "").startsWith(monthPrefix)) return;
+        items.push({
+          id: `sch:${s.id}`,
+          sourceType: "theater",
+          date: String(s.date).trim(),
+          sortTime: String(s.time || "00:00").trim(),
+          timeLabel: String(s.time || "19:00").trim(),
+          raw: s
+        });
+      });
+
+      // 2. Concert / Special Events
+      const evList = (typeof eventsList !== "undefined" && Array.isArray(eventsList)) ? eventsList : [];
+      evList.forEach(ev => {
+        const dIso = formatDateToInputISO(ev?.date || "");
+        if (!dIso || !dIso.startsWith(monthPrefix)) return;
+        const tLabel = typeof formatConcertEventTimeLabel === "function" ? formatConcertEventTimeLabel(ev) : "Seharian";
+        const rng = typeof getConcertEventTimeRange === "function" ? getConcertEventTimeRange(ev) : null;
+        const sortTime = (rng && !rng.isFullDay && Number.isFinite(rng.startMin))
+          ? `${String(Math.floor(rng.startMin / 60)).padStart(2, "0")}:${String(rng.startMin % 60).padStart(2, "0")}`
+          : (ev.startTime || "00:00");
+        items.push({
+          id: `evt:${ev.id}`,
+          sourceType: "events",
+          date: dIso,
+          sortTime,
+          timeLabel: tLabel,
+          title: ev.title || "Events",
+          venue: ev.venue || "",
+          code: ev.code || "EVENT",
+          targetTeam: ev.targetTeam || "",
+          trackCount: Array.isArray(ev.tracks) ? ev.tracks.length : 0,
+          raw: ev
+        });
+      });
+
+      // 3. Meet & Greet / 2SHOT / Online Talking (handles multi-day OT!)
+      const mngList = (typeof mngEvents !== "undefined" && Array.isArray(mngEvents)) ? mngEvents : [];
+      mngList.forEach(ev => {
+        if (!ev) return;
+        const mode = String(ev.mode || "MnG");
+        const srcType = mode === "2SHOT" ? "2shot" : (mode === "Online Talking" ? "ot" : "mng");
+        if (typeof isMultiDayOtEvent === "function" && isMultiDayOtEvent(ev)) {
+          ev.days.forEach((day, dIdx) => {
+            const dIso = formatDateToInputISO(day?.date || "");
+            if (!dIso || !dIso.startsWith(monthPrefix)) return;
+            const sesInfo = getAgendaSessionTimeSummary(day.sessions || ev.sessions);
+            const daySesIds = new Set((Array.isArray(day.sessions) ? day.sessions : []).map(x => String(x?.id || "")).filter(Boolean));
+            const mCnt = countUniqueMembersInMngSlots(ev.slots, daySesIds.size ? daySesIds : null);
+            items.push({
+              id: `mng:${ev.id}:${day.id || dIdx}`,
+              sourceType: srcType,
+              date: dIso,
+              sortTime: sesInfo.sortTime,
+              timeLabel: sesInfo.label,
+              title: `${ev.title || "Online Talking"} (Hari ${dIdx + 1})`,
+              venue: ev.venue || "Online",
+              mode,
+              memberCount: mCnt,
+              isBirthdaySource: false,
+              raw: ev
+            });
+          });
+        } else {
+          const dIso = formatDateToInputISO(ev.date || "");
+          if (!dIso || !dIso.startsWith(monthPrefix)) return;
+          const sesInfo = getAgendaSessionTimeSummary(ev.sessions);
+          const mCnt = countUniqueMembersInMngSlots(ev.slots);
+          items.push({
+            id: `mng:${ev.id}`,
+            sourceType: srcType,
+            date: dIso,
+            sortTime: sesInfo.sortTime,
+            timeLabel: sesInfo.label,
+            title: ev.title || mode,
+            venue: ev.venue || "",
+            mode,
+            memberCount: mCnt,
+            isBirthdaySource: false,
+            raw: ev
+          });
+        }
+      });
+
+      // 4. Birthday Concert & Birthday Meet & Greet / 2SHOT
+      const bdEvList = (typeof birthdayEventsList !== "undefined" && Array.isArray(birthdayEventsList)) ? birthdayEventsList : [];
+      bdEvList.forEach(ev => {
+        const dIso = formatDateToInputISO(ev?.date || "");
+        if (!dIso || !dIso.startsWith(monthPrefix)) return;
+        const tLabel = typeof formatConcertEventTimeLabel === "function" ? formatConcertEventTimeLabel(ev) : "Seharian";
+        const rng = typeof getConcertEventTimeRange === "function" ? getConcertEventTimeRange(ev) : null;
+        const sortTime = (rng && !rng.isFullDay && Number.isFinite(rng.startMin))
+          ? `${String(Math.floor(rng.startMin / 60)).padStart(2, "0")}:${String(rng.startMin % 60).padStart(2, "0")}`
+          : (ev.startTime || "00:00");
+        items.push({
+          id: `bday:${ev.id}`,
+          sourceType: "birthday",
+          date: dIso,
+          sortTime,
+          timeLabel: tLabel,
+          title: ev.title || "Birthday Concert",
+          venue: ev.venue || "",
+          subLabel: "Birthday Concert",
+          isBirthdaySource: true,
+          raw: ev
+        });
+      });
+
+      const bdMngList = (typeof birthdayMngEvents !== "undefined" && Array.isArray(birthdayMngEvents)) ? birthdayMngEvents : [];
+      bdMngList.forEach(ev => {
+        const dIso = formatDateToInputISO(ev?.date || "");
+        if (!dIso || !dIso.startsWith(monthPrefix)) return;
+        const mode = String(ev.mode || "MnG");
+        const sesInfo = getAgendaSessionTimeSummary(ev.sessions);
+        const mCnt = countUniqueMembersInMngSlots(ev.slots);
+        items.push({
+          id: `bmng:${ev.id}`,
+          sourceType: "birthday",
+          date: dIso,
+          sortTime: sesInfo.sortTime,
+          timeLabel: sesInfo.label,
+          title: ev.title || `Birthday ${mode}`,
+          venue: ev.venue || "",
+          mode,
+          subLabel: `Birthday ${mode}`,
+          memberCount: mCnt,
+          isBirthdaySource: true,
+          raw: ev
+        });
+      });
+
+      // 5. Sousenkyo & Janken (if dated in selected month)
+      const sskList = (typeof sousenkyoList !== "undefined" && Array.isArray(sousenkyoList)) ? sousenkyoList : [];
+      sskList.forEach(ev => {
+        const dIso = formatDateToInputISO(ev?.date || "");
+        if (!dIso || !dIso.startsWith(monthPrefix)) return;
+        items.push({
+          id: `ssk:${ev.id}`,
+          sourceType: "events",
+          date: dIso,
+          sortTime: "00:00",
+          timeLabel: "Seharian",
+          title: ev.title || "Sousenkyo",
+          venue: ev.venue || "",
+          code: "SOUSENKYO",
+          jumpSub: "sousenkyo",
+          raw: ev
+        });
+      });
+
+      const jnkList = (typeof jankenList !== "undefined" && Array.isArray(jankenList)) ? jankenList : [];
+      jnkList.forEach(ev => {
+        const dIso = formatDateToInputISO(ev?.date || "");
+        if (!dIso || !dIso.startsWith(monthPrefix)) return;
+        items.push({
+          id: `jnk:${ev.id}`,
+          sourceType: "events",
+          date: dIso,
+          sortTime: "00:00",
+          timeLabel: "Seharian",
+          title: ev.title || "Janken Tournament",
+          venue: ev.venue || "",
+          code: "JANKEN",
+          jumpSub: "janken",
+          raw: ev
+        });
+      });
+
+      // 6. Member Graduation & Resign Announcements
+      const memList = (typeof members !== "undefined" && Array.isArray(members)) ? members : [];
+      memList.forEach(mem => {
+        if (!mem) return;
+        const isGrad = mem.exitType === "graduate" || mem.exitType === "resign" || Boolean(mem.gradDate);
+        if (!isGrad) return;
+        const isResign = mem.exitType === "resign";
+        const typeLabel = isResign ? "Resign" : "Kelulusan";
+        const prevTeam = getMemberPrevActiveTeam(mem);
+        const hist = Array.isArray(mem.teamHistory) ? mem.teamHistory : [];
+        const lastGradHist = [...hist].reverse().find(h => h && h.team === "Graduated" && h.date);
+        const exitIso = formatDateToInputISO(mem.gradDate || lastGradHist?.date || "");
+        const annIso = formatDateToInputISO(mem.gradAnnounceDate || "");
+
+        if (annIso && /^\d{4}-\d{2}-\d{2}$/.test(annIso) && annIso.startsWith(monthPrefix) && annIso !== exitIso) {
+          items.push({
+            id: `exit_ann:${mem.id}`,
+            sourceType: "exit",
+            date: annIso,
+            sortTime: "00:00",
+            timeLabel: "Pengumuman",
+            title: `Pengumuman ${typeLabel}: ${mem.fullName || mem.nickName}`,
+            exitType: isResign ? "resign" : "graduate",
+            prevTeam,
+            member: mem,
+            isAnnouncement: true,
+            raw: mem
+          });
+        }
+        if (exitIso && /^\d{4}-\d{2}-\d{2}$/.test(exitIso) && exitIso.startsWith(monthPrefix)) {
+          items.push({
+            id: `exit:${mem.id}`,
+            sourceType: "exit",
+            date: exitIso,
+            sortTime: "00:00",
+            timeLabel: typeLabel,
+            title: `${typeLabel}: ${mem.fullName || mem.nickName}`,
+            exitType: isResign ? "resign" : "graduate",
+            prevTeam,
+            member: mem,
+            isAnnouncement: false,
+            raw: mem
+          });
+        }
+      });
+
+      // 7. Manual Agendas
+      const manList = (typeof manualAgendas !== "undefined" && Array.isArray(manualAgendas)) ? manualAgendas : [];
+      manList.forEach(ag => {
+        if (!ag || !String(ag.date || "").startsWith(monthPrefix)) return;
+        const timeLabel = ag.startTime && ag.endTime
+          ? `${ag.startTime} – ${ag.endTime}`
+          : (ag.startTime || "Seharian");
+        items.push({
+          id: `man:${ag.id}`,
+          sourceType: "manual",
+          date: ag.date,
+          sortTime: ag.startTime || "00:00",
+          timeLabel,
+          title: ag.title,
+          venue: ag.venue || "",
+          categoryLabel: ag.category || "Manual",
+          team: ag.team || "",
+          notes: ag.notes || "",
+          raw: ag
+        });
+      });
+
+      const sourceOrder = { theater: 1, events: 2, birthday: 3, mng: 4, "2shot": 5, ot: 6, exit: 7, manual: 8 };
+      items.sort((a, b) => {
+        const dCmp = a.date.localeCompare(b.date);
+        if (dCmp !== 0) return dCmp;
+        const tCmp = String(a.sortTime || "00:00").localeCompare(String(b.sortTime || "00:00"));
+        if (tCmp !== 0) return tCmp;
+        return (sourceOrder[a.sourceType] || 9) - (sourceOrder[b.sourceType] || 9);
+      });
+
+      return items;
+    }
+
+    function renderAgendaLineupWithDebutHtml(lineupMems, showDebutMap) {
+      if (!lineupMems.length) {
+        return `<span class="text-[#5D7267]">Line-up belum diisi — tekan Auto Line-up untuk mengisi sesuai tim.</span>`;
+      }
+      return lineupMems.map(mem => {
+        const name = mem.nickName || mem.fullName;
+        const deb = showDebutMap ? showDebutMap.get(mem.id) : null;
+        if (!deb) return `<span class="text-[#5D7267]">${escapeHtml(name)}</span>`;
+        if (deb.primaryType === "theater") {
+          return `<span class="font-extrabold text-[#B91B46]" title="${escapeHtml(deb.tooltip)}">${escapeHtml(name)}</span>`;
+        }
+        if (deb.primaryType === "setlist") {
+          return `<span class="font-bold text-[#6D28D9]" title="${escapeHtml(deb.tooltip)}">${escapeHtml(name)}</span>`;
+        }
+        return `<span class="font-bold text-[#0369A1]" title="${escapeHtml(deb.tooltip)}">${escapeHtml(name)}</span>`;
+      }).join('<span class="text-[#9CB0A5]">, </span>');
+    }
+
+    function sortAgendaLineupByBlocking(lineupMems, sl, preferredKey = "") {
+      if (!Array.isArray(lineupMems) || lineupMems.length <= 1 || !sl) {
+        return Array.isArray(lineupMems) ? lineupMems : [];
+      }
+      const bMap = typeof getSetlistMemberBlockingMap === "function" ? getSetlistMemberBlockingMap(sl) : new Map();
+      if (!bMap || bMap.size === 0) return lineupMems;
+      const pref = typeof normalizeLineupTypeKey === "function" ? normalizeLineupTypeKey(preferredKey || "") : "";
+      const ids = lineupMems.map(x => x.id);
+      const assignRes = typeof resolveScheduleBlockingAssignment === "function"
+        ? resolveScheduleBlockingAssignment(bMap, ids, pref)
+        : { assignedByMember: new Map() };
+
+      return [...lineupMems].sort((a, b) => {
+        const infoA = bMap.get(a.id);
+        const infoB = bMap.get(b.id);
+        const assignedA = assignRes.assignedByMember.get(a.id);
+        const assignedB = assignRes.assignedByMember.get(b.id);
+        const metaA = typeof getScheduleMemberBlockingSortMeta === "function"
+          ? getScheduleMemberBlockingSortMeta(infoA, pref)
+          : { pos: 9999, colRank: 999 };
+        const metaB = typeof getScheduleMemberBlockingSortMeta === "function"
+          ? getScheduleMemberBlockingSortMeta(infoB, pref)
+          : { pos: 9999, colRank: 999 };
+        const posA = assignedA ? assignedA.pos : metaA.pos;
+        const posB = assignedB ? assignedB.pos : metaB.pos;
+        if (posA !== posB) return posA - posB;
+        if (metaA.colRank !== metaB.colRank) return metaA.colRank - metaB.colRank;
+        return (a.nickName || a.fullName || "").localeCompare(b.nickName || b.fullName || "", "id");
+      });
+    }
+
+    function renderAgenda() {
+      const y = uiState.scheduleYear;
+      const m = uiState.scheduleMonth;
+      const monthName = SCHEDULE_MONTHS_ID[m] || "";
+      const lbl = document.getElementById("agenda-month-label");
+      if (lbl) lbl.textContent = `${monthName} ${y}`;
+
+      const srcSel = document.getElementById("agenda-filter-source");
+      if (srcSel && srcSel.value !== (uiState.agendaFilterSource || "all")) {
+        srcSel.value = uiState.agendaFilterSource || "all";
+      }
+      const catSel = document.getElementById("agenda-filter-cat");
+      if (catSel && catSel.value !== (uiState.agendaFilterCat || "all")) {
+        catSel.value = uiState.agendaFilterCat || "all";
+      }
+
+      const viewport = document.getElementById("agenda-viewport");
+      if (!viewport) return;
+
+      const allItems = collectUnifiedAgendaItemsForMonth(y, m);
+      const debutMap = computeTheaterDebutMap(theaterSchedules);
+      const milestoneMap = getTheaterScheduleMilestoneMap(theaterSchedules);
+      const firstDayMap = buildSetlistFirstDayMap(theaterSchedules);
+
+      const fSrc = uiState.agendaFilterSource || "all";
+      const fCat = uiState.agendaFilterCat || "all";
+
+      const filtered = allItems.filter(it => {
+        if (fSrc !== "all" && it.sourceType !== fSrc) return false;
+        if (fCat !== "all") {
+          if (it.sourceType === "theater") {
+            const s = it.raw;
+            const cat = getScheduleDisplayCat(s);
+            const teams = normalizePerformingTeams(s.performingTeams, cat);
+            if (fCat === "GABUNGAN") return teams.length > 1 && teams.length < THEATER_ACTIVE_TEAMS.length;
+            if (fCat === "SUB48") return teams.length === THEATER_ACTIVE_TEAMS.length || cat === "SUB48";
+            return teams.includes(fCat) || cat === fCat;
+          }
+          if (it.sourceType === "exit") {
+            return it.prevTeam === fCat;
+          }
+          if (it.sourceType === "manual") {
+            return !it.team || it.team === fCat;
+          }
+          if (it.sourceType === "events" && it.targetTeam) {
+            return it.targetTeam === fCat;
+          }
+          return true;
+        }
+        return true;
+      });
+
+      // Metrics strip
+      const countBy = (t) => allItems.filter(it => it.sourceType === t).length;
+      const metricsEl = document.getElementById("agenda-metrics-strip");
+      if (metricsEl) {
+        const mItems = [
+          { label: "Total agenda", value: allItems.length, color: "#17231D" },
+          { label: "Teater", value: countBy("theater"), color: "#00A86B" },
+          { label: "Events", value: countBy("events"), color: "#2563EB" },
+          { label: "MnG / 2SHOT / OT", value: countBy("mng") + countBy("2shot") + countBy("ot"), color: "#0F766E" },
+          { label: "Birthday", value: countBy("birthday"), color: "#BE123C" }
+        ];
+        if (countBy("exit") > 0) mItems.push({ label: "Kelulusan/Resign", value: countBy("exit"), color: "#374151" });
+        if (countBy("manual") > 0) mItems.push({ label: "Manual", value: countBy("manual"), color: "#B45309" });
+        metricsEl.innerHTML = mItems.map(mi =>
+          `<span>${escapeHtml(mi.label)} <strong style="color:${mi.color}">${escapeHtml(String(mi.value))}</strong></span>`
+        ).join('<span class="text-[#C7D6CE]" aria-hidden="true">·</span>');
+      }
+
+      // Debut legend strip (shown when any theater item in filtered list has a debuting member)
+      let monthDebutTheaterCount = 0;
+      let monthDebutSetlistCount = 0;
+      let monthDebutTeamCount = 0;
+      filtered.forEach(it => {
+        if (it.sourceType !== "theater") return;
+        const dm = debutMap.get(it.raw.id);
+        if (!dm) return;
+        dm.forEach(d => {
+          if (d.primaryType === "theater") monthDebutTheaterCount++;
+          else if (d.primaryType === "setlist") monthDebutSetlistCount++;
+          else monthDebutTeamCount++;
+        });
+      });
+      const legendEl = document.getElementById("agenda-debut-legend");
+      if (legendEl) {
+        if (monthDebutTheaterCount + monthDebutSetlistCount + monthDebutTeamCount > 0) {
+          legendEl.className = "glass-shell rounded-[16px] px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#4B6156]";
+          const parts = [];
+          if (monthDebutTheaterCount > 0) parts.push(`<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#B91B46]"></span><strong class="text-[#B91B46]">Debut Teater (${monthDebutTheaterCount})</strong></span>`);
+          if (monthDebutSetlistCount > 0) parts.push(`<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#6D28D9]"></span><strong class="text-[#6D28D9]">Debut Setlist (${monthDebutSetlistCount})</strong></span>`);
+          if (monthDebutTeamCount > 0) parts.push(`<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#0369A1]"></span><strong class="text-[#0369A1]">Debut Tim (${monthDebutTeamCount})</strong></span>`);
+          legendEl.innerHTML = `<span class="font-bold text-[#17231D]">Penanda Debut Pertama Kali:</span> ${parts.join("")}`;
+        } else {
+          legendEl.className = "hidden";
+          legendEl.innerHTML = "";
+        }
+      }
+
+      // Birthday strip matching Jadwal
+      const bdays = getBirthdaysInMonth(m);
+      const monthTheaterAll = theaterSchedules.filter(s => String(s.date || "").startsWith(`${y}-${String(m + 1).padStart(2, "0")}`));
+      const bdayStrip = document.getElementById("agenda-birthday-strip");
+      if (bdayStrip) {
+        if (!bdays.length) {
+          bdayStrip.innerHTML = "";
+        } else {
+          bdayStrip.innerHTML = `
+            <div class="glass-shell rounded-[16px] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[#4B6156]">
+                <span class="font-bold text-[#17231D]">Ulang Tahun ${escapeHtml(monthName)}:</span>
+                ${bdays.map(b => {
+                  const eligible = isMemberEligibleForSeitansai(b.member);
+                  const scheduled = eligible && monthTheaterAll.some(s => s.showType === "Seitansai" && s.seitansaiMemberId === b.member.id);
+                  const st = getTeamStyle(b.member.currentTeam);
+                  return `
+                    <span class="inline-flex items-center gap-1.5 tabular-nums">
+                      <span class="font-semibold" style="color:${st.hex}">${escapeHtml(b.member.nickName || b.member.fullName)}</span>
+                      <span class="text-[#7A8C83]">(${b.day} ${escapeHtml(monthName.slice(0, 3))})</span>
+                      ${!eligible
+                        ? `<span class="text-[#7A8C83] font-medium">· Trainee</span>`
+                        : (scheduled
+                          ? `<span class="text-[#216E43] font-semibold">· Terjadwal</span>`
+                          : `<button type="button" onclick="quickScheduleSeitansai('${b.member.id}')" class="text-[#B91B46] font-bold underline underline-offset-2 cursor-pointer">Jadwalkan</button>`)}
+                    </span>
+                  `;
+                }).join('<span class="text-[#C7D6CE]" aria-hidden="true">·</span>')}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      if (!filtered.length) {
+        viewport.innerHTML = `
+          <div class="glass-shell rounded-[22px] p-10 text-center space-y-3">
+            <p class="font-display font-bold text-base text-[#17231D]">Belum ada agenda pada ${escapeHtml(monthName)} ${y}</p>
+            <p class="text-xs text-[#566C61]">Tambahkan show teater, agenda manual, atau pindah ke bulan lain yang sudah memiliki kegiatan.</p>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" onclick="openManualAgendaModal()" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">+ Tambah Agenda</button>
+              <button type="button" onclick="openScheduleModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">+ Tambah Show</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      viewport.innerHTML = `
+        <div class="glass-shell rounded-[22px] overflow-hidden divide-y divide-[#E7EFEA]">
+          ${filtered.map(it => {
+            const monShort = (SCHEDULE_MONTHS_ID[Number(it.date.slice(5, 7)) - 1] || "").slice(0, 3);
+            const dayNum = it.date.slice(8, 10);
+
+            if (it.sourceType === "theater") {
+              const item = it.raw;
+              const cat = getScheduleDisplayCat(item);
+              const title = getScheduleDisplayTitle(item);
+              const st = getTheaterCategoryStyle(cat);
+              const chipBg = getScheduleChipBackground(item);
+              const teamLabel = getScheduleTeamSummary(item, false);
+              const sm = item.seitansaiMemberId ? members.find(x => x.id === item.seitansaiMemberId) : null;
+              const slObj = item.setlistId ? theaterSetlists.find(x => x.id === item.setlistId) : null;
+              const rawLineupMems = (item.lineupMemberIds || []).map(id => members.find(x => x.id === id)).filter(Boolean);
+              const lineupMems = sortAgendaLineupByBlocking(rawLineupMems, slObj, item.blockingLineupType || "");
+              const showDebutMap = debutMap.get(item.id) || new Map();
+              const teamBreakdown = THEATER_ACTIVE_TEAMS
+                .map(t => ({ t, cnt: lineupMems.filter(x => x.currentTeam === t).length }))
+                .filter(x => x.cnt > 0)
+                .map(x => `${formatShortTeamTag(x.t)} ${x.cnt}`)
+                .join(" · ");
+              const msInfo = milestoneMap.get(item.id) || null;
+              const isMilestone = Boolean(msInfo?.isMilestone);
+              const isFirstDay = isScheduleShowOnSetlistFirstDay(item, firstDayMap);
+              const dateBoxBg = isMilestone ? "linear-gradient(125deg, #92400E 0%, #B45309 55%, #D97706 100%)" : chipBg;
+
+              const debutGroups = [
+                { key: "theater", tag: "Debut Teater", color: "#B91B46", names: [] },
+                { key: "setlist", tag: "Debut Setlist", color: "#6D28D9", names: [] },
+                { key: "team", tag: "Debut Tim", color: "#0369A1", names: [] }
+              ];
+              lineupMems.forEach(mm => {
+                const d = showDebutMap.get(mm.id);
+                if (!d) return;
+                const grp = debutGroups.find(g => g.key === d.primaryType);
+                if (grp) grp.names.push(mm.nickName || mm.fullName);
+              });
+              const debutSummaryParts = debutGroups
+                .filter(g => g.names.length > 0)
+                .map(g => `<span style="color:${g.color}" class="font-bold">${escapeHtml(g.tag)}: ${escapeHtml(g.names.join(", "))}</span>`);
+
+              return `
+                <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${isMilestone ? 'bg-[#FFFBEB] border-l-4 border-l-[#D97706] hover:bg-[#FEF3C7]/60' : 'hover:bg-[#F9FCFA]'}">
+                  <div class="flex items-start gap-3.5 min-w-0">
+                    <div class="w-16 shrink-0 text-center rounded-xl py-1.5 text-white tabular-nums ${isMilestone ? 'ring-2 ring-[#F5B700]/70' : ''}" style="background:${dateBoxBg};">
+                      <p class="text-[10px] font-semibold opacity-90">${escapeHtml(monShort)}</p>
+                      <p class="font-display font-extrabold text-lg leading-none">${escapeHtml(dayNum)}</p>
+                      <p class="text-[10px] font-bold mt-0.5">${escapeHtml(item.time)}</p>
+                    </div>
+                    <div class="min-w-0 space-y-1">
+                      <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-[#566C61]">
+                        <span style="color:${st.hex}">${escapeHtml(teamLabel)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span class="${isMilestone ? 'text-[#92400E] font-bold' : (item.showType !== 'Reguler' ? 'text-[#B91B46]' : '')}">${escapeHtml(item.showType)}${sm ? ` (${escapeHtml(sm.nickName || sm.fullName)})` : ''}</span>
+                        ${isMilestone ? (msInfo.allLabels || [msInfo.milestoneNote]).map(lbl => `<span class="inline-flex items-center gap-1 px-1.5 py-[1px] rounded bg-[#FEF3C7] border border-[#F5D061] text-[#92400E] text-[10px] font-extrabold tabular-nums">★ ${escapeHtml(lbl)}</span>`).join("") : (msInfo ? `<span class="text-[10px] text-[#7A8C83] tabular-nums">#${msInfo.showNumber}</span>` : '')}
+                        ${isFirstDay && item.blockingLineupType ? `<span aria-hidden="true">·</span>${getLineupTypeBadgeHtml(item.blockingLineupType, `Line-up terkunci sesuai bloking ${getM01SlotLabel(item.blockingLineupType)}`)}` : ''}
+                        <span aria-hidden="true">·</span>
+                        <span class="tabular-nums">${lineupMems.length} member${teamBreakdown ? ` (${teamBreakdown})` : ''}</span>
+                      </div>
+                      <h3 class="font-display font-bold text-sm sm:text-[15px] text-[#17231D] truncate">${escapeHtml(title)}</h3>
+                      <p class="text-[11px] leading-relaxed">
+                        ${renderAgendaLineupWithDebutHtml(lineupMems, showDebutMap)}
+                      </p>
+                      ${debutSummaryParts.length ? `<p class="text-[10px] leading-tight">${debutSummaryParts.join('<span class="text-[#C7D6CE] mx-1.5">·</span>')}</p>` : ""}
+                      ${item.notes ? `<p class="text-[10.5px] ${isMilestone ? 'text-[#92400E] font-semibold' : 'text-[#7A8C83]'}">Catatan: ${escapeHtml(item.notes)}</p>` : ""}
+                    </div>
+                  </div>
+                  <div class="flex flex-col items-end gap-2 shrink-0 text-xs font-semibold">
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="autoFillScheduleLineup('${item.id}')" class="btn-soft px-3 py-1.5 rounded-lg text-[11px] cursor-pointer whitespace-nowrap">Auto Line-up</button>
+                      <button type="button" onclick="openScheduleModal('${item.id}')" class="px-3 py-1.5 rounded-lg text-[11px] text-[#216E43] hover:bg-[#EAF6EF] cursor-pointer">Edit</button>
+                    </div>
+                    <button type="button" onclick="deleteScheduleItem('${item.id}')" class="w-6 h-6 rounded-lg text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] flex items-center justify-center cursor-pointer transition-colors" title="Hapus ${escapeHtml(title)}" aria-label="Hapus ${escapeHtml(title)}">
+                      <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }
+
+            const sty = getAgendaSourceStyle(it.sourceType);
+            let metaParts = [];
+            let actionHtml = "";
+            let extraLine = "";
+
+            if (it.sourceType === "events") {
+              metaParts.push(`<span style="color:${sty.badgeText}" class="font-bold">${escapeHtml(it.code || "EVENT")}</span>`);
+              if (it.venue) metaParts.push(escapeHtml(it.venue));
+              if (it.trackCount > 0) metaParts.push(`${it.trackCount} lagu`);
+              actionHtml = `<button type="button" onclick="jumpFromAgendaToEvents('${it.jumpSub || 'events'}', '', '${escapeHtml(it.raw?.id || '')}')" class="btn-soft px-3 py-1.5 rounded-lg text-[11px] cursor-pointer whitespace-nowrap">Buka Events</button>`;
+            } else if (it.sourceType === "mng" || it.sourceType === "2shot" || it.sourceType === "ot") {
+              metaParts.push(`<span style="color:${sty.badgeText}" class="font-bold">${escapeHtml(it.mode || sty.label)}</span>`);
+              if (it.venue) metaParts.push(escapeHtml(it.venue));
+              if (it.memberCount > 0) metaParts.push(`${it.memberCount} member`);
+              actionHtml = `<button type="button" onclick="jumpFromAgendaToEvents('mng', '${escapeHtml(it.mode || 'MnG')}', '${escapeHtml(it.raw?.id || '')}')" class="btn-soft px-3 py-1.5 rounded-lg text-[11px] cursor-pointer whitespace-nowrap">Buka Jadwal</button>`;
+            } else if (it.sourceType === "birthday") {
+              metaParts.push(`<span style="color:${sty.badgeText}" class="font-bold">${escapeHtml(it.subLabel || "Birthday")}</span>`);
+              if (it.venue) metaParts.push(escapeHtml(it.venue));
+              if (it.memberCount > 0) metaParts.push(`${it.memberCount} member`);
+              actionHtml = `<button type="button" onclick="jumpFromAgendaToBirthday('${it.mode ? 'mng' : 'concert'}', '${escapeHtml(it.mode || '')}', '${escapeHtml(it.raw?.id || '')}')" class="btn-soft px-3 py-1.5 rounded-lg text-[11px] cursor-pointer whitespace-nowrap">Buka Birthday</button>`;
+            } else if (it.sourceType === "exit") {
+              metaParts.push(`<span style="color:${it.exitType === 'resign' ? '#B91B46' : '#374151'}" class="font-bold">${it.isAnnouncement ? 'Pengumuman ' : ''}${it.exitType === 'resign' ? 'Resign' : 'Kelulusan'}</span>`);
+              if (it.prevTeam) metaParts.push(`Ex-${escapeHtml(it.prevTeam)}`);
+              extraLine = `<p class="text-[11px] text-[#5D7267]">${it.isAnnouncement ? 'Tanggal pengumuman' : 'Tanggal kelulusan / pertunjukan terakhir'}: ${escapeHtml(formatShortDateID(it.date))}</p>`;
+              actionHtml = `<button type="button" onclick="openMemberDetailModal('${escapeHtml(it.member.id)}')" class="btn-soft px-3 py-1.5 rounded-lg text-[11px] cursor-pointer whitespace-nowrap">Lihat Profil</button>`;
+            } else if (it.sourceType === "manual") {
+              metaParts.push(`<span style="color:${sty.badgeText}" class="font-bold">${escapeHtml(it.categoryLabel || "Manual")}</span>`);
+              if (it.team) metaParts.push(escapeHtml(it.team));
+              if (it.venue) metaParts.push(escapeHtml(it.venue));
+              if (it.notes) extraLine = `<p class="text-[10.5px] text-[#7A8C83]">Catatan: ${escapeHtml(it.notes)}</p>`;
+              actionHtml = `
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="openManualAgendaModal('${escapeHtml(it.raw.id)}')" class="px-3 py-1.5 rounded-lg text-[11px] text-[#216E43] hover:bg-[#EAF6EF] cursor-pointer">Edit</button>
+                  <button type="button" onclick="deleteManualAgendaItem('${escapeHtml(it.raw.id)}')" class="w-6 h-6 rounded-lg text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] flex items-center justify-center cursor-pointer transition-colors" title="Hapus ${escapeHtml(it.title)}" aria-label="Hapus ${escapeHtml(it.title)}">
+                    <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                  </button>
+                </div>
+              `;
+            }
+
+            return `
+              <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${sty.rowBg} ${sty.borderL} hover:brightness-[0.985]">
+                <div class="flex items-start gap-3.5 min-w-0">
+                  <div class="w-16 shrink-0 text-center rounded-xl py-1.5 text-white tabular-nums" style="background:${sty.bg};">
+                    <p class="text-[10px] font-semibold opacity-90">${escapeHtml(monShort)}</p>
+                    <p class="font-display font-extrabold text-lg leading-none">${escapeHtml(dayNum)}</p>
+                    <p class="text-[9.5px] font-bold mt-0.5 leading-tight px-0.5 truncate">${escapeHtml(it.timeLabel)}</p>
+                  </div>
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-[#566C61]">
+                      ${metaParts.join('<span aria-hidden="true">·</span>')}
+                    </div>
+                    <h3 class="font-display font-bold text-sm sm:text-[15px] text-[#17231D] truncate">${escapeHtml(it.title)}</h3>
+                    ${extraLine}
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-2 shrink-0 text-xs font-semibold">
+                  ${actionHtml}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function openManualAgendaModal(editId = "") {
+      const item = editId ? manualAgendas.find(a => a.id === editId) : null;
+      const defaultDate = `${uiState.scheduleYear}-${String(uiState.scheduleMonth + 1).padStart(2, "0")}-${String(Math.min(getEffectiveReferenceDate().getDate(), new Date(uiState.scheduleYear, uiState.scheduleMonth + 1, 0).getDate())).padStart(2, "0")}`;
+      const dateVal = item ? item.date : defaultDate;
+      const catVal = item ? item.category : "Events";
+      const teamVal = item ? item.team : "";
+      openModal(
+        item ? "Edit Agenda Manual" : "Tambah Agenda Manual",
+        "Agenda manual tersimpan di bulan yang dipilih dan ikut tersinkron dengan portal.",
+        `
+          <form id="manual-agenda-form" onsubmit="handleSaveManualAgenda(event, '${escapeHtml(editId)}')" class="space-y-4 text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Judul Agenda *</label>
+              <input type="text" name="title" required value="${escapeHtml(item?.title || "")}" placeholder="Contoh: Press Conference Single Baru, Latihan Bersama, dll." class="field-input" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tanggal *</label>
+                <input type="date" name="date" required value="${escapeHtml(dateVal)}" class="field-input" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Jam Mulai (opsional)</label>
+                <input type="time" name="startTime" value="${escapeHtml(item?.startTime || "")}" class="field-input" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Jam Selesai (opsional)</label>
+                <input type="time" name="endTime" value="${escapeHtml(item?.endTime || "")}" class="field-input" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Kategori</label>
+                <select name="category" class="field-input cursor-pointer">
+                  ${MANUAL_AGENDA_CATEGORIES.map(c => `<option value="${escapeHtml(c)}" ${catVal === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Tim Terkait (opsional)</label>
+                <select name="team" class="field-input cursor-pointer">
+                  <option value="" ${!teamVal ? "selected" : ""}>Semua / Umum</option>
+                  ${THEATER_ACTIVE_TEAMS.map(t => `<option value="${escapeHtml(t)}" ${teamVal === t ? "selected" : ""}>${escapeHtml(t)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Lokasi / Venue (opsional)</label>
+              <input type="text" name="venue" value="${escapeHtml(item?.venue || "")}" placeholder="Contoh: SUB48 Theater / Balai Pemuda / Online" class="field-input" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Catatan (opsional)</label>
+              <textarea name="notes" rows="2" placeholder="Detail tambahan agenda..." class="field-input resize-y">${escapeHtml(item?.notes || "")}</textarea>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E1EAE5]">
+              <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
+              <button type="submit" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">${item ? "Simpan Perubahan" : "Simpan Agenda"}</button>
+            </div>
+          </form>
+        `,
+        "max-w-xl"
+      );
+    }
+
+    function handleSaveManualAgenda(e, editId = "") {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const title = String(fd.get("title") || "").trim();
+      const dateIso = formatDateToInputISO(String(fd.get("date") || "").trim());
+      const startTime = String(fd.get("startTime") || "").trim();
+      const endTime = String(fd.get("endTime") || "").trim();
+
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) {
+        showToast("Judul dan tanggal agenda wajib diisi.", "warning");
+        return;
+      }
+      if (startTime && endTime && endTime <= startTime) {
+        showToast("Jam selesai harus lebih besar dari jam mulai.", "warning");
+        return;
+      }
+
+      const record = normalizeManualAgendaItem({
+        id: editId || uid("agm"),
+        title,
+        date: dateIso,
+        startTime,
+        endTime,
+        category: String(fd.get("category") || "Lainnya"),
+        team: String(fd.get("team") || ""),
+        venue: String(fd.get("venue") || "").trim(),
+        notes: String(fd.get("notes") || "").trim()
+      });
+      if (!record) {
+        showToast("Format agenda tidak valid.", "error");
+        return;
+      }
+
+      if (editId) {
+        const idx = manualAgendas.findIndex(a => a.id === editId);
+        if (idx >= 0) manualAgendas[idx] = record;
+        else manualAgendas.push(record);
+      } else {
+        manualAgendas.push(record);
+      }
+
+      const [yy, mm] = dateIso.split("-").map(Number);
+      if (yy && mm) {
+        uiState.scheduleYear = yy;
+        uiState.scheduleMonth = mm - 1;
+      }
+      saveManualAgendas();
+      closeModal();
+      renderSchedule();
+      renderAgenda();
+      showToast(`Agenda "${record.title}" berhasil disimpan.`, "success");
+    }
+
+    function undoDeleteManualAgenda() {
+      if (!_lastDeletedManualAgenda) return;
+      const { record, index } = _lastDeletedManualAgenda;
+      _lastDeletedManualAgenda = null;
+      if (manualAgendas.some(a => a.id === record.id)) return;
+      manualAgendas.splice(Math.min(Math.max(0, index), manualAgendas.length), 0, record);
+      saveManualAgendas();
+      renderAgenda();
+      showToast(`Agenda "${record.title}" dipulihkan.`, "success");
+    }
+
+    function deleteManualAgendaItem(id) {
+      const idx = manualAgendas.findIndex(a => a.id === id);
+      if (idx === -1) return;
+      const target = manualAgendas[idx];
+      _lastDeletedManualAgenda = { record: JSON.parse(JSON.stringify(target)), index: idx };
+      manualAgendas = manualAgendas.filter(a => a.id !== id);
+      saveManualAgendas();
+      renderAgenda();
+      showToast(`Agenda "${target.title}" dihapus.`, "info", {
+        label: "Urungkan",
+        onClick: undoDeleteManualAgenda
+      });
+    }
+
+    // =========================================================================
     // MENU 6: EVENTS (Events | Meet & Greet [2SHOT, MnG, Online Talking] | Sousenkyo | Janken)
     // =========================================================================
     const EVENTS_STORAGE_KEY = "sub48_events_v1";
@@ -18535,6 +19584,7 @@
 
     function saveEventsData() {
       if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("events");
+      if (typeof renderAgenda === "function" && uiState?.activeMenu === "agenda") renderAgenda();
     }
 
     // Meet & Greet Timetable storage (2SHOT | MnG | Online Talking)
@@ -18699,6 +19749,7 @@
 
     function saveMngData() {
       if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("mng");
+      if (typeof renderAgenda === "function" && uiState?.activeMenu === "agenda") renderAgenda();
     }
 
     let eventsList = loadEventsData();
@@ -18730,6 +19781,7 @@
 
     function saveBirthdayEventsData() {
       if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("birthday_events");
+      if (typeof renderAgenda === "function" && uiState?.activeMenu === "agenda") renderAgenda();
     }
 
     function createInitialBirthdayMngData() {
@@ -18742,6 +19794,7 @@
 
     function saveBirthdayMngData() {
       if (typeof notifyPortalDataMutated === "function") notifyPortalDataMutated("birthday_mng");
+      if (typeof renderAgenda === "function" && uiState?.activeMenu === "agenda") renderAgenda();
     }
 
     const DELETED_SEED_BMNG_KEY = "sub48_deleted_seed_bmng_v1";

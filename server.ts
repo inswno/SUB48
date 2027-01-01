@@ -28,6 +28,7 @@ const SYNC_ARRAY_KEYS = [
   'sousenkyoList',
   'jankenList',
   'shuffleHistory',
+  'manualAgendas',
 ] as const;
 
 type Snapshot = {
@@ -43,6 +44,7 @@ type Snapshot = {
   sousenkyoList: unknown[];
   jankenList: unknown[];
   shuffleHistory: unknown[];
+  manualAgendas: unknown[];
   shuffleDraft: {
     assignments: Record<string, unknown>;
     captains: Record<string, unknown>;
@@ -107,6 +109,7 @@ function createEmptySnapshot(): Snapshot {
     sousenkyoList: [],
     jankenList: [],
     shuffleHistory: [],
+    manualAgendas: [],
     shuffleDraft: { assignments: {}, captains: {}, updatedAt: '' },
     portalSettings: { referenceDate: '' },
   };
@@ -156,7 +159,8 @@ function snapshotHasAnyData(snap: Snapshot): boolean {
     snap.birthdayMngEvents.length > 0 ||
     snap.sousenkyoList.length > 0 ||
     snap.jankenList.length > 0 ||
-    snap.shuffleHistory.length > 0
+    snap.shuffleHistory.length > 0 ||
+    snap.manualAgendas.length > 0
   );
 }
 
