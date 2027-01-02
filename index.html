@@ -2970,6 +2970,64 @@
       return /^overture\b/.test(title);
     }
 
+    function getTeamCodePrefix(team) {
+      const s = String(team || "").trim().toLowerCase().replace(/\s+/g, " ");
+      if (s === "team s" || s === "tim s" || s === "s") return "S";
+      if (s === "team u" || s === "tim u" || s === "u") return "U";
+      if (s === "team b" || s === "tim b" || s === "b") return "B";
+      if (s === "trainee" || s === "kenkyuusei" || s === "tra") return "TRA";
+      return "SUB";
+    }
+
+    function getTeamOvertureTitle(team) {
+      const prefix = getTeamCodePrefix(team);
+      if (prefix === "S") return "Overture SUB48 Team S ver.";
+      if (prefix === "U") return "Overture SUB48 Team U ver.";
+      if (prefix === "B") return "Overture SUB48 Team B ver.";
+      if (prefix === "TRA") return "Overture SUB48 Trainee ver.";
+      return "Overture SUB48 ver.";
+    }
+
+    function isAutoOvertureTitle(title) {
+      const t = String(title || "").trim();
+      if (!t) return true;
+      return /^overture(?:\s+(?:sub48|anniversary|sousenkyo|janken|team\s+[sub]|tim\s+[sub]|trainee))?(?:\s+(?:team\s+[sub]|tim\s+[sub]|trainee))?(?:\s+ver\.?)?$/i.test(t);
+    }
+
+    function getEventDefaultOvertureTitle(category, isTeamEvent = false, targetTeam = "") {
+      if (isTeamEvent && String(targetTeam || "").trim()) {
+        return getTeamOvertureTitle(targetTeam);
+      }
+      const cat = String(category || "").trim().toLowerCase();
+      if (cat === "sousenkyo") return "Overture Sousenkyo ver.";
+      if (cat === "janken") return "Overture Janken ver.";
+      if (cat === "birthday") return "Overture Anniversary ver.";
+      return "Overture SUB48 ver.";
+    }
+
+    function getNextTheaterSetlistCode(category = "SUB48") {
+      const prefix = getTeamCodePrefix(category);
+      const list = Array.isArray(theaterSetlists) ? theaterSetlists : [];
+      const re = new RegExp(`^${prefix}(\\d+)$`, "i");
+      let maxNum = 0;
+      let catCount = 0;
+      list.forEach(s => {
+        if (!s) return;
+        const sc = String(s.category || "").trim();
+        if (sc === category || (prefix !== "SUB" && getTeamCodePrefix(sc) === prefix && sc !== "SUB48")) {
+          catCount++;
+        } else if (prefix === "SUB" && sc === "SUB48") {
+          catCount++;
+        }
+        const m = String(s.code || "").trim().match(re);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (Number.isFinite(n) && n > maxNum) maxNum = n;
+        }
+      });
+      return `${prefix}${Math.max(maxNum, catCount) + 1}`;
+    }
+
     function getTheaterCategoryStyle(cat) {
       if (cat === "Team S") return { hex: "#2E8B57", dark: "#1F613C", soft: "#EAF6EF", rgb: "46, 139, 87", unitText: "#1E5B9A", label: "Team S" };
       if (cat === "Team U") return { hex: "#F33A6A", dark: "#B91B46", soft: "#FDEEF3", rgb: "243, 58, 106", unitText: "#B91B46", label: "Team U" };
@@ -2978,7 +3036,7 @@
       return { hex: "#00A86B", dark: "#0A6A46", soft: "#E6F7F0", rgb: "0, 168, 107", unitText: "#0E6B8A", label: "SUB48" };
     }
 
-    function createDefaultTheaterTracks(defaultGroupCount = "") {
+    function createDefaultTheaterTracks(defaultGroupCount = "", category = "SUB48") {
       const normalizedGroupCount = (defaultGroupCount === 12 || defaultGroupCount === 16 || defaultGroupCount === "12" || defaultGroupCount === "16")
         ? Number(defaultGroupCount)
         : "";
@@ -3003,7 +3061,7 @@
         title: code
       });
       return [
-        mkSong("M00", "Overture SUB48 ver.", false, ""),
+        mkSong("M00", getTeamOvertureTitle(category), false, ""),
         mkSong("M01", "", false, normalizedGroupCount),
         mkSong("M02", "", false, normalizedGroupCount),
         mkSong("M03", "", false, normalizedGroupCount),
@@ -14870,13 +14928,40 @@
       container.scrollTop = container.scrollHeight;
     }
 
+    function onTheaterSetlistCategoryChange(newCat, isEdit = false) {
+      const form = document.querySelector("#modal-body form");
+      if (!form) return;
+      const codeInput = form.querySelector('input[name="code"]');
+      if (!isEdit && codeInput) {
+        const curCode = String(codeInput.value || "").trim();
+        const isAutoCode = codeInput.getAttribute("data-auto-code") === "1" || curCode === "" || /^(SUB|S|U|B|TRA)\d+$/i.test(curCode);
+        if (isAutoCode) {
+          codeInput.value = getNextTheaterSetlistCode(newCat);
+          codeInput.setAttribute("data-auto-code", "1");
+        }
+      }
+      const ovTitle = getTeamOvertureTitle(newCat);
+      form.querySelectorAll('#theater-editor-tracks .theater-editor-row[data-row-kind="song"]').forEach(row => {
+        const cEl = row.querySelector('[data-field="code"]');
+        const tEl = row.querySelector('[data-field="title"]');
+        if (!tEl) return;
+        const rCode = String(cEl?.value || "").trim().toUpperCase();
+        const rTitle = String(tEl.value || "").trim();
+        if (rCode === "M00" || isOvertureTrack({ kind: "song", code: rCode, title: rTitle })) {
+          if (isAutoOvertureTitle(rTitle)) {
+            tEl.value = ovTitle;
+          }
+        }
+      });
+    }
+
     function quickGenerateTheaterSetlistModal() {
       const cat = uiState.theaterCategory || "SUB48";
       const pool = members.filter(m => isActiveMember(m) && (cat === "SUB48" || m.currentTeam === cat));
       const sourcePool = pool.length ? pool : members.filter(isActiveMember);
+      const nextCode = getNextTheaterSetlistCode(cat);
       const countCat = theaterSetlists.filter(s => s.category === cat).length + 1;
-      const prefix = cat === "SUB48" ? "SUB" : cat.replace(/^Team\s+/i, "").slice(0, 1).toUpperCase();
-      const tracks = createDefaultTheaterTracks("").map(tr => {
+      const tracks = createDefaultTheaterTracks("", cat).map(tr => {
         if (tr.kind === "song" && !isOvertureTrack(tr) && sourcePool.length) {
           const picked = sourcePool[Math.floor(Math.random() * sourcePool.length)];
           return { ...tr, centerMemberId: picked.id, centerName: picked.nickName || picked.fullName };
@@ -14885,21 +14970,23 @@
       });
       openTheaterSetlistModal(null, {
         category: cat,
-        code: `${prefix}${countCat}`,
+        code: nextCode,
         title: `Setlist ${cat} #${countCat}`,
         premiereDate: getEffectiveReferenceDateIso(),
         senshuurakuDate: "",
         tracks
       });
-      showToast(`Draft setlist ${cat} terisi otomatis (Shonichi ${getReferenceDateShortLabel()}).`, "info");
+      showToast(`Draft setlist ${cat} (${nextCode}) terisi otomatis (Shonichi ${getReferenceDateShortLabel()}).`, "info");
     }
 
     function openTheaterSetlistModal(id = null, prefill = null) {
       const existing = id ? theaterSetlists.find(s => s.id === id) : null;
       const isEdit = Boolean(existing);
       const seed = existing || prefill || null;
-      const defaultCat = seed ? seed.category : uiState.theaterCategory;
-      const tracks = seed && Array.isArray(seed.tracks) && seed.tracks.length ? seed.tracks : createDefaultTheaterTracks("");
+      const defaultCat = seed ? seed.category : (uiState.theaterCategory || "SUB48");
+      const defaultCode = isEdit ? (seed?.code || "") : (seed?.code || getNextTheaterSetlistCode(defaultCat));
+      const isAutoDefaultCode = !isEdit && !seed?.code;
+      const tracks = seed && Array.isArray(seed.tracks) && seed.tracks.length ? seed.tracks : createDefaultTheaterTracks("", defaultCat);
       const defSeedTrack = getTheaterDefaultBlockingTrack({ tracks, defaultBlockingTrackId: seed?.defaultBlockingTrackId || "" });
       const defaultBlockingId = defSeedTrack ? defSeedTrack.id : "";
       const explicitCount = seed && hasExplicitTheaterSetlistTargetCount({ ...seed, tracks }) ? getTheaterSetlistTargetCount({ ...seed, tracks }) : 0;
@@ -14919,13 +15006,13 @@
             <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
               <div>
                 <label class="block text-[11px] font-semibold text-[#45564E] mb-1">Kategori *</label>
-                <select name="category" class="field-input !py-2 !text-xs cursor-pointer">
+                <select name="category" onchange="onTheaterSetlistCategoryChange(this.value, ${isEdit ? 'true' : 'false'})" class="field-input !py-2 !text-xs cursor-pointer">
                   ${THEATER_CATEGORIES.map(c => `<option value="${escapeHtml(c)}" ${defaultCat === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
                 </select>
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-[#45564E] mb-1">Kode Setlist *</label>
-                <input name="code" type="text" required value="${escapeHtml(seed?.code || "")}" placeholder="Contoh: S1, TRA1, U2, B1" title="Isi kode setlist secara manual (mis. S1, TRA1, U2, B1)" class="field-input !py-2 !text-xs font-bold" />
+                <input name="code" type="text" required value="${escapeHtml(defaultCode)}" ${isAutoDefaultCode ? 'data-auto-code="1"' : ''} oninput="this.removeAttribute('data-auto-code')" placeholder="Contoh: SUB1, S1, U1, B1, TRA1" title="Default urut per tim: SUB, S, U, B, TRA (bisa diubah manual)" class="field-input !py-2 !text-xs font-bold" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-[#45564E] mb-1">Judul Setlist *</label>
@@ -22187,6 +22274,7 @@
         document.querySelectorAll('#ev-editor-rows .ev-ed-row[data-kind="song"] [data-field="code"]').forEach(el => {
           el.placeholder = "M01";
         });
+        syncEventEditorOvertureTitle();
       }
     }
 
@@ -22931,6 +23019,28 @@
       syncEventEditorFilterUI({ autoApplyRows: true, silent: false });
     }
 
+    function syncEventEditorOvertureTitle() {
+      const cbTeam = document.getElementById("ev-is-team");
+      const selTeam = document.getElementById("ev-target-team");
+      const catEl = document.querySelector('#modal-body form select[name="category"], #modal-body form input[name="category"]');
+      const catVal = String(catEl?.value || "events");
+      const isTeam = Boolean(cbTeam?.checked);
+      const targetTeam = isTeam ? String(selTeam?.value || "").trim() : "";
+      const nextOvTitle = getEventDefaultOvertureTitle(catVal, isTeam, targetTeam);
+      document.querySelectorAll('#ev-editor-rows .ev-ed-row[data-kind="song"]').forEach(row => {
+        const cEl = row.querySelector('[data-field="code"]');
+        const tEl = row.querySelector('[data-field="title"]');
+        if (!tEl) return;
+        const rCode = String(cEl?.value || "").trim().toUpperCase();
+        const rTitle = String(tEl.value || "").trim();
+        if (rCode === "M00" || isOvertureTrack({ kind: "song", code: rCode, title: rTitle })) {
+          if (isAutoOvertureTitle(rTitle)) {
+            tEl.value = nextOvTitle;
+          }
+        }
+      });
+    }
+
     function onEventTeamToggle(checked) {
       const selTeam = document.getElementById("ev-target-team");
       if (checked && selTeam && !selTeam.value) {
@@ -22939,10 +23049,12 @@
         if (firstNonEmpty) selTeam.value = firstNonEmpty.value;
       }
       syncEventEditorFilterUI({ autoApplyRows: Boolean(checked), silent: false });
+      syncEventEditorOvertureTitle();
     }
 
     function onEventTargetTeamChange() {
       syncEventEditorFilterUI({ autoApplyRows: true, silent: false });
+      syncEventEditorOvertureTitle();
     }
 
     function refreshEventEditorSongStates() {
@@ -23395,6 +23507,14 @@
       const initDebutGen = initIsDebut ? normalizeEventGenValue(seed?.debutGen) : "";
       const initIsTeam = !store.isBirthday && !isRhCat && Boolean(seed?.isTeamEvent);
       const initTargetTeam = initIsTeam && seed?.targetTeam ? normalizeTeamName(seed.targetTeam) : "";
+      if (!ev && initIsTeam && initTargetTeam && Array.isArray(tracks)) {
+        const teamOv = getTeamOvertureTitle(initTargetTeam);
+        tracks.forEach(t => {
+          if (t && t.kind === "song" && isOvertureTrack(t) && isAutoOvertureTitle(t.title)) {
+            t.title = teamOv;
+          }
+        });
+      }
       const initRankLimit = Number(seed?.rankLimit) > 0 ? Number(seed.rankLimit) : (isRhCat ? (tracks.filter(t => t.kind === "song").length || "") : "");
       const initRankOrder = seed?.rankOrder === "desc" ? "desc" : "asc";
       const availDebutGens = !store.isBirthday ? getAvailableDebutGenerations(ev ? ev.id : "", initDebutGen) : [];
@@ -23567,6 +23687,7 @@
         return t;
       });
       box.innerHTML = tracks.map(t => createEventEditorRowHtml(t)).join("");
+      syncEventEditorOvertureTitle();
       if (isEventEditorRequestHourMode()) recalculateRequestHourEditorRowCodes(true);
       refreshEventEditorSongStates();
     }
