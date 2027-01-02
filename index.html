@@ -19590,13 +19590,11 @@
       if (preset === "concert") {
         return [
           mkSong("M00", "Overture SUB48 ver.", 0),
-          mkSong("M01", "", 16), mkSong("M02", "", 16), mkSong("M03", "", 16),
+          mkSong("M01", "", 16), mkSong("M02", "", 16), mkSong("M03", "", 16), mkSong("M04", "", 16), mkSong("M05", "", 16),
           mkDiv("MC"),
-          mkSong("M04", "", 3), mkSong("M05", "", 3), mkSong("M06", "", 4),
+          mkSong("M06", "", 16), mkSong("M07", "", 16), mkSong("M08", "", 16), mkSong("M09", "", 16), mkSong("M10", "", 16), mkSong("M11", "", 16),
           mkDiv("MC"),
-          mkSong("M07", "", 16), mkSong("M08", "", 16), mkSong("M09", "", 16),
-          mkDiv("ENC"),
-          mkSong("M10", "", 16), mkSong("M11", "", 16), mkSong("M12", "", 16)
+          mkSong("M12", "", 16), mkSong("M13", "", 16), mkSong("M14", "", 16), mkSong("M15", "", 16), mkSong("M16", "", 16)
         ];
       }
       if (preset === "sousenkyo") {
@@ -19639,10 +19637,14 @@
         mkSong("M00", "Overture SUB48 ver.", 0),
         mkSong("M01", "", 16),
         mkSong("M02", "", 16),
-        mkDiv("MC"),
         mkSong("M03", "", 16),
+        mkDiv("MC"),
         mkSong("M04", "", 16),
-        mkSong("M05", "", 16)
+        mkSong("M05", "", 16),
+        mkSong("M06", "", 16),
+        mkDiv("MC"),
+        mkSong("M07", "", 16),
+        mkSong("M08", "", 16)
       ];
     }
 
@@ -19709,6 +19711,8 @@
         blockingLocked: isOv ? false : Boolean(tr?.blockingLocked),
         blockingSourceLabel: isOv ? "" : String(tr?.blockingSourceLabel || "").trim()
       };
+      const normTeamLbl = isOv ? "" : normalizeEventTeamLabelValue(tr?.teamLabel);
+      if (normTeamLbl) out.teamLabel = normTeamLbl;
       if (rawRhMeta && rawRhMeta.label) out.rhMeta = rawRhMeta;
       return out;
     }
@@ -21239,7 +21243,7 @@
                 </div>
 
                 ${isExpanded ? `
-                  <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_54px] items-center px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide border-b border-[#E4ECE7] tabular-nums" style="background:${stCat.soft}; color:${stCat.dark};">
+                  <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_64px] items-center px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide border-b border-[#E4ECE7] tabular-nums" style="background:${stCat.soft}; color:${stCat.dark};">
                     <span class="text-center">${isRhCard ? 'Rank' : 'Track'}</span>
                     <span class="px-1.5">Song</span>
                     <span class="px-1 text-center truncate">Center</span>
@@ -21309,8 +21313,15 @@
                       const rhTagHtml = (isRhCard && tr.rhMeta && tr.rhMeta.label)
                         ? `<span class="block text-[9px] leading-tight text-[#7D6550] font-semibold truncate">${escapeHtml(tr.rhMeta.label)}</span>`
                         : "";
+                      const displayTeamLbl = getEventTrackTeamLabel(tr, ev);
+                      const teamBadgeStyle = displayTeamLbl ? getTeamStyle(displayTeamLbl) : null;
+                      const jmlBadgeContent = displayTeamLbl || (count || "+");
+                      const jmlBadgeClass = displayTeamLbl
+                        ? "border border-black/10 hover:brightness-95"
+                        : (validIds.length ? (srcArg === 'birthday' ? 'bg-[#FDEEF3] text-[#8C1642] hover:bg-[#FADBE7]' : (isRhCard ? 'bg-[#FBF3EB] text-[#633610] hover:bg-[#F4E3D1]' : 'bg-[#EAF6EF] text-[#1D6A40] hover:bg-[#D7EFE1]')) : 'bg-[#F1F5F3] text-[#5D7267] hover:bg-[#E4EDE8]');
+                      const jmlBadgeStyleAttr = teamBadgeStyle ? ` style="background:${teamBadgeStyle.soft}; color:${teamBadgeStyle.hex};"` : "";
                       return `
-                        <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_44px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors ${isRhCard && rhRankNum === 1 ? 'bg-[#FFFBF0]' : (isFirstCode ? 'bg-[#F4FBF7]' : '')}">
+                        <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_64px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors ${isRhCard && rhRankNum === 1 ? 'bg-[#FFFBF0]' : (isFirstCode ? 'bg-[#F4FBF7]' : '')}">
                           <span class="text-center text-[10.5px] ${rhCodeClass}"${isFirstCode ? ' title="First Performance Single (Senbatsu)"' : ''}>${escapeHtml(tr.code)}</span>
                           <div class="px-1.5 min-w-0">
                             <span class="block font-medium text-[#17231D] truncate" title="${escapeHtml(tr.title || "—")}">${escapeHtml(tr.title || "—")}</span>
@@ -21318,7 +21329,7 @@
                           </div>
                           <div class="px-1 text-[10.5px] font-semibold text-center truncate" title="${escapeHtml(cTitle)}">${cHtml}</div>
                           <div class="flex items-center justify-center">
-                            <button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[26px] px-1.5 py-0.5 rounded-lg text-[10.5px] font-bold cursor-pointer transition-colors ${validIds.length ? (srcArg === 'birthday' ? 'bg-[#FDEEF3] text-[#8C1642] hover:bg-[#FADBE7]' : (isRhCard ? 'bg-[#FBF3EB] text-[#633610] hover:bg-[#F4E3D1]' : 'bg-[#EAF6EF] text-[#1D6A40] hover:bg-[#D7EFE1]')) : 'bg-[#F1F5F3] text-[#5D7267] hover:bg-[#E4EDE8]'}" title="Klik untuk atur Center &amp; Partisipan">${count || '+'}</button>
+                            <button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[28px] max-w-[62px] px-1.5 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap truncate ${jmlBadgeClass}"${jmlBadgeStyleAttr} title="Klik untuk atur Center &amp; Partisipan${displayTeamLbl && count ? ` (${displayTeamLbl} · ${count} member)` : ''}">${escapeHtml(String(jmlBadgeContent))}</button>
                           </div>
                         </div>
                       `;
@@ -21466,10 +21477,25 @@
       }
 
       const q = uiState.birthdaySearch.trim().toLowerCase();
-      const filtered = birthdayEventsList.filter(ev => {
-        if (!q) return true;
-        return [ev.title, ev.code, ev.venue, ...(ev.tracks || []).map(t => t.title)].some(v => String(v || "").toLowerCase().includes(q));
-      });
+      const extractBirthdayOrdinal = (ev) => {
+        const txt = String(ev?.title || ev?.code || "");
+        const m = txt.match(/(\d+)\s*(?:st|nd|rd|th)\b/i) || txt.match(/#\s*(\d+)/);
+        return m ? Number(m[1]) : Infinity;
+      };
+      const filtered = birthdayEventsList
+        .filter(ev => {
+          if (!q) return true;
+          return [ev.title, ev.code, ev.venue, ...(ev.tracks || []).map(t => t.title)].some(v => String(v || "").toLowerCase().includes(q));
+        })
+        .sort((a, b) => {
+          const oa = extractBirthdayOrdinal(a);
+          const ob = extractBirthdayOrdinal(b);
+          if (oa !== ob) return oa - ob;
+          const da = String(a?.date || "9999-99-99");
+          const db = String(b?.date || "9999-99-99");
+          if (da !== db) return da.localeCompare(db);
+          return String(a?.title || "").localeCompare(String(b?.title || ""));
+        });
       const totalSongs = birthdayEventsList.reduce((sum, ev) => sum + (ev.tracks || []).filter(t => t.kind === "song" && !isOvertureTrack(t)).length, 0);
       const totalAnc = birthdayEventsList.reduce((sum, ev) => sum + (ev.tracks || []).filter(t => t.kind === "anc").length, 0);
 
@@ -22305,6 +22331,33 @@
       dl.innerHTML = items.map(it => `<option value="${escapeHtml(it.title)}">${escapeHtml(it.meta)}</option>`).join("");
     }
 
+    const EVENT_TEAM_LABELS = ["Team S", "Team U", "Team B", "Trainee"];
+
+    function normalizeEventTeamLabelValue(raw) {
+      const s = String(raw || "").trim().toLowerCase().replace(/\s+/g, " ");
+      if (!s) return "";
+      if (s === "team s" || s === "tim s") return "Team S";
+      if (s === "team u" || s === "tim u") return "Team U";
+      if (s === "team b" || s === "tim b") return "Team B";
+      if (s === "trainee" || s === "kenkyuusei" || s === "tr") return "Trainee";
+      return "";
+    }
+
+    function getEventTrackTeamLabel(tr, ev = null) {
+      if (!tr || tr.kind !== "song" || isOvertureTrack(tr)) return "";
+      const explicit = normalizeEventTeamLabelValue(tr.teamLabel);
+      if (explicit) return explicit;
+      if (ev && (ev.isDebut || ev.isTeamEvent)) return "";
+      if (!tr.title) return "";
+      const found = lookupOriginalSongCenters(tr.title);
+      if (!found || !found.teamLabel) return "";
+      const curCnt = Number(tr.participantsCount) || 0;
+      if (curCnt === 0 || (found.participantsCount > 0 && curCnt === found.participantsCount)) {
+        return found.teamLabel;
+      }
+      return "";
+    }
+
     function lookupOriginalSongCenters(rawTitle) {
       const keyExact = normalizeSongLookupKey(rawTitle, false);
       if (!keyExact || keyExact === "overture") return null;
@@ -22314,6 +22367,12 @@
         const n = parseInt(v, 10);
         return Number.isFinite(n) && n > 0 ? n : 0;
       };
+      const activeTeamTotals = {};
+      (members || []).forEach(mm => {
+        if (mm && isActiveMember(mm) && mm.currentTeam) {
+          activeTeamTotals[mm.currentTeam] = (activeTeamTotals[mm.currentTeam] || 0) + 1;
+        }
+      });
 
       const tracklistCandidates = [];
       // Priority 1: Single / Album (Main Song & Coupling Songs)
@@ -22328,18 +22387,34 @@
             title: rel.mainSong.title,
             sourceLabel: relSourceLabel,
             entries: getSongCentersResolved(rel.mainSong),
-            participantsCount: cnt
+            participantsCount: cnt,
+            teamLabel: ""
           });
         }
         (rel?.couplingSongs || []).forEach(cs => {
           if (cs?.title) {
             const cIds = Array.isArray(cs.memberIds) ? cs.memberIds.filter(Boolean) : [];
             const cnt = cIds.length || posInt(cs.participantsCount);
+            let couplingTeamLabel = "";
+            if (cIds.length > 0) {
+              const tSet = new Set();
+              cIds.forEach(cid => {
+                const mm = (members || []).find(x => x.id === cid);
+                if (mm && mm.currentTeam && mm.currentTeam !== "Graduated") tSet.add(mm.currentTeam);
+              });
+              if (tSet.size === 1) {
+                const onlyTeam = [...tSet][0];
+                if (EVENT_TEAM_LABELS.includes(onlyTeam) && (cnt >= 12 || (activeTeamTotals[onlyTeam] > 0 && cnt === activeTeamTotals[onlyTeam]))) {
+                  couplingTeamLabel = onlyTeam;
+                }
+              }
+            }
             tracklistCandidates.push({
               title: cs.title,
               sourceLabel: relSourceLabel,
               entries: getSongCentersResolved(cs),
-              participantsCount: cnt
+              participantsCount: cnt,
+              teamLabel: couplingTeamLabel
             });
           }
         });
@@ -22368,11 +22443,13 @@
             const target = posInt(getTheaterSetlistTargetCount(sl));
             if (target > 0) cnt = target;
           }
+          const slTeamLabel = (!tr.isUnit && EVENT_TEAM_LABELS.includes(sl.category)) ? sl.category : "";
           theaterCandidates.push({
             title: tr.title,
             sourceLabel: slSourceLabel,
             entries,
-            participantsCount: cnt
+            participantsCount: cnt,
+            teamLabel: slTeamLabel
           });
         });
       });
@@ -22416,7 +22493,8 @@
         countSourceLabel: countSource.sourceLabel,
         activeCenters,
         gradCenters,
-        participantsCount
+        participantsCount,
+        teamLabel: matched.teamLabel || ""
       };
     }
 
@@ -22892,6 +22970,8 @@
           const metaParts = [found.sourceLabel];
           if (evPool && evPool.hasFilter) {
             metaParts.push(`${evPool.label}: ${evPool.count} member`);
+          } else if (found.teamLabel) {
+            metaParts.push(found.teamLabel);
           } else if (found.participantsCount > 0) {
             metaParts.push(`${found.participantsCount} member`);
           }
@@ -23067,15 +23147,23 @@
         }
       }
 
-      // 2. Auto-fill Participant Count (Jml) — never overwrite manually typed counts
-      if (countInput && targetCount > 0) {
+      // 2. Auto-fill Participant Count (Jml) — Team name for team setlist/coupling songs, number otherwise
+      const autoTeamLabel = (!hasEvPool && found.teamLabel) ? found.teamLabel : "";
+      if (countInput && (autoTeamLabel || targetCount > 0)) {
         const curVal = String(countInput.value || "").trim();
         const canOverwriteCount = curVal === ""
           || countInput.getAttribute("data-count-autofilled") === "1"
           || countInput.getAttribute("data-count-is-default") === "1"
           || (hasEvPool && Number(curVal) > evPool.count);
         if (canOverwriteCount) {
-          countInput.value = String(targetCount);
+          if (autoTeamLabel) {
+            countInput.value = autoTeamLabel;
+            if (targetCount > 0) countInput.setAttribute("data-team-count", String(targetCount));
+            else countInput.removeAttribute("data-team-count");
+          } else {
+            countInput.value = String(targetCount);
+            countInput.removeAttribute("data-team-count");
+          }
           countInput.setAttribute("data-count-autofilled", "1");
           countInput.removeAttribute("data-count-is-default");
           filledCount = true;
@@ -23087,7 +23175,7 @@
       if (isBlurOrChange) {
         const parts = [];
         if (filledCenter) parts.push(`Center ${allowedCenters.map(c => c.name).join("-")}`);
-        if (filledCount) parts.push(`${targetCount} member`);
+        if (filledCount) parts.push(autoTeamLabel ? autoTeamLabel : `${targetCount} member`);
         const gradNote = found.gradCenters.length ? ` (${found.gradCenters.map(g => g.name).join("-")} Graduated dilewati)` : "";
         const filterNote = hasEvPool && !allowedCenters.length && found.activeCenters.length
           ? ` (center asli di luar ${evPool.label} dilewati)`
@@ -23199,10 +23287,14 @@
         if (fb) centerEntries = [{ member: fb, memberId: fb.id, name: fb.fullName, fullName: fb.fullName }];
       }
       const rawCnt = tr.participantsCount;
-      const countVal = isOv || rawCnt === undefined || rawCnt === null || rawCnt === "" || Number(rawCnt) === 0 ? "" : String(rawCnt);
+      const numericCntVal = (rawCnt === undefined || rawCnt === null || rawCnt === "" || Number(rawCnt) === 0) ? "" : String(rawCnt);
       const songMetaFound = (!isOv && tr.title) ? lookupOriginalSongCenters(tr.title) : null;
+      const initialTeamLbl = !isOv
+        ? (normalizeEventTeamLabelValue(tr.teamLabel) || (songMetaFound?.teamLabel && (!numericCntVal || Number(numericCntVal) === songMetaFound.participantsCount) ? songMetaFound.teamLabel : ""))
+        : "";
+      const countVal = isOv ? "" : (initialTeamLbl || numericCntVal);
       const songMetaText = songMetaFound
-        ? [songMetaFound.sourceLabel, songMetaFound.participantsCount > 0 ? `${songMetaFound.participantsCount} member` : ""].filter(Boolean).join(" · ")
+        ? [songMetaFound.sourceLabel, songMetaFound.teamLabel || (songMetaFound.participantsCount > 0 ? `${songMetaFound.participantsCount} member` : "")].filter(Boolean).join(" · ")
         : "";
       const rhMetaAttr = (tr && tr.rhMeta && tr.rhMeta.label)
         ? ` data-rh-meta="${escapeHtml(JSON.stringify(tr.rhMeta))}"`
@@ -23218,7 +23310,7 @@
           <div class="${ovHideClass} w-full sm:w-52 shrink-0">
             ${buildMultiCenterWidgetHtml({ scope: "event", listId: "dl-event-center", entries: centerEntries, placeholder: "+ Center...", compact: true })}
           </div>
-          <input data-field="count" type="number" min="1" value="${escapeHtml(countVal)}" placeholder="" ${tr._isDefaultCount ? 'data-count-is-default="1"' : ''} oninput="this.removeAttribute('data-count-autofilled');this.removeAttribute('data-count-is-default')" class="${ovHideClass} no-spin w-[52px] text-[13px] font-semibold text-center border border-[#D4E2DA] rounded-lg px-1 py-1.5 tabular-nums shrink-0" title="Jumlah partisipan (otomatis dari Single/Album/Setlist)" />
+          <input data-field="count" type="text" value="${escapeHtml(countVal)}" placeholder="" ${initialTeamLbl && numericCntVal ? `data-team-count="${escapeHtml(numericCntVal)}"` : ''} ${tr._isDefaultCount ? 'data-count-is-default="1"' : ''} oninput="this.removeAttribute('data-count-autofilled');this.removeAttribute('data-count-is-default');if(!/team|trainee/i.test(this.value))this.removeAttribute('data-team-count')" class="${ovHideClass} w-[68px] text-[12px] font-semibold text-center border border-[#D4E2DA] rounded-lg px-1 py-1.5 tabular-nums shrink-0" title="Jumlah partisipan atau nama Team (otomatis Team untuk lagu Team setlist/coupling)" />
           <button type="button" onclick="removeEventEditorRow(this)" class="text-[#B91B46] text-base font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
         </div>
       `;
@@ -23391,7 +23483,7 @@
                 <span id="ev-editor-col-code" class="w-[68px] text-center">${isRhCat ? 'Rank' : 'Track'}</span>
                 <span class="flex-1">Judul Lagu / Keterangan</span>
                 <span class="w-52 px-1">Center (bisa &gt;1)</span>
-                <span class="w-[52px] text-center">Jml</span>
+                <span class="w-[68px] text-center">Jml</span>
                 <span class="w-6"></span>
               </div>
               <div id="ev-editor-rows" class="space-y-2 max-h-80 overflow-y-auto p-1">
@@ -23556,8 +23648,17 @@
             blockingOrder: []
           }, idx);
         }
-        const rawCntStr = String(row.querySelector('[data-field="count"]')?.value ?? "").trim();
-        let cnt = rawCntStr !== "" ? Number(rawCntStr) : NaN;
+        const countElSave = row.querySelector('[data-field="count"]');
+        const rawCntStr = String(countElSave?.value ?? "").trim();
+        let savedTeamLabel = savePool.hasFilter ? "" : normalizeEventTeamLabelValue(rawCntStr);
+        let cnt = NaN;
+        if (savedTeamLabel) {
+          const dsCnt = Number(countElSave?.getAttribute("data-team-count"));
+          const lookupCnt = (lookupOriginalSongCenters(title)?.participantsCount) || 0;
+          cnt = Number.isFinite(dsCnt) && dsCnt > 0 ? dsCnt : (lookupCnt > 0 ? lookupCnt : (prev?.participantsCount || NaN));
+        } else {
+          cnt = rawCntStr !== "" ? Number(rawCntStr) : NaN;
+        }
         const cWidget = row.querySelector(".multi-center-widget[data-center-scope='event']");
         let cData = readMultiCenterWidget(cWidget, "main");
         let blockingOrder = prev?.blockingOrder ? [...prev.blockingOrder] : [];
@@ -23637,6 +23738,7 @@
           code,
           title,
           participantsCount: Number.isFinite(cnt) && cnt > 0 ? cnt : "",
+          teamLabel: savePool.hasFilter ? "" : savedTeamLabel,
           centerMemberId: cData.centerMemberId,
           centerName: cData.centerName,
           centerMemberIds: cData.centerMemberIds,
