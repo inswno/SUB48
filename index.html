@@ -22429,15 +22429,26 @@
             const cIds = Array.isArray(cs.memberIds) ? cs.memberIds.filter(Boolean) : [];
             const cnt = cIds.length || posInt(cs.participantsCount);
             let couplingTeamLabel = "";
-            if (cIds.length > 0) {
+            const explicitCsTeam = normalizeEventTeamLabelValue(cs.teamLabel || cs.team || cs.targetTeam || "");
+            if (explicitCsTeam) {
+              couplingTeamLabel = explicitCsTeam;
+            } else if (cIds.length > 0) {
+              const uniqueActiveIds = new Set();
               const tSet = new Set();
+              let hasNonActiveMember = false;
               cIds.forEach(cid => {
                 const mm = (members || []).find(x => x.id === cid);
-                if (mm && mm.currentTeam && mm.currentTeam !== "Graduated") tSet.add(mm.currentTeam);
+                if (mm && isActiveMember(mm) && mm.currentTeam && mm.currentTeam !== "Graduated") {
+                  uniqueActiveIds.add(mm.id);
+                  tSet.add(mm.currentTeam);
+                } else if (mm) {
+                  hasNonActiveMember = true;
+                }
               });
-              if (tSet.size === 1) {
+              if (tSet.size === 1 && !hasNonActiveMember) {
                 const onlyTeam = [...tSet][0];
-                if (EVENT_TEAM_LABELS.includes(onlyTeam) && (cnt >= 12 || (activeTeamTotals[onlyTeam] > 0 && cnt === activeTeamTotals[onlyTeam]))) {
+                const teamTotal = activeTeamTotals[onlyTeam] || 0;
+                if (EVENT_TEAM_LABELS.includes(onlyTeam) && teamTotal > 0 && uniqueActiveIds.size === teamTotal) {
                   couplingTeamLabel = onlyTeam;
                 }
               }
