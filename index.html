@@ -5473,6 +5473,8 @@
       if (portalSettings.referenceDate === iso) return;
       portalSettings.referenceDate = iso;
       const dt = getEffectiveReferenceDate();
+      didInitScheduleMonthFromRef = true;
+      hasLoadedPortalSettingsOnce = true;
       uiState.scheduleYear = dt.getFullYear();
       uiState.scheduleMonth = dt.getMonth();
       const shfSync = typeof syncShuffleTeamByReferenceDate === "function"
@@ -10492,6 +10494,8 @@
     let serverRevision = 0;
     let isApplyingRemoteSync = false;
     let hasCompletedInitialHydrate = false;
+    let hasLoadedPortalSettingsOnce = false;
+    let didInitScheduleMonthFromRef = false;
     let initialHydrateError = "";
     let hydrateRetryCount = 0;
     let hydrateRetryTimerId = null;
@@ -11013,20 +11017,27 @@
         const wasServerMode = backendMode === "server";
         backendMode = "server";
         if (!wasServerMode) initRealtimeServerStream();
+        const prevRev = serverRevision;
+        const prevSheetRev = Number(sheetConfig.gasRevision) || 0;
+        const wasHydrated = hasCompletedInitialHydrate;
         serverRevision = Number(data.revision) || 0;
+        const nextSheetRev = Number(data.sheet?.sheetRevision) || 0;
         hasCompletedInitialHydrate = true;
         initialHydrateError = "";
         hydrateRetryCount = 0;
         if (data.sheet) applyServerSheetMeta(data.sheet);
+        const isUnchangedSnapshot = !refresh && wasHydrated && serverRevision === prevRev && nextSheetRev === prevSheetRev;
         if (data.snapshot && typeof data.snapshot === "object") {
-          isApplyingRemoteSync = true;
-          try {
-            applyPulledFullSnapshot(data.snapshot);
-          } finally {
-            isApplyingRemoteSync = false;
+          if (!isUnchangedSnapshot) {
+            isApplyingRemoteSync = true;
+            try {
+              applyPulledFullSnapshot(data.snapshot);
+            } finally {
+              isApplyingRemoteSync = false;
+            }
+            rerenderAllPortalViews();
           }
-          rerenderAllPortalViews();
-        } else {
+        } else if (!wasHydrated) {
           renderMembers();
         }
         const localMemberCount = Array.isArray(members) ? members.length : 0;
@@ -12084,14 +12095,21 @@
         shuffleDraft = syncShuffleDraftWithActiveMembers(parsed.shuffleDraft);
       }
       if (parsed.portalSettings && typeof parsed.portalSettings === "object" && typeof portalSettings !== "undefined") {
+        const prevRefDate = String(portalSettings.referenceDate || "");
+        const nextRefDate = typeof normalizeReferenceDateIso === "function"
+          ? normalizeReferenceDateIso(parsed.portalSettings.referenceDate)
+          : "";
         portalSettings = {
-          referenceDate: typeof normalizeReferenceDateIso === "function"
-            ? normalizeReferenceDateIso(parsed.portalSettings.referenceDate)
-            : ""
+          referenceDate: nextRefDate
         };
-        const effDt = getEffectiveReferenceDate();
-        uiState.scheduleYear = effDt.getFullYear();
-        uiState.scheduleMonth = effDt.getMonth();
+        const refDateChangedRemotely = hasLoadedPortalSettingsOnce && prevRefDate !== nextRefDate;
+        hasLoadedPortalSettingsOnce = true;
+        if (!didInitScheduleMonthFromRef || refDateChangedRemotely) {
+          didInitScheduleMonthFromRef = true;
+          const effDt = getEffectiveReferenceDate();
+          uiState.scheduleYear = effDt.getFullYear();
+          uiState.scheduleMonth = effDt.getMonth();
+        }
       }
       if (typeof syncShuffleTeamByReferenceDate === "function") {
         syncShuffleTeamByReferenceDate({ silent: true });
@@ -16488,6 +16506,7 @@
       let m = uiState.scheduleMonth + delta;
       while (m < 0) { m += 12; y--; }
       while (m > 11) { m -= 12; y++; }
+      didInitScheduleMonthFromRef = true;
       uiState.scheduleYear = y;
       uiState.scheduleMonth = m;
       renderSchedule();
@@ -16496,6 +16515,7 @@
 
     function goScheduleToday() {
       const now = getEffectiveReferenceDate();
+      didInitScheduleMonthFromRef = true;
       uiState.scheduleYear = now.getFullYear();
       uiState.scheduleMonth = now.getMonth();
       renderSchedule();
