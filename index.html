@@ -9102,21 +9102,22 @@
       return out;
     }
 
-    function renderCenterInlineLinksHtml(entries, emptyLabel = "-") {
+    function renderCenterInlineLinksHtml(entries, emptyLabel = "-", eventDateRaw = "") {
       if (!entries || !entries.length) {
         return `<strong class="text-[#17231D]">${escapeHtml(emptyLabel)}</strong>`;
       }
       return entries.map((ce, idx) => {
         const sep = idx > 0 ? `<span class="text-[#7A8A82] font-bold">-</span>` : "";
         if (ce.member) {
-          const st = getTeamStyle(ce.member.currentTeam);
-          return `${sep}<button type="button" onclick="openMemberDetailModal('${ce.member.id}')" class="inline-flex items-center gap-0.5 font-bold hover:underline cursor-pointer" style="color:${st.hex}" title="${escapeHtml(ce.member.fullName)} (${escapeHtml(ce.member.currentTeam)})">${getTeamIconSvg(ce.member.currentTeam, 'w-3.5 h-3.5')}<span>${escapeHtml(ce.name)}</span></button>`;
+          const teamAtDate = eventDateRaw ? getMemberTeamAtDate(ce.member, eventDateRaw) : ce.member.currentTeam;
+          const st = getTeamStyle(teamAtDate);
+          return `${sep}<button type="button" onclick="openMemberDetailModal('${ce.member.id}')" class="inline-flex items-center gap-0.5 font-bold hover:underline cursor-pointer" style="color:${st.hex}" title="${escapeHtml(ce.member.fullName)} (${escapeHtml(teamAtDate)})">${getTeamIconSvg(teamAtDate, 'w-3.5 h-3.5')}<span>${escapeHtml(ce.name)}</span></button>`;
         }
         return `${sep}<strong class="text-[#17231D]">${escapeHtml(ce.name)}</strong>`;
       }).join("");
     }
 
-    function renderParticipantChips(memberIds, centerMemberIds = "") {
+    function renderParticipantChips(memberIds, centerMemberIds = "", eventDateRaw = "") {
       const ids = normalizeMemberIdList(memberIds);
       const centerSet = new Set(
         Array.isArray(centerMemberIds)
@@ -9136,14 +9137,15 @@
       return `
         <div class="flex flex-wrap gap-1 pt-1.5">
           ${sorted.map(m => {
-            const st = getTeamStyle(m.currentTeam);
+            const teamAtDate = eventDateRaw ? getMemberTeamAtDate(m, eventDateRaw) : m.currentTeam;
+            const st = getTeamStyle(teamAtDate);
             const isC = centerSet.has(m.id);
             return `
               <button
                 type="button"
                 onclick="openMemberDetailModal('${m.id}')"
                 class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold cursor-pointer hover:opacity-85 transition-opacity ${isC ? 'ring-1 ring-[#D9A31E] bg-[#FFF8E1] text-[#6E4D00]' : st.chip}"
-                title="${escapeHtml(m.fullName)} · ${escapeHtml(m.currentTeam)}${isC ? ' (Center)' : ''}"
+                title="${escapeHtml(m.fullName)} · ${escapeHtml(teamAtDate)}${isC ? ' (Center)' : ''}"
               >
                 <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${st.hex}"></span>
                 <span>${escapeHtml(m.nickName || m.fullName)}${isC ? ' ★' : ''}</span>
@@ -9283,7 +9285,7 @@
                           <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#F6E4AE] text-[#8C6200] text-[9.5px] font-extrabold tabular-nums shrink-0" title="Main Song">01</span>
                           <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 min-w-0">
                             <span class="font-display font-bold text-[12px] text-[#17231D] leading-snug truncate max-w-full" title="${escapeHtml(rel.mainSong.title)}">${escapeHtml(rel.mainSong.title)}</span>
-                            ${mainCenterEntries.length ? `<span class="inline-flex items-center gap-1 text-[10.5px] leading-tight shrink-0 max-w-full" onclick="event.stopPropagation()" title="${escapeHtml(mainCenterEntries.map(c => c.fullName).join('-'))}"><span class="text-[#C9A84C] text-[9px]" aria-hidden="true">·</span>${renderCenterInlineLinksHtml(mainCenterEntries, "-")}</span>` : ""}
+                            ${mainCenterEntries.length ? `<span class="inline-flex items-center gap-1 text-[10.5px] leading-tight shrink-0 max-w-full" onclick="event.stopPropagation()" title="${escapeHtml(mainCenterEntries.map(c => c.fullName).join('-'))}"><span class="text-[#C9A84C] text-[9px]" aria-hidden="true">·</span>${renderCenterInlineLinksHtml(mainCenterEntries, "-", rel.releaseDate)}</span>` : ""}
                           </div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
@@ -9300,7 +9302,8 @@
                             ${unifiedIds.map((mid, idx) => {
                               const bm = members.find(mm => mm.id === mid);
                               if (!bm) return "";
-                              const bst = getTeamStyle(bm.currentTeam);
+                              const teamAtRel = getMemberTeamAtDate(bm, rel.releaseDate);
+                              const bst = getTeamStyle(teamAtRel);
                               const isC = mainCenterIdSet.has(bm.id);
                               const inBlock = idx < rawBlockIds.length;
                               return `
@@ -9308,7 +9311,7 @@
                                   type="button"
                                   onclick="openMemberDetailModal('${bm.id}')"
                                   class="inline-flex items-center gap-1 px-1.5 py-[2px] rounded-md text-[9.5px] font-semibold cursor-pointer hover:opacity-85 transition-opacity tabular-nums ${isC ? 'ring-1 ring-[#D9A31E] bg-[#FFF6DA] text-[#6E4D00]' : 'bg-white border border-[#E2ECE6] text-[#17231D]'}"
-                                  title="${inBlock ? `Posisi ${idx + 1}: ` : ''}${escapeHtml(bm.fullName)} (${escapeHtml(bm.currentTeam)})${isC ? ' · Center' : ''}"
+                                  title="${inBlock ? `Posisi ${idx + 1}: ` : ''}${escapeHtml(bm.fullName)} (${escapeHtml(teamAtRel)})${isC ? ' · Center' : ''}"
                                 >
                                   ${inBlock ? `<span class="font-extrabold text-[#51625A]">${idx + 1}.</span>` : ''}
                                   <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${bst.hex}"></span>
@@ -9317,7 +9320,7 @@
                               `;
                             }).join("")}
                           </div>
-                        ` : renderParticipantChips(mainIds, [...mainCenterIdSet])}
+                        ` : renderParticipantChips(mainIds, [...mainCenterIdSet], rel.releaseDate)}
                       </div>
                     </details>
                   </div>
@@ -9342,7 +9345,7 @@
                                     <span class="text-[9.5px] font-bold text-[#7A8A82] tabular-nums w-4 shrink-0">0${i + 2}</span>
                                     <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0 min-w-0 flex-1">
                                       <span class="font-semibold text-[11px] text-[#17231D] leading-snug truncate max-w-full" title="${escapeHtml(cs.title)}">${escapeHtml(cs.title)}</span>
-                                      ${csCenterEntries.length ? `<span class="inline-flex items-center gap-1 text-[10px] leading-tight shrink-0 max-w-full truncate" onclick="event.stopPropagation()" title="${escapeHtml(csCenterEntries.map(c => c.fullName).join('-'))}"><span class="text-[#C3D2CA] text-[9px]" aria-hidden="true">·</span>${renderCenterInlineLinksHtml(csCenterEntries, "-")}</span>` : ""}
+                                      ${csCenterEntries.length ? `<span class="inline-flex items-center gap-1 text-[10px] leading-tight shrink-0 max-w-full truncate" onclick="event.stopPropagation()" title="${escapeHtml(csCenterEntries.map(c => c.fullName).join('-'))}"><span class="text-[#C3D2CA] text-[9px]" aria-hidden="true">·</span>${renderCenterInlineLinksHtml(csCenterEntries, "-", rel.releaseDate)}</span>` : ""}
                                     </div>
                                   </div>
                                   <div class="flex items-center gap-1 shrink-0">
@@ -9351,7 +9354,7 @@
                                   </div>
                                 </summary>
                                 <div class="px-2.5 pb-2 pt-1 border-t border-[#EDF3F0] bg-[#FAFDFB]">
-                                  ${renderParticipantChips(cIds, csCenterIds)}
+                                  ${renderParticipantChips(cIds, csCenterIds, rel.releaseDate)}
                                 </div>
                               </details>
                             </li>
@@ -10152,8 +10155,25 @@
     function addCouplingSongRow() {
       const list = document.getElementById("coupling-editor-list");
       if (!list) return;
+      const existingRows = list.querySelectorAll(".coupling-editor-row").length;
+      let seed = { participantsCount: 12, memberIds: [] };
+      if (existingRows === 0 && typeof getLatestSskFutureGirlsForNextRelease === "function") {
+        const relDateVal = document.querySelector("form input[name='releaseDate']")?.value || getEffectiveReferenceDateIso();
+        const fgInfo = getLatestSskFutureGirlsForNextRelease(relDateVal);
+        if (fgInfo && fgInfo.memberIds.length) {
+          const cMem = members.find(m => m.id === fgInfo.memberIds[0]);
+          seed = {
+            title: fgInfo.defaultTitle,
+            centerMemberId: fgInfo.memberIds[0],
+            centerName: cMem ? (cMem.nickName || cMem.fullName) : "",
+            memberIds: [...fgInfo.memberIds],
+            participantsCount: fgInfo.memberIds.length
+          };
+          showToast(`Coupling Song 1 otomatis diisi Future Girls (${fgInfo.memberIds.length} member) dari ${fgInfo.ed.title}.`, "info");
+        }
+      }
       const wrapper = document.createElement("div");
-      wrapper.innerHTML = createCouplingRowHtml({ participantsCount: 12, memberIds: [] }, getCurrentModalMainSenbatsuIdSet());
+      wrapper.innerHTML = createCouplingRowHtml(seed, getCurrentModalMainSenbatsuIdSet());
       list.appendChild(wrapper.firstElementChild);
       refreshCouplingSenbatsuIndicators();
     }
@@ -10190,7 +10210,27 @@
       syncCenterHistoryToMembers();
       const isEdit = Boolean(id);
       const rel = isEdit ? releases.find(x => x.id === id) : (prefill || null);
-      const couplingSeed = rel && Array.isArray(rel.couplingSongs) ? rel.couplingSongs : [{ title: "", centerMemberId: "", participantsCount: 12, memberIds: [] }];
+      const defaultReleaseDateIso = isEdit
+        ? formatDateToInputISO(rel?.releaseDate)
+        : (formatDateToInputISO(rel?.releaseDate) || getEffectiveReferenceDateIso());
+      let couplingSeed = rel && Array.isArray(rel.couplingSongs) ? rel.couplingSongs : [{ title: "", centerMemberId: "", participantsCount: 12, memberIds: [] }];
+      let autoFgNotice = "";
+      if (!isEdit && (!rel || !Array.isArray(rel.couplingSongs) || !rel.couplingSongs.length) && typeof getLatestSskFutureGirlsForNextRelease === "function") {
+        const fgInfo = getLatestSskFutureGirlsForNextRelease(defaultReleaseDateIso);
+        if (fgInfo && fgInfo.memberIds.length) {
+          const cMem = members.find(m => m.id === fgInfo.memberIds[0]);
+          couplingSeed = [{
+            title: fgInfo.defaultTitle,
+            centerMemberId: fgInfo.memberIds[0],
+            centerName: cMem ? (cMem.nickName || cMem.fullName) : "",
+            memberIds: [...fgInfo.memberIds],
+            participantsCount: fgInfo.memberIds.length
+          }];
+          autoFgNotice = fgInfo.promotedCount > 0
+            ? `Coupling Song 1 otomatis diisi Future Girls (${fgInfo.memberIds.length} member · ${fgInfo.promotedCount} rank naik menggantikan grad/resign) dari ${fgInfo.ed.title}.`
+            : `Coupling Song 1 otomatis diisi Future Girls (${fgInfo.memberIds.length} member) dari ${fgInfo.ed.title}.`;
+        }
+      }
       const activeIdSet = new Set(members.filter(isActiveMember).map(m => m.id));
       const mainIds = normalizeMemberIdList(rel?.mainSong?.memberIds).filter(mid => activeIdSet.has(mid));
       const mainCountVal = mainIds.length > 0 ? mainIds.length : (rel?.mainSong?.participantsCount || 16);
@@ -10201,9 +10241,6 @@
         if (!initialBlocking.includes(mid)) initialBlocking.push(mid);
       });
       uiState.modalBlockingOrder = initialBlocking;
-      const defaultReleaseDateIso = isEdit
-        ? formatDateToInputISO(rel?.releaseDate)
-        : (formatDateToInputISO(rel?.releaseDate) || getEffectiveReferenceDateIso());
 
       const mainSenbatsuSet = new Set(mainIds);
       mainCenterEntries.forEach(ce => {
@@ -10311,6 +10348,9 @@
         renderMainBlockingEditor();
       }
       refreshCouplingSenbatsuIndicators();
+      if (autoFgNotice) {
+        showToast(autoFgNotice, "info");
+      }
     }
 
     function readCheckedMemberIds(pickerEl) {
@@ -16667,7 +16707,8 @@
                 ${bdays.map(b => {
                   const eligible = isMemberEligibleForSeitansai(b.member);
                   const scheduled = eligible && monthAll.some(s => s.showType === "Seitansai" && s.seitansaiMemberId === b.member.id);
-                  const st = getTeamStyle(b.member.currentTeam);
+                  const bdayIso = `${y}-${String(m + 1).padStart(2, "0")}-${String(b.day).padStart(2, "0")}`;
+                  const st = getTeamStyle(getMemberTeamAtDate(b.member, bdayIso));
                   return `
                     <span class="inline-flex items-center gap-1.5 tabular-nums">
                       <span class="font-semibold" style="color:${st.hex}">${escapeHtml(b.member.nickName || b.member.fullName)}</span>
@@ -19881,7 +19922,8 @@
                 ${bdays.map(b => {
                   const eligible = isMemberEligibleForSeitansai(b.member);
                   const scheduled = eligible && monthTheaterAll.some(s => s.showType === "Seitansai" && s.seitansaiMemberId === b.member.id);
-                  const st = getTeamStyle(b.member.currentTeam);
+                  const bdayIso = `${y}-${String(m + 1).padStart(2, "0")}-${String(b.day).padStart(2, "0")}`;
+                  const st = getTeamStyle(getMemberTeamAtDate(b.member, bdayIso));
                   return `
                     <span class="inline-flex items-center gap-1.5 tabular-nums">
                       <span class="font-semibold" style="color:${st.hex}">${escapeHtml(b.member.nickName || b.member.fullName)}</span>
@@ -19937,7 +19979,7 @@
               const lineupMems = sortAgendaLineupByBlocking(rawLineupMems, slObj, item.blockingLineupType || "");
               const showDebutMap = debutMap.get(item.id) || new Map();
               const teamBreakdown = THEATER_ACTIVE_TEAMS
-                .map(t => ({ t, cnt: lineupMems.filter(x => x.currentTeam === t).length }))
+                .map(t => ({ t, cnt: lineupMems.filter(x => normalizeTeamName(getMemberTeamAtDate(x, item.date)) === t).length }))
                 .filter(x => x.cnt > 0)
                 .map(x => `${formatShortTeamTag(x.t)} ${x.cnt}`)
                 .join(" · ");
@@ -20271,24 +20313,75 @@
       return { day, monthIdx: month - 1, label: `${day} ${mShort}` };
     }
 
-    function getMemberTeamAtDate(member, isoDate) {
+    function getMemberTeamAtDate(member, rawDate) {
       if (!member) return "";
       const fallback = String(member.currentTeam || "");
+      const isoDate = formatDateToInputISO(rawDate || "");
       if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return fallback;
+
       const hist = Array.isArray(member.teamHistory) ? member.teamHistory : [];
       const dated = [];
+      const seenKeys = new Set();
       let undatedInitial = "";
+      let earliestFromTeam = "";
+
+      const pushDated = (dIso, teamVal) => {
+        const t = String(teamVal || "").trim();
+        if (!dIso || !/^\d{4}-\d{2}-\d{2}$/.test(dIso) || !t) return;
+        const k = `${dIso}|${t}`;
+        if (seenKeys.has(k)) return;
+        seenKeys.add(k);
+        dated.push({ date: dIso, team: t });
+      };
+
       hist.forEach(h => {
         if (!h || !h.team) return;
         const t = String(h.team).trim();
         const dIso = formatDateToInputISO(h.date || "");
         if (dIso && /^\d{4}-\d{2}-\d{2}$/.test(dIso)) {
-          dated.push({ date: dIso, team: t });
-        } else if (!undatedInitial) {
+          pushDated(dIso, t);
+        } else if (!undatedInitial && t !== "Graduated") {
           undatedInitial = t;
         }
       });
-      if (!dated.length) return fallback;
+
+      // Also cross-check shuffleHistory moves (both applied and pending dated moves)
+      let earliestMoveDate = "9999-99-99";
+      if (typeof shuffleHistory !== "undefined" && Array.isArray(shuffleHistory)) {
+        shuffleHistory.forEach(rec => {
+          if (!rec || rec.status === "cancelled" || !Array.isArray(rec.moves)) return;
+          const dIso = formatDateToInputISO(rec.dateIso || rec.dateLabel || "");
+          if (!dIso || !/^\d{4}-\d{2}-\d{2}$/.test(dIso)) return;
+          rec.moves.forEach(mv => {
+            if (!mv || mv.memberId !== member.id) return;
+            const toT = String(mv.toTeam || "").trim();
+            const fromT = String(mv.fromTeam || "").trim();
+            if (fromT && fromT !== "Graduated" && dIso < earliestMoveDate) {
+              earliestMoveDate = dIso;
+              earliestFromTeam = fromT;
+            }
+            if (toT) pushDated(dIso, toT);
+          });
+        });
+      }
+
+      if (!dated.length) {
+        if (undatedInitial && fallback && undatedInitial !== fallback && typeof shuffleHistory !== "undefined" && Array.isArray(shuffleHistory)) {
+          let teamFormedIso = "9999-99-99";
+          shuffleHistory.forEach(rec => {
+            if (!rec || rec.status === "cancelled" || !Array.isArray(rec.moves)) return;
+            const dIso = formatDateToInputISO(rec.dateIso || rec.dateLabel || "");
+            if (!dIso || !/^\d{4}-\d{2}-\d{2}$/.test(dIso)) return;
+            if (rec.moves.some(mv => mv && String(mv.toTeam || "").trim() === fallback)) {
+              if (dIso < teamFormedIso) teamFormedIso = dIso;
+            }
+          });
+          if (teamFormedIso !== "9999-99-99" && isoDate < teamFormedIso) {
+            return undatedInitial;
+          }
+        }
+        return fallback;
+      }
       dated.sort((a, b) => a.date.localeCompare(b.date));
       let activeTeam = undatedInitial || "";
       for (const h of dated) {
@@ -20299,6 +20392,8 @@
         }
       }
       if (activeTeam) return activeTeam;
+      if (earliestFromTeam) return earliestFromTeam;
+      if (isoDate < dated[0].date) return "Trainee";
       return fallback === "Graduated" ? (getMemberPrevActiveTeam(member) || "") : fallback;
     }
 
@@ -22323,9 +22418,10 @@
                                 if (!mObj) {
                                   return `<td class="p-1.5"><button type="button" onclick="openMngSlotModal('${selected.id}', ${li}, '${escapeHtml(ses.id)}', '${srcArg}')" class="mng-empty-btn">+ Isi</button></td>`;
                                 }
-                                const st = getTeamStyle(mObj.currentTeam);
-                                const matchTeam = tf === "all" || mObj.currentTeam === tf;
-                                const matchQ = !q || [mObj.fullName, mObj.nickName, mObj.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
+                                const teamAtDay = getMemberTeamAtDate(mObj, day.date);
+                                const st = getTeamStyle(teamAtDay);
+                                const matchTeam = tf === "all" || normalizeTeamName(teamAtDay) === tf;
+                                const matchQ = !q || [mObj.fullName, mObj.nickName, teamAtDay].some(v => String(v || "").toLowerCase().includes(q));
                                 const dimmed = !matchTeam || !matchQ;
                                 const isSold = slot.status === "Sold Out";
                                 const thConflicts = findMemberTheaterConflicts(mObj.id, day.date, ses.time);
@@ -22338,7 +22434,7 @@
                                       onclick="openMngSlotModal('${selected.id}', ${li}, '${escapeHtml(ses.id)}', '${srcArg}')"
                                       class="mng-slot-btn ${isSold ? 'is-soldout' : ''} ${dimmed ? 'opacity-25' : ''} ${hasThConflict ? 'ring-2 ring-[#E11D48]' : ''}"
                                       style="background-color:${st.hex};"
-                                      title="${escapeHtml(`${mObj.fullName} (${mObj.currentTeam}) · ${slot.status}${slot.note ? ' · ' + slot.note : ''}${thTip}`)}"
+                                      title="${escapeHtml(`${mObj.fullName} (${teamAtDay}) · ${slot.status}${slot.note ? ' · ' + slot.note : ''}${thTip}`)}"
                                     >
                                       <span class="font-display font-bold text-[11.5px] leading-tight truncate">${escapeHtml(mObj.nickName || mObj.fullName)}</span>
                                       <span class="text-[9.5px] opacity-90 leading-tight truncate">${hasThConflict ? '⚠ Bentrok Teater' : `${escapeHtml(slot.status)}${slot.note ? ' · ' + escapeHtml(slot.note) : ''}`}</span>
@@ -22423,9 +22519,10 @@
                       if (!mObj) {
                         return `<td class="p-1.5"><button type="button" onclick="openMngSlotModal('${selected.id}', ${li}, '${escapeHtml(ses.id)}', '${srcArg}')" class="mng-empty-btn">+ Isi</button></td>`;
                       }
-                      const st = getTeamStyle(mObj.currentTeam);
-                      const matchTeam = tf === "all" || mObj.currentTeam === tf;
-                      const matchQ = !q || [mObj.fullName, mObj.nickName, mObj.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
+                      const teamAtEv = getMemberTeamAtDate(mObj, selected.date);
+                      const st = getTeamStyle(teamAtEv);
+                      const matchTeam = tf === "all" || normalizeTeamName(teamAtEv) === tf;
+                      const matchQ = !q || [mObj.fullName, mObj.nickName, teamAtEv].some(v => String(v || "").toLowerCase().includes(q));
                       const dimmed = !matchTeam || !matchQ;
                       const isSold = slot.status === "Sold Out";
                       const thConflicts = findMemberTheaterConflicts(mObj.id, selected.date, ses.time);
@@ -22438,7 +22535,7 @@
                             onclick="openMngSlotModal('${selected.id}', ${li}, '${escapeHtml(ses.id)}', '${srcArg}')"
                             class="mng-slot-btn ${isSold ? 'is-soldout' : ''} ${dimmed ? 'opacity-25' : ''} ${hasThConflict ? 'ring-2 ring-[#E11D48]' : ''}"
                             style="background-color:${st.hex};"
-                            title="${escapeHtml(`${mObj.fullName} (${mObj.currentTeam}) · ${slot.status}${slot.note ? ' · ' + slot.note : ''}${thTip}`)}"
+                            title="${escapeHtml(`${mObj.fullName} (${teamAtEv}) · ${slot.status}${slot.note ? ' · ' + slot.note : ''}${thTip}`)}"
                           >
                             <span class="font-display font-bold text-[11.5px] leading-tight truncate">${escapeHtml(mObj.nickName || mObj.fullName)}</span>
                             <span class="text-[9.5px] opacity-90 leading-tight truncate">${hasThConflict ? '⚠ Bentrok Teater' : `${escapeHtml(slot.status)}${slot.note ? ' · ' + escapeHtml(slot.note) : ''}`}</span>
@@ -22976,7 +23073,7 @@
                       }
                       const cHtml = cEntries.length
                         ? cEntries.map(ce => {
-                            const st = ce.member ? getTeamStyle(ce.member.currentTeam) : null;
+                            const st = ce.member ? getTeamStyle(getMemberTeamAtDate(ce.member, ev.date)) : null;
                             return `<span style="${st ? 'color:' + st.hex : 'color:#5A6F64'}">${escapeHtml(ce.name)}</span>`;
                           }).join(`<span class="text-[#7A8A82] font-bold">-</span>`)
                         : `<span class="text-[#7A8C83]">—</span>`;
@@ -24423,7 +24520,7 @@
       return allGens.filter(item => !debuted.has(item.gen) || (normCurrent && item.gen === normCurrent));
     }
 
-    function getEventFilterPoolFromConfig({ isDebut = false, debutGen = "", isTeamEvent = false, targetTeam = "" } = {}) {
+    function getEventFilterPoolFromConfig({ isDebut = false, debutGen = "", isTeamEvent = false, targetTeam = "", eventDate = "" } = {}) {
       const normGen = isDebut ? normalizeEventGenValue(debutGen) : "";
       const normTeam = isTeamEvent && targetTeam ? normalizeTeamName(targetTeam) : "";
       const hasDebut = Boolean(isDebut && normGen);
@@ -24434,7 +24531,10 @@
         poolMembers = poolMembers.filter(m => normalizeEventGenValue(m.gen) === normGen);
       }
       if (hasTeam) {
-        poolMembers = poolMembers.filter(m => normalizeTeamName(m.currentTeam) === normTeam);
+        poolMembers = poolMembers.filter(m => {
+          const teamVal = eventDate ? getMemberTeamAtDate(m, eventDate) : m.currentTeam;
+          return normalizeTeamName(teamVal) === normTeam;
+        });
       }
       const labelParts = [];
       if (hasDebut) labelParts.push(`Debut Gen ${normGen}`);
@@ -25694,7 +25794,8 @@
             isDebut: Boolean(ev.isDebut),
             debutGen: ev.debutGen || "",
             isTeamEvent: Boolean(ev.isTeamEvent),
-            targetTeam: ev.targetTeam || ""
+            targetTeam: ev.targetTeam || "",
+            eventDate: ev.date || ""
           });
       uiState.eventBlockTarget = { eventId, trackId, source: store.source };
       uiState.eventBlockOrder = normalizeMemberIdList(tr.blockingOrder)
@@ -25794,7 +25895,8 @@
               </div>
               <div id="evb-picker" class="flex flex-wrap gap-1.5 max-h-52 overflow-y-auto p-1">
                 ${activeMembers.map(m => {
-                  const st = getTeamStyle(m.currentTeam);
+                  const teamAtEv = getMemberTeamAtDate(m, ev.date);
+                  const st = getTeamStyle(teamAtEv);
                   const age = calculateAge(m.dob);
                   const evTimeRange = getConcertEventTimeRange(ev);
                   const busyHits = ev.date ? findAllConcertBlockingConflicts([m.id], ev.date, ev.id, store.source, evTimeRange) : [];
@@ -25804,8 +25906,8 @@
                   const busyHint = isBusy ? ` [Sibuk: ${busyHits[0].shortLabel}]` : "";
                   const btnTitle = lockBtn
                     ? `Bentrok jadwal: ${busyHits.map(h => h.label).join("; ")}`
-                    : `${m.fullName} (${m.currentTeam})${age !== null ? ` · ${age} thn` : ''}`;
-                  return `<button type="button" data-team="${escapeHtml(m.currentTeam)}" ${lockBtn ? `disabled title="${escapeHtml(btnTitle)}"` : `title="${escapeHtml(btnTitle)}" onclick="addEventBlockingMember('${escapeHtml(m.id)}')"`} class="evb-pick-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${lockBtn ? 'border-[#F3B2C2] bg-[#FFF1F5] text-[#B91B46] opacity-70 cursor-not-allowed' : 'border-[#DCE8E1] bg-white hover:bg-[#EAF6EF] cursor-pointer'}" ${lockBtn ? '' : `style="color:${st.hex}"`}><span>${escapeHtml(m.nickName || m.fullName)}</span>${age !== null ? `<span class="px-1 py-[0.5px] rounded bg-[#EEF4F0] text-[#4D6358] text-[9px] font-semibold tabular-nums leading-none" title="${age} tahun">${age}</span>` : ''}${escapeHtml(busyHint)}</button>`;
+                    : `${m.fullName} (${teamAtEv})${age !== null ? ` · ${age} thn` : ''}`;
+                  return `<button type="button" data-team="${escapeHtml(teamAtEv)}" ${lockBtn ? `disabled title="${escapeHtml(btnTitle)}"` : `title="${escapeHtml(btnTitle)}" onclick="addEventBlockingMember('${escapeHtml(m.id)}')"`} class="evb-pick-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${lockBtn ? 'border-[#F3B2C2] bg-[#FFF1F5] text-[#B91B46] opacity-70 cursor-not-allowed' : 'border-[#DCE8E1] bg-white hover:bg-[#EAF6EF] cursor-pointer'}" ${lockBtn ? '' : `style="color:${st.hex}"`}><span>${escapeHtml(m.nickName || m.fullName)}</span>${age !== null ? `<span class="px-1 py-[0.5px] rounded bg-[#EEF4F0] text-[#4D6358] text-[9px] font-semibold tabular-nums leading-none" title="${age} tahun">${age}</span>` : ''}${escapeHtml(busyHint)}</button>`;
                 }).join("")}
               </div>
             </div>
@@ -25894,10 +25996,13 @@
         wrap.innerHTML = `<span class="text-[11px] text-[#7A8C83]">Klik nama member di bawah untuk menambahkan ke bloking.</span>`;
         return;
       }
+      const evTarget = uiState.eventBlockTarget;
+      const evObj = evTarget ? getConcertStore(evTarget.source || "events").getList().find(x => x.id === evTarget.eventId) : null;
+      const evDateForTeam = evObj?.date || "";
       wrap.innerHTML = order.map((mid, idx) => {
         const m = members.find(x => x.id === mid);
         if (!m) return "";
-        const st = getTeamStyle(m.currentTeam);
+        const st = getTeamStyle(evDateForTeam ? getMemberTeamAtDate(m, evDateForTeam) : m.currentTeam);
         const age = calculateAge(m.dob);
         const isC = centerSet.has(mid);
         return `
@@ -26011,7 +26116,8 @@
           isDebut: Boolean(ev.isDebut),
           debutGen: ev.debutGen || "",
           isTeamEvent: Boolean(ev.isTeamEvent),
-          targetTeam: ev.targetTeam || ""
+          targetTeam: ev.targetTeam || "",
+          eventDate: ev.date || ""
         });
         if (cfgPool && cfgPool.poolIds instanceof Set) {
           cfgPool.poolIds.forEach(id => ids.add(id));
@@ -27371,7 +27477,8 @@
                           : (diffHomeLane
                             ? ` [Jalur tetap: ${diffHomeLane}]`
                             : (others.length ? ` [Sesi lain: ${others.map(o => o.sessionLabel).join(", ")}]` : "")))));
-                  return `<option value="${escapeHtml(m.id)}" data-theater-conflict="${escapeHtml(theaterSummary)}" data-concert-conflict="${escapeHtml(concertSummary)}" data-conflict="${escapeHtml(conflictSummary)}" data-break-conflict="${escapeHtml(breakSummary)}" data-home-lane="${escapeHtml(homeLaneSummary)}" data-other="${escapeHtml(otherSummary)}" ${isLockedHard ? 'disabled' : ''} ${cur.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)}${escapeHtml(senTag)}${escapeHtml(rankTag)})${escapeHtml(labelExtra)}</option>`;
+                  const teamAtSes = getMemberTeamAtDate(m, sesDate);
+                  return `<option value="${escapeHtml(m.id)}" data-theater-conflict="${escapeHtml(theaterSummary)}" data-concert-conflict="${escapeHtml(concertSummary)}" data-conflict="${escapeHtml(conflictSummary)}" data-break-conflict="${escapeHtml(breakSummary)}" data-home-lane="${escapeHtml(homeLaneSummary)}" data-other="${escapeHtml(otherSummary)}" ${isLockedHard ? 'disabled' : ''} ${cur.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(teamAtSes)}${escapeHtml(senTag)}${escapeHtml(rankTag)})${escapeHtml(labelExtra)}</option>`;
                 }).join("")}
               </select>
             </div>
@@ -27486,7 +27593,7 @@
       const ev = store.getList().find(x => x.id === evId);
       if (!ev) return;
       const tf = store.getTeamFilter();
-      const pool = members.filter(m => isActiveMember(m) && (tf === "all" || m.currentTeam === tf));
+      const pool = members.filter(m => isActiveMember(m) && (tf === "all" || normalizeTeamName(getMemberTeamAtDate(m, ev?.date)) === tf));
       if (!pool.length) {
         showToast("Tidak ada member aktif yang sesuai filter team.", "error");
         return;
@@ -27582,8 +27689,8 @@
         }
         return copy;
       };
-      const isTraineeMember = (m) => String(m?.currentTeam || "").trim().toLowerCase() === "trainee";
-      const getTeamKey = (m) => String(m?.currentTeam || "Lainnya").trim() || "Lainnya";
+      const isTraineeMember = (m) => String(getMemberTeamAtDate(m, ev?.date) || "").trim().toLowerCase() === "trainee";
+      const getTeamKey = (m) => String(getMemberTeamAtDate(m, ev?.date) || "Lainnya").trim() || "Lainnya";
       const getGenKey = (m) => Number(m?.gen) || 0;
       const randRank = new Map();
       shuffleArr(pool).forEach((m, idx) => randRank.set(m.id, idx));
@@ -27811,8 +27918,22 @@
     const SSK_TIER_META = [
       { id: "senbatsu", label: "Senbatsu", short: "SB", hex: "#00A86B", soft: "#EAF7F1", dark: "#0C6442" },
       { id: "undergirls", label: "Undergirls", short: "UG", hex: "#F33A6A", soft: "#FDEEF3", dark: "#B91B46" },
-      { id: "nextgirls", label: "Next Girls", short: "NG", hex: "#111E6C", soft: "#ECEFFA", dark: "#111E6C" }
+      { id: "nextgirls", label: "Next Girls", short: "NG", hex: "#111E6C", soft: "#ECEFFA", dark: "#111E6C" },
+      { id: "futuregirls", label: "Future Girls", short: "FG", hex: "#6D28D9", soft: "#F3EEFF", dark: "#5B21B6" }
     ];
+
+    function getSskDynamicSnhPreset(activeCountOpt = null) {
+      const count = activeCountOpt !== null
+        ? Math.max(0, Number(activeCountOpt) || 0)
+        : (Array.isArray(members) ? members.filter(m => isActiveMember(m)).length : 0);
+      if (count > 64) {
+        return { senbatsu: 12, undergirls: 12, nextgirls: 12, futuregirls: 12, label: "12/12/12/12", total: 48, activeCount: count };
+      }
+      if (count >= 48) {
+        return { senbatsu: 12, undergirls: 12, nextgirls: 12, futuregirls: 0, label: "12/12/12", total: 36, activeCount: count };
+      }
+      return { senbatsu: 12, undergirls: 12, nextgirls: 0, futuregirls: 0, label: "12/12", total: 24, activeCount: count };
+    }
 
     function normalizeSousenkyoFormat(rawFmt) {
       const clampInt = (v, lo, hi, def) => {
@@ -27822,15 +27943,16 @@
         return Math.max(lo, Math.min(hi, n));
       };
       return {
-        senbatsu: clampInt(rawFmt?.senbatsu, 1, 64, 16),
-        undergirls: clampInt(rawFmt?.undergirls, 0, 64, 16),
-        nextgirls: clampInt(rawFmt?.nextgirls, 0, 64, 16)
+        senbatsu: clampInt(rawFmt?.senbatsu, 1, 64, 12),
+        undergirls: clampInt(rawFmt?.undergirls, 0, 64, 12),
+        nextgirls: clampInt(rawFmt?.nextgirls, 0, 64, 0),
+        futuregirls: clampInt(rawFmt?.futuregirls, 0, 64, 0)
       };
     }
 
     function getSskTotalSlots(ed) {
       const f = normalizeSousenkyoFormat(ed?.format);
-      return f.senbatsu + f.undergirls + f.nextgirls;
+      return f.senbatsu + f.undergirls + f.nextgirls + f.futuregirls;
     }
 
     function getSskTiersForEdition(ed) {
@@ -27848,42 +27970,408 @@
       return tiers;
     }
 
+    // Resolves promoted active lineup for a tier when any ranked member graduates/resigns
+    function getEffectiveSskPromotedRanking(ed) {
+      if (!ed || !Array.isArray(ed.entries)) {
+        return { orderedIds: [], exitedEntries: [], promotedFromNonRank: [] };
+      }
+      const total = getSskTotalSlots(ed);
+      const sorted = [...ed.entries].sort((a, b) => a.rank - b.rank);
+      const activeIds = [];
+      const exitedEntries = [];
+      const seen = new Set();
+
+      sorted.forEach(en => {
+        if (!en?.memberId) return;
+        const m = members.find(x => x.id === en.memberId);
+        if (!m) return;
+        if (isActiveMember(m)) {
+          if (!seen.has(m.id)) {
+            seen.add(m.id);
+            activeIds.push(m.id);
+          }
+        } else {
+          exitedEntries.push({ rank: en.rank, memberId: m.id, member: m });
+        }
+      });
+
+      const promotedFromNonRank = [];
+      if (exitedEntries.length > 0 && activeIds.length < total) {
+        const nrList = Array.isArray(ed.nonRankEntries) ? ed.nonRankEntries : [];
+        for (const nr of nrList) {
+          if (activeIds.length >= total) break;
+          if (!nr?.memberId || seen.has(nr.memberId)) continue;
+          const m = members.find(x => x.id === nr.memberId);
+          if (m && isActiveMember(m)) {
+            seen.add(m.id);
+            activeIds.push(m.id);
+            promotedFromNonRank.push(m.id);
+          }
+        }
+      }
+      return { orderedIds: activeIds.slice(0, total), exitedEntries, promotedFromNonRank };
+    }
+
+    function getEffectiveSskTierLineup(ed, tierId) {
+      const tiers = getSskTiersForEdition(ed);
+      const tier = tiers.find(t => t.id === tierId);
+      if (!tier) return { memberIds: [], promotedCount: 0, exitedCount: 0 };
+      const promo = getEffectiveSskPromotedRanking(ed);
+      const slice = promo.orderedIds.slice(tier.start - 1, tier.end);
+      return {
+        memberIds: slice,
+        promotedCount: promo.exitedEntries.length,
+        exitedCount: promo.exitedEntries.length
+      };
+    }
+
+    function getLatestSskFutureGirlsForNextRelease(releaseDateIso = "") {
+      if (!Array.isArray(sousenkyoList) || !sousenkyoList.length) return null;
+      const refTs = releaseDateIso ? (parseFlexibleDate(releaseDateIso)?.getTime() ?? null) : null;
+      const indexed = sousenkyoList
+        .map((item, origIdx) => ({
+          item,
+          origIdx,
+          ts: parseFlexibleDate(item?.date)?.getTime() ?? null
+        }))
+        .filter(x => x.item && (Number(x.item.format?.futuregirls) || 0) > 0)
+        .filter(x => refTs === null || x.ts === null || x.ts <= refTs)
+        .sort((a, b) => {
+          if (a.ts !== null && b.ts !== null && a.ts !== b.ts) return b.ts - a.ts;
+          return a.origIdx - b.origIdx;
+        });
+
+      const ed = indexed[0]?.item || null;
+      if (!ed) return null;
+      const edTs = parseFlexibleDate(ed.date)?.getTime() ?? null;
+      const alreadyUsed = (Array.isArray(releases) ? releases : []).some(rel => {
+        if (!rel) return false;
+        const rTs = parseFlexibleDate(rel.releaseDate)?.getTime() ?? null;
+        if (edTs !== null && rTs !== null && rTs < edTs) return false;
+        const couplings = Array.isArray(rel.couplingSongs) ? rel.couplingSongs : [];
+        return couplings.some(cs => /future\s*girls/i.test(String(cs?.title || "")) &&
+          (!ed.title || String(cs?.title || "").toLowerCase().includes(String(ed.title).toLowerCase()) || (edTs !== null && rTs !== null && rTs >= edTs)));
+      });
+      if (alreadyUsed) return null;
+
+      const res = getEffectiveSskTierLineup(ed, "futuregirls");
+      if (!res.memberIds.length) return null;
+      return {
+        ed,
+        memberIds: res.memberIds,
+        promotedCount: res.promotedCount,
+        defaultTitle: `Future Girls (${ed.title})`
+      };
+    }
+
+    function applySskRankPromotionForExits(edId) {
+      const ed = sousenkyoList.find(x => x.id === edId);
+      if (!ed) return;
+      const promo = getEffectiveSskPromotedRanking(ed);
+      if (!promo.exitedEntries.length) {
+        showToast("Tidak ada member grad/resign di dalam peringkat edisi ini.", "info");
+        return;
+      }
+      const total = getSskTotalSlots(ed);
+      const sortedEntries = [...ed.entries].sort((a, b) => a.rank - b.rank);
+      for (let i = 0; i < total; i++) {
+        if (sortedEntries[i]) {
+          sortedEntries[i].memberId = promo.orderedIds[i] || "";
+        }
+      }
+      // Remove exited members and newly promoted members from Non-Rank
+      const removedIds = new Set([
+        ...promo.exitedEntries.map(x => x.memberId),
+        ...promo.promotedFromNonRank
+      ]);
+      if (Array.isArray(ed.nonRankEntries)) {
+        ed.nonRankEntries = ed.nonRankEntries.filter(en => {
+          if (!en || !en.memberId || removedIds.has(en.memberId)) return false;
+          const m = members.find(x => x.id === en.memberId);
+          return m ? isActiveMember(m) : false;
+        });
+      }
+      recalculateSskVotesStrictlyDescending(ed, { mode: "assign" });
+      saveSousenkyoData();
+      renderSousenkyoView();
+      showToast(`${promo.exitedEntries.length} member grad/resign dikeluarkan & peringkat otomatis naik mengisi posisi (poin diperbarui).`, "success");
+    }
+
     function getSskTierForRank(rank, ed) {
       const tiers = getSskTiersForEdition(ed);
       return tiers.find(t => rank >= t.start && rank <= t.end) || tiers[0] || { ...SSK_TIER_META[0], count: 16, start: 1, end: 16, centerRank: 1 };
     }
 
-    function getSskMemberWeight(m) {
-      if (!m) return 1;
-      const sum = getMemberCenterSummary(m);
-      const sb = sum.senbatsuCount || 0;
-      const mc = (sum.mainList || []).length;
-      const cp = Math.min(sum.couplingParticipantCount || 0, 6);
-      const capBonus = (m.isSub48Captain ? 2.2 : 0) + (m.isTeamCaptain ? 1.2 : 0);
-      const setlistBonus = sum.hasSetlist ? 1.1 : 0;
-      // High Senbatsu frequency strongly raises probability of staying in Senbatsu
-      return Math.max(0.6, 1 + sb * 3.8 + mc * 2.5 + cp * 0.45 + capBonus + setlistBonus);
+    function getSskEditionChronoIndex(ed) {
+      if (!ed || !Array.isArray(sousenkyoList) || !sousenkyoList.length) return 0;
+      const indexed = sousenkyoList.map((item, origIdx) => ({
+        id: item?.id,
+        origIdx,
+        ts: parseFlexibleDate(item?.date)?.getTime() ?? null
+      }));
+      indexed.sort((a, b) => {
+        if (a.ts !== null && b.ts !== null && a.ts !== b.ts) return a.ts - b.ts;
+        return b.origIdx - a.origIdx;
+      });
+      const pos = indexed.findIndex(x => x.id === ed.id);
+      return pos >= 0 ? pos : 0;
     }
 
-    // Efraimidis-Spirakis weighted sampling without replacement
-    function weightedShuffleMembers(memberPool) {
+    function buildSskMemberPerfStatsMap(ed = null) {
+      const cutoffTs = ed?.date ? (parseFlexibleDate(ed.date)?.getTime() ?? null) : null;
+      const cutoffIso = ed?.date ? formatDateToInputISO(ed.date) : "";
+
+      // 1. Senbatsu appearances (respecting edition cutoff date when available)
+      const sbCounts = new Map();
+      const relList = (typeof releases !== "undefined" && Array.isArray(releases)) ? releases : [];
+      const hasDatedReleases = relList.some(r => r && r.mainSong && Array.isArray(r.mainSong.blockingOrder) && r.mainSong.blockingOrder.length > 0);
+      if (hasDatedReleases) {
+        relList.forEach(rel => {
+          if (!rel) return;
+          if (cutoffTs !== null && rel.date) {
+            const rTs = parseFlexibleDate(rel.date)?.getTime() ?? null;
+            if (rTs !== null && rTs > cutoffTs) return;
+          }
+          const mainOrder = Array.isArray(rel?.mainSong?.blockingOrder) ? rel.mainSong.blockingOrder : [];
+          const partIds = Array.isArray(rel?.mainSong?.senbatsuMemberIds) ? rel.mainSong.senbatsuMemberIds : mainOrder;
+          new Set(partIds.map(String).filter(Boolean)).forEach(mid => {
+            sbCounts.set(mid, (sbCounts.get(mid) || 0) + 1);
+          });
+        });
+      }
+
+      // 2. Theater show counts (unique shows per member up to cutoff date)
+      const showCounts = new Map();
+      const schList = (typeof theaterSchedules !== "undefined" && Array.isArray(theaterSchedules)) ? theaterSchedules : [];
+      schList.forEach(s => {
+        if (!s) return;
+        const dIso = formatDateToInputISO(s.date || "");
+        if (cutoffIso && dIso && dIso > cutoffIso) return;
+        const lineup = new Set((Array.isArray(s.lineupMemberIds) ? s.lineupMemberIds : []).map(String).filter(Boolean));
+        lineup.forEach(mid => showCounts.set(mid, (showCounts.get(mid) || 0) + 1));
+      });
+
+      // 3. Sold Out events counts (MnG, 2SHOT, Online Talking multi-day, Birthday MnG/2SHOT)
+      const soldOutCounts = new Map();
+      const scanSoldOutList = (list) => {
+        (Array.isArray(list) ? list : []).forEach(ev => {
+          if (!ev || !ev.slots || typeof ev.slots !== "object") return;
+          const isOtMulti = typeof isMultiDayOtEvent === "function" && isMultiDayOtEvent(ev);
+          if (isOtMulti) {
+            const allowedSesIds = new Set();
+            ev.days.forEach(day => {
+              const dIso = formatDateToInputISO(day?.date || "");
+              if (!cutoffIso || !dIso || dIso <= cutoffIso) {
+                (Array.isArray(day?.sessions) ? day.sessions : []).forEach(sx => {
+                  if (sx?.id) allowedSesIds.add(String(sx.id));
+                });
+              }
+            });
+            Object.entries(ev.slots).forEach(([slotKey, slotVal]) => {
+              if (!slotVal || !slotVal.memberId) return;
+              if (!/sold\s*out/i.test(String(slotVal.status || ""))) return;
+              const sesId = String(slotKey).split("|")[1] || "";
+              if (allowedSesIds.size && !allowedSesIds.has(sesId)) return;
+              const mid = String(slotVal.memberId);
+              soldOutCounts.set(mid, (soldOutCounts.get(mid) || 0) + 1);
+            });
+          } else {
+            const dIso = formatDateToInputISO(ev.date || "");
+            if (cutoffIso && dIso && dIso > cutoffIso) return;
+            Object.values(ev.slots).forEach(slotVal => {
+              if (!slotVal || !slotVal.memberId) return;
+              if (!/sold\s*out/i.test(String(slotVal.status || ""))) return;
+              const mid = String(slotVal.memberId);
+              soldOutCounts.set(mid, (soldOutCounts.get(mid) || 0) + 1);
+            });
+          }
+        });
+      };
+      scanSoldOutList(typeof mngEvents !== "undefined" ? mngEvents : []);
+      scanSoldOutList(typeof birthdayMngEvents !== "undefined" ? birthdayMngEvents : []);
+
+      const map = new Map();
+      (Array.isArray(members) ? members : []).forEach(m => {
+        if (!m || !m.id) return;
+        const sum = getMemberCenterSummary(m);
+        const senbatsuCount = Math.max(sbCounts.get(m.id) || 0, Number(sum.senbatsuCount) || 0);
+        const totalShows = showCounts.get(m.id) || 0;
+        const soldOutCount = soldOutCounts.get(m.id) || 0;
+        const mainCenterCount = Array.isArray(sum.mainList) ? sum.mainList.length : 0;
+        map.set(m.id, {
+          senbatsuCount,
+          totalShows,
+          soldOutCount,
+          mainCenterCount,
+          tooltip: `SB ${senbatsuCount}× · Show ${totalShows}× · SO ${soldOutCount}×`
+        });
+      });
+      return map;
+    }
+
+    function getSskMemberWeight(m, perfMapOpt = null) {
+      if (!m) return 1;
+      const st = perfMapOpt?.get(m.id) || null;
+      const sb = st ? st.senbatsuCount : (getMemberCenterSummary(m).senbatsuCount || 0);
+      const shows = st ? st.totalShows : 0;
+      const so = st ? st.soldOutCount : 0;
+      // Priority: 1. Senbatsu -> 2. Theater Show -> 3. Sold Out Events
+      return Math.max(0.6, 1 + sb * 8.0 + shows * 0.09 + so * 0.25);
+    }
+
+    // Controlled randomization following priority: Senbatsu -> Show Teater -> Sold Out Events
+    function weightedShuffleBySskPerf(memberPool, perfMap) {
+      if (!Array.isArray(memberPool) || !memberPool.length) return [];
+      const maxShows = Math.max(1, ...memberPool.map(m => perfMap.get(m.id)?.totalShows || 0));
+      const maxSo = Math.max(1, ...memberPool.map(m => perfMap.get(m.id)?.soldOutCount || 0));
       return memberPool
         .map(m => {
-          const w = getSskMemberWeight(m);
-          const u = Math.max(Math.random(), 1e-6);
-          return { m, key: Math.pow(u, 1 / w) };
+          const st = perfMap.get(m.id) || { senbatsuCount: 0, totalShows: 0, soldOutCount: 0 };
+          // Tiered score keeps strict hierarchy: SB >> Show >> Sold Out, with subtle election variance inside peers
+          const baseScore = (st.senbatsuCount * 1000) + ((st.totalShows / maxShows) * 180) + ((st.soldOutCount / maxSo) * 45);
+          const jitter = (Math.random() - 0.5) * 130;
+          return { m, score: baseScore + jitter, sb: st.senbatsuCount, shows: st.totalShows, so: st.soldOutCount };
         })
-        .sort((a, b) => b.key - a.key)
+        .sort((a, b) => (b.score - a.score) || (b.sb - a.sb) || (b.shows - a.shows) || (b.so - a.so))
         .map(x => x.m);
     }
 
-    function generateSskVotesForRank(rank, total) {
+    // Efraimidis-Spirakis weighted sampling without replacement (kept for backward compatibility)
+    function weightedShuffleMembers(memberPool) {
+      const perfMap = buildSskMemberPerfStatsMap(null);
+      return weightedShuffleBySskPerf(memberPool, perfMap);
+    }
+
+    function fisherYatesShuffle(arr) {
+      const out = [...arr];
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      return out;
+    }
+
+    function getSskKami7LockInfo(ed) {
+      const prevInfo = getSskPreviousRankInfo(ed);
+      const activeSet = new Set(members.filter(m => isActiveMember(m) && !isMemberJoinedAfterSskDate(m, ed)).map(m => m.id));
+      const prevKami7 = [];
+      if (prevInfo?.prevEd) {
+        for (let r = 1; r <= 7; r++) {
+          const en = (prevInfo.prevEd.entries || []).find(x => x.rank === r);
+          if (en?.memberId && activeSet.has(en.memberId) && !prevKami7.includes(en.memberId)) {
+            prevKami7.push(en.memberId);
+          }
+        }
+      }
+      // Fallback: if no previous SSK exists, treat current #1-#7 as the Kami 7 anchor
+      if (!prevKami7.length && ed?.entries) {
+        for (let r = 1; r <= 7; r++) {
+          const en = ed.entries.find(x => x.rank === r);
+          if (en?.memberId && activeSet.has(en.memberId) && !prevKami7.includes(en.memberId)) {
+            prevKami7.push(en.memberId);
+          }
+        }
+      }
+      const curRank1 = ed?.entries?.find(x => x.rank === 1)?.memberId || "";
+      const curRank2 = ed?.entries?.find(x => x.rank === 2)?.memberId || "";
+      const top1Id = (curRank1 && activeSet.has(curRank1)) ? curRank1 : (prevKami7[0] || "");
+      let top2Id = (curRank2 && activeSet.has(curRank2) && curRank2 !== top1Id) ? curRank2 : "";
+      if (!top2Id) {
+        top2Id = prevKami7.find(id => id !== top1Id) || "";
+      }
+      const topFixedSet = new Set([top1Id, top2Id].filter(Boolean));
+      const kami7ShufflePoolIds = prevKami7.filter(id => !topFixedSet.has(id));
+      return {
+        prevInfo,
+        prevKami7Ids: prevKami7,
+        top1Id,
+        top2Id,
+        kami7ShufflePoolIds
+      };
+    }
+
+    function generateSskVotesForRank(rank, total, ed = null) {
       const t = Math.max(1, total);
       const progress = (rank - 1) / Math.max(1, t - 1);
-      // Realistic power-law idol election dropoff (#1 far ahead, Kami 7 tight, lower tiers flatter)
-      const base = Math.round(42000 * Math.pow(1 - progress * 0.90, 2.35) + 450);
-      const jitter = Math.round((Math.random() - 0.5) * Math.max(180, base * 0.08));
-      return Math.max(120, base + jitter);
+      // SNH48-inspired election curve with edition-over-edition growth
+      const edIdx = ed ? getSskEditionChronoIndex(ed) : 0;
+      const growthFactor = 1 + Math.min(edIdx, 10) * 0.14;
+      const crownBoost = rank === 1 ? 1.16 : (rank === 2 ? 1.05 : (rank <= 7 ? 1.01 : 0.94));
+      const base = Math.round((46000 * Math.pow(1 - progress * 0.89, 2.28) + 520) * growthFactor * crownBoost);
+      const jitter = Math.round((Math.random() - 0.5) * Math.max(120, base * 0.04));
+      return Math.max(200, base + jitter);
+    }
+
+    // Guarantees strictly descending votes from rank #1 down to the lowest filled slot
+    function recalculateSskVotesStrictlyDescending(ed, { mode = "assign", anchorRank = 0 } = {}) {
+      if (!ed || !Array.isArray(ed.entries)) return;
+      const total = getSskTotalSlots(ed);
+      const sorted = [...ed.entries].sort((a, b) => a.rank - b.rank);
+      const filled = sorted.filter(e => e.memberId && members.some(m => m.id === e.memberId));
+      sorted.forEach(e => {
+        if (!e.memberId || !members.some(m => m.id === e.memberId)) e.votes = 0;
+      });
+      if (!filled.length) return;
+
+      if (mode === "enforce" && anchorRank >= 1) {
+        const anchorIdx = filled.findIndex(e => e.rank === anchorRank);
+        if (anchorIdx >= 0) {
+          const anchorVal = Math.max(100, Math.round(Number(filled[anchorIdx].votes) || generateSskVotesForRank(filled[anchorIdx].rank, total, ed)));
+          filled[anchorIdx].votes = anchorVal;
+          // Ensure strictly higher above
+          for (let i = anchorIdx - 1; i >= 0; i--) {
+            const minGap = Math.max(50, Math.round(filled[i + 1].votes * 0.03));
+            const cur = Math.round(Number(filled[i].votes) || 0);
+            if (cur <= filled[i + 1].votes) {
+              filled[i].votes = filled[i + 1].votes + minGap;
+            }
+          }
+          // Ensure strictly lower below
+          for (let i = anchorIdx + 1; i < filled.length; i++) {
+            const minGap = Math.max(40, Math.round(filled[i - 1].votes * 0.03));
+            const cur = Math.round(Number(filled[i].votes) || 0);
+            if (cur <= 0 || cur >= filled[i - 1].votes) {
+              filled[i].votes = Math.max(10, filled[i - 1].votes - minGap);
+            }
+          }
+          // Final pass if tail clamped to 10
+          for (let i = filled.length - 2; i >= 0; i--) {
+            if (filled[i].votes <= filled[i + 1].votes) filled[i].votes = filled[i + 1].votes + 10;
+          }
+          return;
+        }
+      }
+
+      // Assign mode: fresh SNH48-scaled strictly descending points matching latest rank
+      let prevVotes = Infinity;
+      filled.forEach((e, idx) => {
+        const ideal = generateSskVotesForRank(e.rank, total, ed);
+        const minStep = idx === 0 ? 0 : Math.max(60, Math.round(prevVotes * (e.rank <= 7 ? 0.045 : 0.032)));
+        const maxAllowed = idx === 0 ? ideal : Math.max(10, prevVotes - minStep);
+        const v = idx === 0 ? Math.max(200, ideal) : Math.max(10, Math.min(ideal, maxAllowed));
+        e.votes = v;
+        prevVotes = v;
+      });
+      // Safety backward pass to guarantee strict monotonicity even for very large editions
+      for (let i = filled.length - 2; i >= 0; i--) {
+        if (filled[i].votes <= filled[i + 1].votes) {
+          filled[i].votes = filled[i + 1].votes + 15;
+        }
+      }
+    }
+
+    function hasSskVoteAnomaly(ed) {
+      if (!ed || !Array.isArray(ed.entries)) return false;
+      const filled = [...ed.entries]
+        .filter(e => e.memberId && members.some(m => m.id === e.memberId))
+        .sort((a, b) => a.rank - b.rank);
+      if (!filled.length) return false;
+      for (let i = 0; i < filled.length; i++) {
+        const v = Number(filled[i].votes) || 0;
+        if (v <= 0) return true;
+        if (i > 0 && v >= (Number(filled[i - 1].votes) || 0)) return true;
+      }
+      return false;
     }
 
     function createInitialSousenkyo() {
@@ -27916,6 +28404,13 @@
         seenNonRank.add(mid);
         nonRankEntries.push({ memberId: mid, votes: Math.max(0, Number(en?.votes) || 0) });
       });
+      const normalizeStageList = (arr) => Array.isArray(arr)
+        ? arr
+            .filter(en => en && Number(en.rank) >= 1 && en.memberId)
+            .map(en => ({ rank: Number(en.rank), memberId: String(en.memberId), votes: Math.max(0, Number(en.votes) || 0) }))
+            .sort((a, b) => a.rank - b.rank)
+        : [];
+      const rawStages = (ed?.snhStages && typeof ed.snhStages === "object") ? ed.snhStages : {};
       return {
         id: ed?.id || `ssk_${Date.now()}_${idx}`,
         title: String(ed?.title || "Sousenkyo Baru").trim(),
@@ -27923,7 +28418,11 @@
         format,
         entries,
         nonRankEntries,
-        nonRankLocked: isNonRankLocked
+        nonRankLocked: isNonRankLocked,
+        snhStages: {
+          prelim: normalizeStageList(rawStages.prelim),
+          midterm: normalizeStageList(rawStages.midterm)
+        }
       };
     }
 
@@ -28192,9 +28691,11 @@
       return `<span class="ssk-badge ssk-badge-std">${rank}</span>`;
     }
 
-    function renderSskRowHtml(ed, entry, tier, totalSlots, isCompact, prevInfo = null) {
+    function renderSskRowHtml(ed, entry, tier, totalSlots, isCompact, prevInfo = null, perfMap = null) {
       const m = entry.memberId ? members.find(x => x.id === entry.memberId) : null;
-      const st = m ? getTeamStyle(m.currentTeam) : null;
+      const teamAtEd = m ? getMemberTeamAtDate(m, ed.date) : "";
+      const st = m ? getTeamStyle(teamAtEd) : null;
+      const perf = (m && perfMap) ? perfMap.get(m.id) : null;
       const sum = m ? getMemberCenterSummary(m) : null;
       const isSenbatsuTier = tier.id === "senbatsu";
       const isRank1 = entry.rank === 1;
@@ -28209,6 +28710,9 @@
       else if (isRank3) rowClass += " is-rank-3";
       else if (isKami7) rowClass += " is-kami7";
 
+      const prevRank = (m && prevInfo?.prevEd) ? prevInfo.rankByMemberId.get(m.id) : null;
+      const isConsecKami7 = Boolean(prevRank && prevRank <= 7 && entry.rank <= 7);
+
       let roleLabel = "";
       if (isRank1) roleLabel = `<span class="text-[9.5px] font-extrabold text-[#7D5300] shrink-0">Center</span>`;
       else if (isTierCenter) roleLabel = `<span class="text-[9.5px] font-bold shrink-0" style="color:${tier.dark}">Center ${escapeHtml(tier.short)}</span>`;
@@ -28219,9 +28723,12 @@
         : (isRank2 ? "text-[11.5px] font-extrabold text-[#172336]" : (isRank3 ? "text-[11.5px] font-extrabold text-[#374151]" : "text-[11.5px] font-semibold text-[#17231D]"));
 
       const votesText = isCompact ? formatShortVotes(entry.votes) : (entry.votes > 0 ? `${entry.votes.toLocaleString("id-ID")} suara` : "");
-      const teamText = m ? (isCompact ? escapeHtml(formatTeamShort(m.currentTeam)) : escapeHtml(m.currentTeam)) : "";
-      const sbHint = (!isCompact && sum && sum.senbatsuCount > 0) ? `<span aria-hidden="true">·</span><span class="shrink-0">SB ${sum.senbatsuCount}×</span>` : "";
+      const teamText = m ? (isCompact ? escapeHtml(formatTeamShort(teamAtEd)) : escapeHtml(teamAtEd)) : "";
+      const sbCntVal = perf ? perf.senbatsuCount : (sum?.senbatsuCount || 0);
+      const sbHint = (!isCompact && sbCntVal > 0) ? `<span aria-hidden="true">·</span><span class="shrink-0">SB ${sbCntVal}×</span>` : "";
       const prevRankBadge = m ? renderSskPrevRankBadgeHtml(prevInfo, m.id, entry.rank, isCompact, false) : "";
+      const tipPerf = perf ? ` · ${perf.tooltip}` : "";
+      const tipKami = isConsecKami7 ? " · Kami 7 Bertahan" : "";
 
       return `
         <div class="${rowClass}">
@@ -28229,7 +28736,7 @@
           <div class="min-w-0">
             ${m ? `
               <div class="flex items-center gap-1 min-w-0">
-                <button type="button" onclick="openSskSlotModal('${ed.id}', ${entry.rank})" class="font-display ${nameSize} hover:text-[#00A86B] truncate cursor-pointer text-left leading-tight" title="${escapeHtml(m.fullName)} · Klik untuk ubah member / suara">
+                <button type="button" onclick="openSskSlotModal('${ed.id}', ${entry.rank})" class="font-display ${nameSize} hover:text-[#00A86B] truncate cursor-pointer text-left leading-tight" title="${escapeHtml(m.fullName + tipPerf + tipKami)} · Klik untuk ubah member / suara">
                   ${escapeHtml(m.nickName || m.fullName)}
                 </button>
                 ${roleLabel}
@@ -28247,8 +28754,8 @@
             `}
           </div>
           <div class="ssk-row-actions shrink-0">
-            <button type="button" onclick="swapSskRank('${ed.id}', ${entry.rank}, -1)" class="ssk-move-btn" ${entry.rank === 1 ? "disabled" : ""} title="Naikkan peringkat" aria-label="Naikkan peringkat ${entry.rank}">↑</button>
-            <button type="button" onclick="swapSskRank('${ed.id}', ${entry.rank}, 1)" class="ssk-move-btn" ${entry.rank === totalSlots ? "disabled" : ""} title="Turunkan peringkat" aria-label="Turunkan peringkat ${entry.rank}">↓</button>
+            <button type="button" onclick="swapSskRank('${ed.id}', ${entry.rank}, -1)" class="ssk-move-btn" ${entry.rank === 1 ? "disabled" : ""} title="Naikkan peringkat (poin otomatis disesuaikan)" aria-label="Naikkan peringkat ${entry.rank}">↑</button>
+            <button type="button" onclick="swapSskRank('${ed.id}', ${entry.rank}, 1)" class="ssk-move-btn" ${entry.rank === totalSlots ? "disabled" : ""} title="Turunkan peringkat (poin otomatis disesuaikan)" aria-label="Turunkan peringkat ${entry.rank}">↓</button>
           </div>
         </div>
       `;
@@ -28302,12 +28809,13 @@
       sskNonRankJustShuffled = false;
 
       if (headerActions) {
+        const needsVoteSync = hasSskVoteAnomaly(ed);
         headerActions.innerHTML = `
           <button
             type="button"
             onclick="shuffleSousenkyoWeighted('${ed.id}')"
             class="ssk-icon-btn"
-            title="Acak & Refresh peringkat (berbobot histori Senbatsu)"
+            title="Acak & Refresh peringkat (#1–#2 tetap · Kami 7 tetap di #3–#7 acak · #8+ sesuai Senbatsu → Show → Sold Out)"
             aria-label="Acak dan refresh peringkat"
           >
             <svg class="${spinClass}" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -28317,7 +28825,9 @@
               <path d="M16 16h5v5"/>
             </svg>
           </button>
-          <button type="button" onclick="autoFillSousenkyo('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Isi Otomatis</button>
+          <button type="button" onclick="autoFillSousenkyo('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer" title="Isi slot kosong (prioritas Kami 7 lalu Senbatsu → Show → Sold Out) & perbarui semua poin otomatis">Isi Otomatis</button>
+          <button type="button" onclick="recalculateSskEditionVotes('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${needsVoteSync ? 'ring-1 ring-[#D99B16] text-[#8C6200] bg-[#FFFBEB]' : ''}" title="Perbarui poin/suara sesuai peringkat terbaru (#1 tertinggi menurun sampai peringkat bawah)">Hitung Poin</button>
+          <button type="button" onclick="openSskSnhStagesModal('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer" title="Simulasi & perbandingan Prelim, Midterm, dan Final">Tahapan</button>
           <button type="button" onclick="sortSousenkyoByVotes('${ed.id}')" class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Urutkan Suara</button>
           <button type="button" ${isNonRankLocked ? 'disabled aria-disabled="true"' : `onclick="shuffleSskNonRank('${ed.id}')"`} class="btn-soft px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 ${isNonRankLocked ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}" title="${isNonRankLocked ? 'List Non-Rank edisi ini sudah dikunci' : 'Generate member berpartisipasi (tanpa member baru) di luar peringkat ke list Non-Rank (tidak masuk Tracklist)'}">
             ${isNonRankLocked
@@ -28379,13 +28889,14 @@
       const isCompact = uiState.sskTierFilter === "all" && visibleTiers.length >= 3;
 
       let gridColsClass = "max-w-4xl mx-auto grid-cols-1";
-      if (visibleTiers.length === 3) gridColsClass = "grid-cols-1 md:grid-cols-2 xl:grid-cols-3";
+      if (visibleTiers.length === 4) gridColsClass = "grid-cols-1 md:grid-cols-2";
+      else if (visibleTiers.length === 3) gridColsClass = "grid-cols-1 md:grid-cols-2 xl:grid-cols-3";
       else if (visibleTiers.length === 2) gridColsClass = "grid-cols-1 lg:grid-cols-2";
 
       const filteredNonRank = validNonRankEntries.filter(en => {
         if (!q) return true;
         const m = members.find(x => x.id === en.memberId);
-        return m && [m.fullName, m.nickName, m.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
+        return m && [m.fullName, m.nickName, getMemberTeamAtDate(m, ed.date)].some(v => String(v || "").toLowerCase().includes(q));
       });
 
       const nonRankSectionHtml = showNonRank ? `
@@ -28418,7 +28929,8 @@
               ${filteredNonRank.map((en, idx) => {
                 const m = members.find(x => x.id === en.memberId);
                 if (!m) return "";
-                const st = getTeamStyle(m.currentTeam);
+                const teamAtEd = getMemberTeamAtDate(m, ed.date);
+                const st = getTeamStyle(teamAtEd);
                 const prevBadge = renderSskPrevRankBadgeHtml(prevInfo, m.id, 0, true, true);
                 const origNrPos = validNonRankEntries.findIndex(x => x.memberId === m.id) + 1;
                 const displayRank = totalSlots + (origNrPos || (idx + 1));
@@ -28430,7 +28942,7 @@
                     <div class="min-w-0 flex-1">
                       <div class="font-display text-[11.5px] font-semibold text-[#17231D] truncate leading-tight" title="${escapeHtml(m.fullName)}${statTip ? ` · ${escapeHtml(statTip)}` : ''}">${escapeHtml(m.nickName || m.fullName)}</div>
                       <div class="text-[9.5px] leading-tight flex flex-wrap items-center gap-1 mt-[1px]">
-                        <span class="font-bold" style="color:${st.hex}">${escapeHtml(formatTeamShort(m.currentTeam))}</span>
+                        <span class="font-bold" style="color:${st.hex}">${escapeHtml(formatTeamShort(teamAtEd))}</span>
                         ${prevBadge}
                       </div>
                     </div>
@@ -28448,7 +28960,60 @@
         </section>
       ` : "";
 
+      const perfMap = buildSskMemberPerfStatsMap(ed);
+      const sbTierObj = tiers.find(t => t.id === "senbatsu") || tiers[0];
+      const teamShareMap = new Map();
+      ed.entries.forEach(en => {
+        if (!en.memberId) return;
+        const m = members.find(x => x.id === en.memberId);
+        if (!m) return;
+        const t = getMemberTeamAtDate(m, ed.date) || "Lainnya";
+        const cur = teamShareMap.get(t) || { team: t, total: 0, sb: 0 };
+        cur.total++;
+        if (sbTierObj && en.rank >= sbTierObj.start && en.rank <= sbTierObj.end) cur.sb++;
+        teamShareMap.set(t, cur);
+      });
+      const teamShareList = [...teamShareMap.values()].sort((a, b) => b.sb - a.sb || b.total - a.total);
+      let risingStar = null;
+      let kami7KeptCount = 0;
+      if (prevInfo?.prevEd) {
+        ed.entries.forEach(en => {
+          if (!en.memberId) return;
+          const pRank = prevInfo.rankByMemberId.get(en.memberId);
+          if (pRank && pRank <= 7 && en.rank <= 7) kami7KeptCount++;
+          if (pRank) {
+            const climb = pRank - en.rank;
+            if (climb > 0 && (!risingStar || climb > risingStar.climb)) {
+              const m = members.find(x => x.id === en.memberId);
+              if (m) risingStar = { name: m.nickName || m.fullName, climb, from: pRank, to: en.rank };
+            }
+          }
+        });
+      }
+      const prelimCnt = Array.isArray(ed.snhStages?.prelim) ? ed.snhStages.prelim.length : 0;
+      const midtermCnt = Array.isArray(ed.snhStages?.midterm) ? ed.snhStages.midterm.length : 0;
+      const exitPromoCheck = getEffectiveSskPromotedRanking(ed);
+      const exitedCnt = exitPromoCheck.exitedEntries.length;
+      const snhSummaryStripHtml = showRanked && (teamShareList.length > 0 || prevInfo?.prevEd || exitedCnt > 0) ? `
+        <div class="glass-shell rounded-[16px] px-3.5 py-2 mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#4C6257]">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span class="font-bold text-[#17231D]">Dominasi Tim:</span>
+            ${teamShareList.map(ts => {
+              const st = getTeamStyle(ts.team);
+              return `<span class="inline-flex items-center gap-1 tabular-nums"><span class="w-2 h-2 rounded-full" style="background:${st.hex}"></span><strong style="color:${st.hex}">${escapeHtml(formatTeamShort(ts.team))}</strong> ${ts.sb} SB / ${ts.total}</span>`;
+            }).join('<span class="text-[#C7D6CE]" aria-hidden="true">·</span>')}
+          </div>
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
+            ${exitedCnt > 0 ? `<button type="button" onclick="applySskRankPromotionForExits('${ed.id}')" class="px-2 py-0.5 rounded-full bg-[#FFF0F4] text-[#B91B46] border border-[#F5CEDB] font-bold hover:bg-[#FDE2EA] cursor-pointer" title="Ada ${exitedCnt} member grad/resign di peringkat. Klik untuk menaikkan peringkat di bawahnya & menarik pengganti dari Non-Rank.">⚠ ${exitedCnt} Grad/Resign · Naikkan Rank</button>` : ""}
+            ${prevInfo?.prevEd ? `<span>Kami 7 Bertahan: <strong class="text-[#0C6442]">${kami7KeptCount}/7</strong></span>` : ""}
+            ${risingStar ? `<span class="text-[#C7D6CE]" aria-hidden="true">·</span><span>Rising Star: <strong class="text-[#0C6442]">${escapeHtml(risingStar.name)} ▲${risingStar.climb}</strong></span>` : ""}
+            ${(prelimCnt || midtermCnt) ? `<span class="text-[#C7D6CE]" aria-hidden="true">·</span><button type="button" onclick="openSskSnhStagesModal('${ed.id}')" class="text-[#111E6C] font-bold hover:underline cursor-pointer">Prelim ${prelimCnt} · Midterm ${midtermCnt}</button>` : ""}
+          </div>
+        </div>
+      ` : "";
+
       viewport.innerHTML = `
+        ${snhSummaryStripHtml}
         ${showRanked ? `
           <div class="grid ${gridColsClass} gap-3 items-start">
             ${visibleTiers.map(tier => {
@@ -28457,7 +29022,7 @@
                 .filter(e => {
                   if (!q) return true;
                   const m = e.memberId ? members.find(x => x.id === e.memberId) : null;
-                  return m && [m.fullName, m.nickName, m.currentTeam].some(v => String(v || "").toLowerCase().includes(q));
+                  return m && [m.fullName, m.nickName, getMemberTeamAtDate(m, ed.date)].some(v => String(v || "").toLowerCase().includes(q));
                 });
 
               const splitIdx = Math.ceil(tierRows.length / 2);
@@ -28476,11 +29041,11 @@
                   ${tierRows.length ? `
                     <div class="grid ${useTwoCols ? 'grid-cols-1 sm:grid-cols-2 sm:divide-x divide-[#E8EFEA]' : 'grid-cols-1'}">
                       <div class="ssk-col-list min-w-0">
-                        ${leftCol.map(entry => renderSskRowHtml(ed, entry, tier, totalSlots, isCompact, prevInfo)).join("")}
+                        ${leftCol.map(entry => renderSskRowHtml(ed, entry, tier, totalSlots, isCompact, prevInfo, perfMap)).join("")}
                       </div>
                       ${useTwoCols ? `
                         <div class="ssk-col-list min-w-0 border-t sm:border-t-0 border-[#E8EFEA]">
-                          ${rightCol.map(entry => renderSskRowHtml(ed, entry, tier, totalSlots, isCompact, prevInfo)).join("")}
+                          ${rightCol.map(entry => renderSskRowHtml(ed, entry, tier, totalSlots, isCompact, prevInfo, perfMap)).join("")}
                         </div>
                       ` : ""}
                     </div>
@@ -28493,7 +29058,7 @@
         ${nonRankSectionHtml}
         <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <p class="text-[11px] text-[#60756A] text-center flex-1">
-            #1 Juara &amp; Center · #2 Silver · #3 Bronze · #4–#7 Kami 7 · Klik nama untuk ubah slot · Acak otomatis memberi bobot lebih besar untuk langganan Senbatsu · Non-Rank tidak ikut generate ke Tracklist
+            #1–#2 Tetap · #3–#7 Kami 7 tetap di Kami 7 (acak) · #8+ Urut &amp; acak sesuai Senbatsu → Show → Sold Out Events · Poin selalu diperbarui otomatis menurun dari #1 sampai terbawah
           </p>
           ${sousenkyoList.length > 1 ? `<button type="button" onclick="deleteSousenkyoEdition('${ed.id}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#9A4258] hover:bg-[#FDECEF] hover:text-[#B91B46] cursor-pointer transition-colors shrink-0" title="Hapus edisi ${escapeHtml(ed.title)}" aria-label="Hapus edisi ${escapeHtml(ed.title)}"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span>Hapus Edisi</span></button>` : ""}
         </div>
@@ -28506,7 +29071,8 @@
       const sb = Math.max(1, Math.min(64, Math.floor(Number(document.getElementById("ssk-fmt-sb")?.value) || 1)));
       const ug = Math.max(0, Math.min(64, Math.floor(Number(document.getElementById("ssk-fmt-ug")?.value) || 0)));
       const ng = Math.max(0, Math.min(64, Math.floor(Number(document.getElementById("ssk-fmt-ng")?.value) || 0)));
-      const total = sb + ug + ng;
+      const fg = Math.max(0, Math.min(64, Math.floor(Number(document.getElementById("ssk-fmt-fg")?.value) || 0)));
+      const total = sb + ug + ng + fg;
       const parts = [`Senbatsu #1–#${sb} (Center #1)`];
       let cur = sb + 1;
       if (ug > 0) {
@@ -28515,16 +29081,26 @@
       }
       if (ng > 0) {
         parts.push(`Next Girls #${cur}–#${cur + ng - 1} (Center #${cur})`);
+        cur += ng;
+      }
+      if (fg > 0) {
+        parts.push(`Future Girls #${cur}–#${cur + fg - 1} (Center #${cur} · Coupling 1)`);
       }
       el.textContent = `Total ${total} peringkat · ${parts.join(" · ")}`;
     }
 
     function openSousenkyoEditionModal(editId = "") {
       const ed = editId ? sousenkyoList.find(x => x.id === editId) : null;
-      const fmt = normalizeSousenkyoFormat(ed?.format);
+      const dynPreset = getSskDynamicSnhPreset();
+      const fmt = ed ? normalizeSousenkyoFormat(ed.format) : {
+        senbatsu: dynPreset.senbatsu,
+        undergirls: dynPreset.undergirls,
+        nextgirls: dynPreset.nextgirls,
+        futuregirls: dynPreset.futuregirls
+      };
       openModal(
         ed ? "Edit Format & Edisi Sousenkyo" : "Edisi Sousenkyo Baru",
-        "Tentukan jumlah member tiap kategori di awal. Center otomatis berada di peringkat pertama kategori.",
+        `Format default otomatis sesuai member aktif (${dynPreset.activeCount} member → ${dynPreset.label}): >64 = 12/12/12/12 · 48–64 = 12/12/12 · <48 = 12/12.`,
         `
           <form onsubmit="handleSaveSousenkyoEdition(event, '${escapeHtml(ed ? ed.id : '')}')" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -28538,8 +29114,15 @@
               </div>
             </div>
             <div class="pt-1 space-y-2">
-              <p class="text-xs font-semibold text-[#3C4E45]">Format Jumlah Member (isi manual, ketik 0 jika tidak digunakan)</p>
-              <div class="grid grid-cols-3 gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs font-semibold text-[#3C4E45]">Format Jumlah Member (isi manual, ketik 0 jika tidak digunakan)</p>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="document.getElementById('ssk-fmt-sb').value=12;document.getElementById('ssk-fmt-ug').value=12;document.getElementById('ssk-fmt-ng').value=0;document.getElementById('ssk-fmt-fg').value=0;updateSskFormatPreview()" class="px-2 py-1 rounded-lg text-[10.5px] font-bold bg-[#EAF7F1] text-[#0C6442] hover:bg-[#D5EFE2] cursor-pointer">12/12</button>
+                  <button type="button" onclick="document.getElementById('ssk-fmt-sb').value=12;document.getElementById('ssk-fmt-ug').value=12;document.getElementById('ssk-fmt-ng').value=12;document.getElementById('ssk-fmt-fg').value=0;updateSskFormatPreview()" class="px-2 py-1 rounded-lg text-[10.5px] font-bold bg-[#FDEEF3] text-[#B91B46] hover:bg-[#F9DDE7] cursor-pointer">12/12/12</button>
+                  <button type="button" onclick="document.getElementById('ssk-fmt-sb').value=12;document.getElementById('ssk-fmt-ug').value=12;document.getElementById('ssk-fmt-ng').value=12;document.getElementById('ssk-fmt-fg').value=12;updateSskFormatPreview()" class="px-2 py-1 rounded-lg text-[10.5px] font-bold bg-[#F3EEFF] text-[#5B21B6] hover:bg-[#E5DCFE] cursor-pointer">12/12/12/12</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label for="ssk-fmt-sb" class="block text-[11px] font-semibold text-[#0C6442] mb-1">Senbatsu</label>
                   <input id="ssk-fmt-sb" name="fmtSenbatsu" type="number" min="1" max="64" required value="${fmt.senbatsu}" oninput="updateSskFormatPreview()" class="field-input tabular-nums" placeholder="12" />
@@ -28551,6 +29134,10 @@
                 <div>
                   <label for="ssk-fmt-ng" class="block text-[11px] font-semibold text-[#111E6C] mb-1">Next Girls</label>
                   <input id="ssk-fmt-ng" name="fmtNextgirls" type="number" min="0" max="64" required value="${fmt.nextgirls}" oninput="updateSskFormatPreview()" class="field-input tabular-nums" placeholder="0" />
+                </div>
+                <div>
+                  <label for="ssk-fmt-fg" class="block text-[11px] font-semibold text-[#5B21B6] mb-1">Future Girls</label>
+                  <input id="ssk-fmt-fg" name="fmtFuturegirls" type="number" min="0" max="64" required value="${fmt.futuregirls}" oninput="updateSskFormatPreview()" class="field-input tabular-nums" placeholder="0" />
                 </div>
               </div>
               <p id="ssk-format-preview" class="text-[11px] text-[#556B60] tabular-nums pt-0.5"></p>
@@ -28572,7 +29159,8 @@
       const format = normalizeSousenkyoFormat({
         senbatsu: fd.get("fmtSenbatsu"),
         undergirls: fd.get("fmtUndergirls"),
-        nextgirls: fd.get("fmtNextgirls")
+        nextgirls: fd.get("fmtNextgirls"),
+        futuregirls: fd.get("fmtFuturegirls")
       });
       if (editId) {
         const idx = sousenkyoList.findIndex(x => x.id === editId);
@@ -28599,7 +29187,11 @@
       saveSousenkyoData();
       closeModal();
       renderSousenkyoView();
-      showToast(`Edisi Sousenkyo disimpan (Format ${format.senbatsu}/${format.undergirls}/${format.nextgirls}).`, "success");
+      const fmtParts = [format.senbatsu, format.undergirls];
+      if (format.nextgirls > 0 || format.futuregirls > 0) fmtParts.push(format.nextgirls);
+      if (format.futuregirls > 0) fmtParts.push(format.futuregirls);
+      const fmtLbl = fmtParts.join("/");
+      showToast(`Edisi Sousenkyo disimpan (Format ${fmtLbl}).`, "success");
     }
 
     function deleteSousenkyoEdition(id) {
@@ -28620,10 +29212,11 @@
       const isTierCenter = rank === tier.centerRank;
       const activeMembers = sortMembersAlphabetically(members.filter(m => isActiveMember(m)));
       const prevInfo = getSskPreviousRankInfo(ed);
+      const perfMap = buildSskMemberPerfStatsMap(ed);
 
       openModal(
         `Peringkat #${rank} · ${tier.label}${isTierCenter ? " (Center)" : ""}`,
-        "Jika member sudah berada di peringkat lain, sistem otomatis menukar posisinya.",
+        "Jika member berubah posisi, poin seluruh peringkat otomatis diperbarui menurun dari #1 sampai terbawah.",
         `
           <form onsubmit="handleSaveSskSlot(event, '${ed.id}', ${rank})" class="space-y-4">
             <div>
@@ -28632,15 +29225,16 @@
                 <option value="">— Kosongkan Peringkat —</option>
                 ${activeMembers.map(m => {
                   const other = ed.entries.find(x => x.memberId === m.id && x.rank !== rank);
-                  const sbCnt = getMemberCenterSummary(m).senbatsuCount || 0;
+                  const p = perfMap.get(m.id) || { senbatsuCount: 0, totalShows: 0, soldOutCount: 0 };
                   const pRank = prevInfo.rankByMemberId.get(m.id);
                   const prevTxt = prevInfo.prevEd ? (pRank ? ` · Prev #${pRank}` : " · Prev NR") : "";
-                  return `<option value="${escapeHtml(m.id)}" ${entry.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(m.currentTeam)}${sbCnt > 0 ? ` · SB ${sbCnt}×` : ""}${prevTxt})${other ? ` [Sekarang #${other.rank}]` : ''}</option>`;
+                  const teamAtEd = getMemberTeamAtDate(m, ed.date);
+                  return `<option value="${escapeHtml(m.id)}" ${entry.memberId === m.id ? 'selected' : ''}>${escapeHtml(m.nickName || m.fullName)} (${escapeHtml(teamAtEd)} · SB ${p.senbatsuCount}× · Sh ${p.totalShows} · SO ${p.soldOutCount}${prevTxt})${other ? ` [Sekarang #${other.rank}]` : ''}</option>`;
                 }).join("")}
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Jumlah Suara (Opsional)</label>
+              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Jumlah Suara (Opsional — otomatis disesuaikan urutan jika member diganti)</label>
               <input name="votes" type="number" min="0" value="${escapeHtml(entry.votes || 0)}" class="field-input tabular-nums" />
             </div>
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E1EAE5]">
@@ -28662,16 +29256,25 @@
       const fd = new FormData(e.target);
       const memberId = String(fd.get("memberId") || "");
       const votes = Math.max(0, Number(fd.get("votes")) || 0);
+      const prevMemberId = String(entry.memberId || "");
+      const memberChanged = memberId !== prevMemberId;
 
       if (memberId) {
         const other = ed.entries.find(x => x.memberId === memberId && x.rank !== rank);
         if (other) {
           other.memberId = entry.memberId;
-          other.votes = entry.votes;
         }
       }
       entry.memberId = memberId;
-      entry.votes = memberId ? votes : 0;
+      if (memberChanged) {
+        // Member placement changed: recalculate points across ALL ranks strictly descending!
+        recalculateSskVotesStrictlyDescending(ed, { mode: "assign" });
+      } else {
+        entry.votes = memberId ? votes : 0;
+        if (memberId) {
+          recalculateSskVotesStrictlyDescending(ed, { mode: "enforce", anchorRank: rank });
+        }
+      }
       syncSskNonRankExclusion(ed);
       saveSousenkyoData();
       closeModal();
@@ -28687,41 +29290,220 @@
       const a = ed.entries.find(x => x.rank === rank);
       const b = ed.entries.find(x => x.rank === targetRank);
       if (!a || !b) return;
-      const tmpM = a.memberId, tmpV = a.votes;
-      a.memberId = b.memberId; a.votes = b.votes;
-      b.memberId = tmpM; b.votes = tmpV;
+      const tmpM = a.memberId;
+      a.memberId = b.memberId;
+      b.memberId = tmpM;
+      // Always recalculate points strictly matching new rank order (#1 highest descending)
+      recalculateSskVotesStrictlyDescending(ed, { mode: "assign" });
       saveSousenkyoData();
       renderSousenkyoView();
+    }
+
+    function recalculateSskEditionVotes(edId) {
+      const ed = sousenkyoList.find(x => x.id === edId);
+      if (!ed) return;
+      recalculateSskVotesStrictlyDescending(ed, { mode: "assign" });
+      saveSousenkyoData();
+      renderSousenkyoView();
+      showToast("Poin/suara diperbarui otomatis menurun dari #1 sampai peringkat terbawah.", "success");
     }
 
     function shuffleSousenkyoWeighted(edId) {
       const ed = sousenkyoList.find(x => x.id === edId);
       if (!ed) return;
-      const active = members.filter(m => isActiveMember(m));
+      const active = members.filter(m => isActiveMember(m) && !isMemberJoinedAfterSskDate(m, ed));
       if (!active.length) {
         showToast("Tidak ada member aktif untuk diacak.", "warning");
         return;
       }
-      const total = getSskTotalSlots(ed);
-      const shuffled = weightedShuffleMembers(active);
-      let prevVotes = Infinity;
-      ed.entries.forEach(entry => {
-        const mem = shuffled[entry.rank - 1] || null;
-        entry.memberId = mem ? mem.id : "";
-        if (mem) {
-          const v = Math.max(120, Math.min(prevVotes - 30, generateSskVotesForRank(entry.rank, total)));
-          entry.votes = v;
-          prevVotes = v;
-        } else {
-          entry.votes = 0;
+      const perfMap = buildSskMemberPerfStatsMap(ed);
+      const kamiInfo = getSskKami7LockInfo(ed);
+      const memById = new Map(active.map(m => [m.id, m]));
+
+      // 1. Lock #1 & #2 to their anchor positions
+      const fixedIds = new Set();
+      const finalOrder = new Array(getSskTotalSlots(ed)).fill(null);
+      if (kamiInfo.top1Id && memById.has(kamiInfo.top1Id)) {
+        finalOrder[0] = memById.get(kamiInfo.top1Id);
+        fixedIds.add(kamiInfo.top1Id);
+      }
+      if (kamiInfo.top2Id && memById.has(kamiInfo.top2Id) && !fixedIds.has(kamiInfo.top2Id)) {
+        finalOrder[1] = memById.get(kamiInfo.top2Id);
+        fixedIds.add(kamiInfo.top2Id);
+      }
+
+      // 2. Keep remaining previous Kami 7 members inside Kami 7 (#3-#7), shuffled randomly!
+      const kami3to7Members = fisherYatesShuffle(
+        kamiInfo.kami7ShufflePoolIds.filter(id => memById.has(id) && !fixedIds.has(id)).map(id => memById.get(id))
+      );
+      const kamiSet = new Set(kami3to7Members.map(m => m.id));
+
+      // 3. Remaining non-Kami-7 pool ordered/randomized by: Senbatsu -> Show Teater -> Sold Out Events
+      const restPool = weightedShuffleBySskPerf(
+        active.filter(m => !fixedIds.has(m.id) && !kamiSet.has(m.id)),
+        perfMap
+      );
+
+      // Fill #1-#2 if somehow empty (first edition with empty slots)
+      for (let i = 0; i < Math.min(2, finalOrder.length); i++) {
+        if (!finalOrder[i]) {
+          const next = kami3to7Members.shift() || restPool.shift() || null;
+          if (next) { finalOrder[i] = next; fixedIds.add(next.id); }
         }
+      }
+      // Fill #3-#7 with shuffled Kami 7 first (backfill from top of restPool only if a Kami 7 member graduated)
+      for (let i = 2; i < Math.min(7, finalOrder.length); i++) {
+        const next = kami3to7Members.shift() || restPool.shift() || null;
+        if (next) finalOrder[i] = next;
+      }
+      // Fill #8+ strictly from Senbatsu -> Show -> Sold Out weighted pool
+      for (let i = 7; i < finalOrder.length; i++) {
+        finalOrder[i] = restPool.shift() || null;
+      }
+
+      ed.entries.forEach(entry => {
+        const mem = finalOrder[entry.rank - 1] || null;
+        entry.memberId = mem ? mem.id : "";
       });
+      // Always assign strictly descending SNH48-scaled votes matching new ranks
+      recalculateSskVotesStrictlyDescending(ed, { mode: "assign" });
       syncSskNonRankExclusion(ed);
       sskJustShuffled = true;
       saveSousenkyoData();
       renderSousenkyoView();
-      const champ = shuffled[0];
-      showToast(`Peringkat diacak berbobot Senbatsu! Center #1: ${champ ? (champ.nickName || champ.fullName) : "-"}.`, "success");
+      const champ = finalOrder[0];
+      showToast(`Peringkat diacak! #1–#2 tetap, Kami 7 diacak di #3–#7, #8+ sesuai Senbatsu → Show → Sold Out. Center #1: ${champ ? (champ.nickName || champ.fullName) : "-"}.`, "success");
+    }
+
+    function generateSskStageSnapshot(edId, stageKey) {
+      const ed = sousenkyoList.find(x => x.id === edId);
+      if (!ed) return;
+      if (stageKey !== "prelim" && stageKey !== "midterm") return;
+      const active = members.filter(m => isActiveMember(m) && !isMemberJoinedAfterSskDate(m, ed));
+      const total = getSskTotalSlots(ed);
+      const perfMap = buildSskMemberPerfStatsMap(ed);
+      const kamiInfo = getSskKami7LockInfo(ed);
+      const memById = new Map(active.map(m => [m.id, m]));
+
+      // SNH48 authentic volatility: Prelim (速报) has bigger variance & surprise dark horses; Midterm (中报) converges closer to final
+      const volatility = stageKey === "prelim" ? 0.55 : 0.25;
+      const maxShows = Math.max(1, ...active.map(m => perfMap.get(m.id)?.totalShows || 0));
+      const maxSo = Math.max(1, ...active.map(m => perfMap.get(m.id)?.soldOutCount || 0));
+      const kamiSet = new Set(kamiInfo.prevKami7Ids);
+      const finalRankMap = new Map();
+      ed.entries.forEach(en => { if (en.memberId) finalRankMap.set(en.memberId, en.rank); });
+
+      const ranked = active
+        .map(m => {
+          const st = perfMap.get(m.id) || { senbatsuCount: 0, totalShows: 0, soldOutCount: 0 };
+          const fRank = finalRankMap.get(m.id);
+          const anchorBonus = fRank ? ((total + 1 - fRank) * (stageKey === "midterm" ? 90 : 40)) : 0;
+          const kamiBonus = kamiSet.has(m.id) ? (stageKey === "midterm" ? 1600 : 850) : 0;
+          const perfScore = st.senbatsuCount * 380 + (st.totalShows / maxShows) * 260 + (st.soldOutCount / maxSo) * 220;
+          const noise = (Math.random() - 0.5) * 2400 * volatility;
+          return { m, score: anchorBonus + kamiBonus + perfScore + noise };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, total);
+
+      const scale = stageKey === "prelim" ? 0.26 : 0.58;
+      let prevV = Infinity;
+      const list = ranked.map((item, idx) => {
+        const r = idx + 1;
+        const ideal = Math.max(80, Math.round(generateSskVotesForRank(r, total, ed) * scale));
+        const v = idx === 0 ? ideal : Math.max(20, Math.min(ideal, prevV - Math.max(20, Math.round(prevV * 0.03))));
+        prevV = v;
+        return { rank: r, memberId: item.m.id, votes: v };
+      });
+      if (!ed.snhStages || typeof ed.snhStages !== "object") ed.snhStages = { prelim: [], midterm: [] };
+      ed.snhStages[stageKey] = list;
+      saveSousenkyoData();
+      renderSousenkyoView();
+      openSskSnhStagesModal(edId);
+      showToast(`${stageKey === "prelim" ? "Prelim Report" : "Midterm Report"} berhasil disimulasikan!`, "success");
+    }
+
+    function openSskSnhStagesModal(edId) {
+      const ed = sousenkyoList.find(x => x.id === edId);
+      if (!ed) return;
+      if (!ed.snhStages || typeof ed.snhStages !== "object") ed.snhStages = { prelim: [], midterm: [] };
+      const prelim = Array.isArray(ed.snhStages.prelim) ? ed.snhStages.prelim : [];
+      const midterm = Array.isArray(ed.snhStages.midterm) ? ed.snhStages.midterm : [];
+      const finalList = ed.entries.filter(e => e.memberId && members.some(m => m.id === e.memberId));
+      const pMap = new Map(prelim.map(x => [x.memberId, x]));
+      const mMap = new Map(midterm.map(x => [x.memberId, x]));
+      const fMap = new Map(finalList.map(x => [x.memberId, x]));
+
+      const rows = finalList.length ? finalList : (midterm.length ? midterm : prelim);
+      const getNick = (id) => {
+        const mem = members.find(x => x.id === id);
+        return mem ? (mem.nickName || mem.fullName) : id;
+      };
+      const fmtDelta = (oldR, newR) => {
+        if (!oldR || !newR) return "";
+        const d = oldR - newR;
+        if (d > 0) return `<span class="text-[#0C6442] font-bold">▲${d}</span>`;
+        if (d < 0) return `<span class="text-[#B91B46] font-bold">▼${Math.abs(d)}</span>`;
+        return `<span class="text-[#7A8C83]">=</span>`;
+      };
+
+      openModal(
+        "Tahapan Sousenkyo",
+        `${ed.title} · Prelim → Midterm → Final`,
+        `
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#F5F9F7] border border-[#DCE8E1]">
+              <div class="text-xs text-[#42574C]">
+                <strong>Simulasi Tahapan:</strong> Simulasikan <strong>Prelim</strong> (pengumuman awal), <strong>Midterm</strong> (tengah kampanye), lalu bandingkan dengan hasil <strong>Final</strong>.
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button type="button" onclick="generateSskStageSnapshot('${ed.id}', 'prelim')" class="btn-soft px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Simulasi Prelim</button>
+                <button type="button" onclick="generateSskStageSnapshot('${ed.id}', 'midterm')" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Simulasi Midterm</button>
+              </div>
+            </div>
+            ${rows.length ? `
+              <div class="rounded-xl border border-[#E1EAE5] overflow-hidden max-h-[56vh] overflow-y-auto">
+                <table class="w-full text-xs">
+                  <thead class="bg-[#F4F9F6] text-[#4C6257] text-[10px] uppercase tracking-wider sticky top-0">
+                    <tr>
+                      <th class="text-left px-3 py-2 font-bold">Rank</th>
+                      <th class="text-left px-3 py-2 font-bold">Member</th>
+                      <th class="text-center px-2 py-2 font-bold">Prelim</th>
+                      <th class="text-center px-2 py-2 font-bold">Midterm</th>
+                      <th class="text-center px-2 py-2 font-bold">Tren Final</th>
+                      <th class="text-right px-3 py-2 font-bold">Suara Final</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#EAF1EC] tabular-nums">
+                    ${rows.map(r => {
+                      const mem = members.find(x => x.id === r.memberId);
+                      const teamAtEd = mem ? getMemberTeamAtDate(mem, ed.date) : "";
+                      const st = mem ? getTeamStyle(teamAtEd) : { hex: "#556B60" };
+                      const pe = pMap.get(r.memberId);
+                      const me = mMap.get(r.memberId);
+                      const fe = fMap.get(r.memberId);
+                      return `
+                        <tr>
+                          <td class="px-3 py-1.5 font-extrabold text-[#17231D]">#${r.rank}</td>
+                          <td class="px-3 py-1.5"><span class="font-semibold text-[#17231D]">${escapeHtml(getNick(r.memberId))}</span> ${mem ? `<span class="text-[10px] font-bold ml-1" style="color:${st.hex}">${escapeHtml(formatTeamShort(teamAtEd))}</span>` : ""}</td>
+                          <td class="px-2 py-1.5 text-center text-[#556B60]">${pe ? `#${pe.rank} <span class="text-[10px] opacity-75">(${formatShortVotes(pe.votes)})</span>` : "—"}</td>
+                          <td class="px-2 py-1.5 text-center text-[#556B60]">${me ? `#${me.rank} <span class="text-[10px] opacity-75">(${formatShortVotes(me.votes)})</span>` : "—"}</td>
+                          <td class="px-2 py-1.5 text-center">${fe && me ? fmtDelta(me.rank, fe.rank) : (fe && pe ? fmtDelta(pe.rank, fe.rank) : "—")}</td>
+                          <td class="px-3 py-1.5 text-right font-bold text-[#17231D]">${fe && fe.votes > 0 ? fe.votes.toLocaleString("id-ID") : "—"}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            ` : `<div class="p-6 text-center text-xs text-[#6A7D73]">Belum ada data peringkat atau simulasi pada edisi ini.</div>`}
+            <div class="flex items-center justify-end pt-2 border-t border-[#E1EAE5]">
+              <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Tutup</button>
+            </div>
+          </div>
+        `,
+        "max-w-3xl"
+      );
     }
 
     function buildSskNonRankStatsMap() {
@@ -28858,22 +29640,51 @@
     function autoFillSousenkyo(edId) {
       const ed = sousenkyoList.find(x => x.id === edId);
       if (!ed) return;
-      const total = getSskTotalSlots(ed);
+      const perfMap = buildSskMemberPerfStatsMap(ed);
+      const kamiInfo = getSskKami7LockInfo(ed);
       const used = new Set(ed.entries.map(e => e.memberId).filter(Boolean));
-      const pool = weightedShuffleMembers(members.filter(m => isActiveMember(m) && !used.has(m.id)));
+      const eligible = members.filter(m => isActiveMember(m) && !isMemberJoinedAfterSskDate(m, ed) && !used.has(m.id));
+      const eligibleMap = new Map(eligible.map(m => [m.id, m]));
+
+      // Unplaced previous Kami 7 members get priority for empty slots inside #1-#7
+      const unplacedKami7 = fisherYatesShuffle(
+        kamiInfo.prevKami7Ids.filter(id => eligibleMap.has(id)).map(id => eligibleMap.get(id))
+      );
+      const kamiSet = new Set(unplacedKami7.map(m => m.id));
+      const restPool = weightedShuffleBySskPerf(
+        eligible.filter(m => !kamiSet.has(m.id)),
+        perfMap
+      );
+
       let filled = 0;
-      for (const e of ed.entries) {
+      for (const e of [...ed.entries].sort((a, b) => a.rank - b.rank)) {
         if (e.memberId) continue;
-        const next = pool.shift();
+        let next = null;
+        if (e.rank <= 7 && unplacedKami7.length) {
+          if (e.rank === 1 && kamiInfo.top1Id && eligibleMap.has(kamiInfo.top1Id) && !used.has(kamiInfo.top1Id)) {
+            next = eligibleMap.get(kamiInfo.top1Id);
+            const idx = unplacedKami7.findIndex(x => x.id === next.id);
+            if (idx >= 0) unplacedKami7.splice(idx, 1);
+          } else if (e.rank === 2 && kamiInfo.top2Id && eligibleMap.has(kamiInfo.top2Id) && !used.has(kamiInfo.top2Id)) {
+            next = eligibleMap.get(kamiInfo.top2Id);
+            const idx = unplacedKami7.findIndex(x => x.id === next.id);
+            if (idx >= 0) unplacedKami7.splice(idx, 1);
+          } else {
+            next = unplacedKami7.shift();
+          }
+        }
+        if (!next) next = restPool.shift() || unplacedKami7.shift() || null;
         if (!next) break;
         e.memberId = next.id;
-        if (!e.votes) e.votes = generateSskVotesForRank(e.rank, total);
+        used.add(next.id);
         filled++;
       }
+      // ALWAYS recalculate ALL points (manual + generated combined!) strictly descending from #1
+      recalculateSskVotesStrictlyDescending(ed, { mode: "assign" });
       syncSskNonRankExclusion(ed);
       saveSousenkyoData();
       renderSousenkyoView();
-      showToast(filled > 0 ? `${filled} slot kosong diisi otomatis (berbobot histori Senbatsu).` : "Semua slot atau member aktif sudah terisi.", filled > 0 ? "success" : "info");
+      showToast(filled > 0 ? `${filled} slot kosong diisi (Kami 7 → Senbatsu → Show → Sold Out) & seluruh poin diperbarui otomatis.` : "Poin seluruh peringkat diperbarui otomatis.", "success");
     }
 
     function sortSousenkyoByVotes(edId) {
@@ -28885,6 +29696,7 @@
         e.memberId = src ? src.memberId : "";
         e.votes = src ? src.votes : 0;
       });
+      recalculateSskVotesStrictlyDescending(ed, { mode: hasSskVoteAnomaly(ed) ? "assign" : "enforce", anchorRank: 1 });
       saveSousenkyoData();
       renderSousenkyoView();
       showToast("Peringkat diurutkan otomatis berdasarkan suara tertinggi.", "success");
@@ -28900,16 +29712,11 @@
       const ed = sousenkyoList.find(x => x.id === edId);
       if (!ed) return;
       const tiers = getSskTiersForEdition(ed);
-      const sbTier = tiers.find(t => t.id === "senbatsu");
-      const ugTier = tiers.find(t => t.id === "undergirls");
-      const ngTier = tiers.find(t => t.id === "nextgirls");
-
-      const getIdsForTier = (t) => t
-        ? ed.entries.filter(e => e.rank >= t.start && e.rank <= t.end && e.memberId && members.some(m => m.id === e.memberId)).map(e => e.memberId)
-        : [];
-      const sbIds = getIdsForTier(sbTier);
-      const ugIds = getIdsForTier(ugTier);
-      const ngIds = getIdsForTier(ngTier);
+      const sbIds = getEffectiveSskTierLineup(ed, "senbatsu").memberIds;
+      const ugIds = getEffectiveSskTierLineup(ed, "undergirls").memberIds;
+      const ngIds = getEffectiveSskTierLineup(ed, "nextgirls").memberIds;
+      const fgInfo = getEffectiveSskTierLineup(ed, "futuregirls");
+      const fgIds = fgInfo.memberIds;
 
       if (!sbIds.length) {
         showToast("Isi minimal 1 member di peringkat Senbatsu sebelum generate ke Single.", "warning");
@@ -28919,6 +29726,7 @@
       const centerSb = members.find(m => m.id === sbIds[0]);
       const centerUg = ugIds.length ? members.find(m => m.id === ugIds[0]) : null;
       const centerNg = ngIds.length ? members.find(m => m.id === ngIds[0]) : null;
+      const centerFg = fgIds.length ? members.find(m => m.id === fgIds[0]) : null;
 
       const singleCount = releases.filter(r => r.type === "Single").length + 1;
       const defaultCode = `S${String(singleCount).padStart(2, "0")}`;
@@ -28934,6 +29742,8 @@
               <div><strong>Senbatsu (${sbIds.length} member)</strong> · Center #1: <strong>${escapeHtml(centerSb ? (centerSb.nickName || centerSb.fullName) : "-")}</strong></div>
               ${ugIds.length ? `<div><strong>Undergirls (${ugIds.length} member)</strong> · Center: ${escapeHtml(centerUg ? (centerUg.nickName || centerUg.fullName) : "-")}</div>` : ""}
               ${ngIds.length ? `<div><strong>Next Girls (${ngIds.length} member)</strong> · Center: ${escapeHtml(centerNg ? (centerNg.nickName || centerNg.fullName) : "-")}</div>` : ""}
+              ${fgIds.length ? `<div><strong>Future Girls (${fgIds.length} member)</strong> · Center: ${escapeHtml(centerFg ? (centerFg.nickName || centerFg.fullName) : "-")}</div>` : ""}
+              ${fgInfo.exitedCount > 0 ? `<div class="text-[10.5px] text-[#B91B46] font-semibold">Rank otomatis naik menggantikan ${fgInfo.exitedCount} member grad/resign.</div>` : ""}
               ${(Array.isArray(ed.nonRankEntries) && ed.nonRankEntries.length > 0) ? `<div class="text-[10.5px] text-[#5C7066] pt-0.5 border-t border-[#DCE7E1]">List Non-Rank (${ed.nonRankEntries.length} member) otomatis tidak ikut digenerate ke Tracklist.</div>` : ""}
             </div>
 
@@ -28971,7 +29781,7 @@
               <p class="text-[11px] text-[#60756A] mt-1">Main Song &amp; urutan bloking akan diganti dengan peringkat Senbatsu edisi ini.</p>
             </div>
 
-            ${(ugIds.length || ngIds.length) ? `
+            ${(ugIds.length || ngIds.length || fgIds.length) ? `
               <div class="space-y-2 pt-1 border-t border-[#E6EEE9]">
                 <p class="text-xs font-semibold text-[#3C4E45]">Sertakan sebagai Coupling Song</p>
                 ${ugIds.length ? `
@@ -28986,6 +29796,13 @@
                     <input id="ssk-inc-ng" name="includeNg" type="checkbox" checked class="accent-[#111E6C]" />
                     <label for="ssk-inc-ng" class="text-xs font-medium text-[#33483E] w-24 shrink-0">Next Girls</label>
                     <input name="ngTitle" value="Lagu Next Girls (${escapeHtml(ed.title)})" class="field-input !py-1.5 !text-xs flex-1" />
+                  </div>
+                ` : ""}
+                ${fgIds.length ? `
+                  <div class="flex items-center gap-2">
+                    <input id="ssk-inc-fg" name="includeFg" type="checkbox" checked class="accent-[#6D28D9]" />
+                    <label for="ssk-inc-fg" class="text-xs font-medium text-[#33483E] w-24 shrink-0">Future Girls</label>
+                    <input name="fgTitle" value="Future Girls (${escapeHtml(ed.title)})" class="field-input !py-1.5 !text-xs flex-1" />
                   </div>
                 ` : ""}
               </div>
@@ -29014,13 +29831,10 @@
       const mode = String(fd.get("genMode") || "new");
       const openTracklist = Boolean(fd.get("openTracklist"));
 
-      const tiers = getSskTiersForEdition(ed);
-      const getIdsForTier = (t) => t
-        ? ed.entries.filter(en => en.rank >= t.start && en.rank <= t.end && en.memberId && members.some(m => m.id === en.memberId)).map(en => en.memberId)
-        : [];
-      const sbIds = getIdsForTier(tiers.find(t => t.id === "senbatsu"));
-      const ugIds = getIdsForTier(tiers.find(t => t.id === "undergirls"));
-      const ngIds = getIdsForTier(tiers.find(t => t.id === "nextgirls"));
+      const sbIds = getEffectiveSskTierLineup(ed, "senbatsu").memberIds;
+      const ugIds = getEffectiveSskTierLineup(ed, "undergirls").memberIds;
+      const ngIds = getEffectiveSskTierLineup(ed, "nextgirls").memberIds;
+      const fgIds = getEffectiveSskTierLineup(ed, "futuregirls").memberIds;
 
       if (!sbIds.length) {
         showToast("Tidak ada member Senbatsu untuk digenerate.", "warning");
@@ -29051,6 +29865,16 @@
           centerName: centerNameOf(ngIds[0]),
           memberIds: [...ngIds],
           participantsCount: ngIds.length
+        });
+      }
+      if (fd.get("includeFg") && fgIds.length) {
+        builtCouplings.push({
+          id: uid("cs"),
+          title: String(fd.get("fgTitle") || "Future Girls").trim(),
+          centerMemberId: fgIds[0],
+          centerName: centerNameOf(fgIds[0]),
+          memberIds: [...fgIds],
+          participantsCount: fgIds.length
         });
       }
 
@@ -29140,7 +29964,7 @@
               prevTxt = " [NEW]";
             }
           }
-          lines.push(`#${e.rank} ${m.nickName || m.fullName} (${m.currentTeam})${tag}${prevTxt}${e.votes > 0 ? ` — ${e.votes.toLocaleString("id-ID")} suara` : ""}`);
+          lines.push(`#${e.rank} ${m.nickName || m.fullName} (${getMemberTeamAtDate(m, ed.date)})${tag}${prevTxt}${e.votes > 0 ? ` — ${e.votes.toLocaleString("id-ID")} suara` : ""}`);
         });
         lines.push("");
       });
@@ -29153,7 +29977,7 @@
           if (!m) return;
           const p = prevInfo.prevEd ? prevInfo.rankByMemberId.get(m.id) : null;
           const prevTxt = p ? ` [Prev #${p}]` : "";
-          lines.push(`#${lastRank + idx + 1} ${m.nickName || m.fullName} (${m.currentTeam})${prevTxt}`);
+          lines.push(`#${lastRank + idx + 1} ${m.nickName || m.fullName} (${getMemberTeamAtDate(m, ed.date)})${prevTxt}`);
         });
         lines.push("");
       }
@@ -29226,12 +30050,13 @@
       return groups;
     }
 
-    function computeJankenGroupStandings(group) {
+    function computeJankenGroupStandings(group, eventDate = "") {
       const stats = new Map();
       (group.members || []).forEach(id => {
         const m = members.find(x => x.id === id);
         if (!m) return;
-        stats.set(id, { id, name: m.nickName || m.fullName, team: m.currentTeam, played: 0, wins: 0, losses: 0, points: 0 });
+        const teamAtJk = eventDate ? getMemberTeamAtDate(m, eventDate) : m.currentTeam;
+        stats.set(id, { id, name: m.nickName || m.fullName, team: teamAtJk, played: 0, wins: 0, losses: 0, points: 0 });
       });
       const h2h = new Map();
       (group.matches || []).forEach(match => {
@@ -29370,7 +30195,7 @@
 
     function getSeededQualifiersFromRoundRobin(t) {
       const qPerGroup = getQualifiersPerGroup(t.targetTop, t.groups.length);
-      const groupTables = t.groups.map(g => computeJankenGroupStandings(g));
+      const groupTables = t.groups.map(g => computeJankenGroupStandings(g, t.date || ""));
       const seeded = [];
       // Snake/tier seeding: all #1s first, then #2s, #3s... for fair cross-bracket draw!
       for (let rankIdx = 0; rankIdx < qPerGroup; rankIdx++) {
@@ -29519,7 +30344,7 @@
 
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
               ${t.groups.map((g, gi) => {
-                const standings = computeJankenGroupStandings(g);
+                const standings = computeJankenGroupStandings(g, t.date || "");
                 return `
                   <article class="jk-group-card">
                     <div class="px-4 py-2.5 bg-[#111E6C] text-white flex items-center justify-between gap-2">
@@ -29624,8 +30449,8 @@
                       ${round.matches.map(m => {
                         const pA = m.a ? members.find(x => x.id === m.a) : null;
                         const pB = m.b ? members.find(x => x.id === m.b) : null;
-                        const stA = pA ? getTeamStyle(pA.currentTeam) : null;
-                        const stB = pB ? getTeamStyle(pB.currentTeam) : null;
+                        const stA = pA ? getTeamStyle(getMemberTeamAtDate(pA, t.date)) : null;
+                        const stB = pB ? getTeamStyle(getMemberTeamAtDate(pB, t.date)) : null;
                         const winA = m.winner && m.winner === m.a;
                         const winB = m.winner && m.winner === m.b;
                         const canClick = Boolean(pA && pB);
@@ -29688,7 +30513,7 @@
               <p class="text-xs font-semibold text-[#566C61]">Rekap Resmi Turnamen</p>
               <h2 class="font-display font-bold text-xl text-[#17231D]">${escapeHtml(t.title)} — Top ${t.targetTop}</h2>
               <p class="text-xs text-[#566C61]">
-                ${champMem ? `Juara / Center: <strong>${escapeHtml(champMem.fullName)}</strong> (${escapeHtml(champMem.currentTeam)})` : 'Selesaikan Final di tab Skema Draw untuk menetapkan Juara / Center.'}
+                ${champMem ? `Juara / Center: <strong>${escapeHtml(champMem.fullName)}</strong> (${escapeHtml(getMemberTeamAtDate(champMem, t.date))})` : 'Selesaikan Final di tab Skema Draw untuk menetapkan Juara / Center.'}
               </p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -29705,12 +30530,12 @@
             <div class="glass-shell rounded-[18px] p-4 bg-[#FFFBF0] border border-[#F0DCA1]">
               <p class="text-[11px] font-bold text-[#8C6200]">★ Juara #1 · Center</p>
               <p class="font-display font-extrabold text-lg text-[#17231D] mt-1">${escapeHtml(champMem ? (champMem.nickName || champMem.fullName) : 'Belum ditentukan')}</p>
-              ${champMem ? `<p class="text-xs text-[#6E4D00]">${escapeHtml(champMem.currentTeam)}</p>` : ''}
+              ${champMem ? `<p class="text-xs text-[#6E4D00]">${escapeHtml(getMemberTeamAtDate(champMem, t.date))}</p>` : ''}
             </div>
             <div class="glass-shell rounded-[18px] p-4">
               <p class="text-[11px] font-bold text-[#5A6F64]">Runner-Up #2</p>
               <p class="font-display font-bold text-lg text-[#17231D] mt-1">${escapeHtml(runnerMem ? (runnerMem.nickName || runnerMem.fullName) : 'Belum ditentukan')}</p>
-              ${runnerMem ? `<p class="text-xs text-[#5A6F64]">${escapeHtml(runnerMem.currentTeam)}</p>` : ''}
+              ${runnerMem ? `<p class="text-xs text-[#5A6F64]">${escapeHtml(getMemberTeamAtDate(runnerMem, t.date))}</p>` : ''}
             </div>
             <div class="glass-shell rounded-[18px] p-4">
               <p class="text-[11px] font-bold text-[#5A6F64]">Semifinalis (#3–#4)</p>
@@ -29726,13 +30551,14 @@
               ${Array.from({ length: t.targetTop }, (_, i) => {
                 const mid = topIds[i] || "";
                 const mem = mid ? members.find(m => m.id === mid) : null;
-                const st = mem ? getTeamStyle(mem.currentTeam) : null;
+                const teamAtJk = mem ? getMemberTeamAtDate(mem, t.date) : "";
+                const st = mem ? getTeamStyle(teamAtJk) : null;
                 return `
                   <div class="rounded-xl p-3 border ${i === 0 ? 'bg-[#FFFBEF] border-[#E7C664]' : 'bg-white border-[#E2ECE6]'} flex items-center gap-2.5">
                     <span class="font-display font-extrabold text-sm tabular-nums ${i === 0 ? 'text-[#8C6200]' : 'text-[#111E6C]'} w-6 text-center">#${i + 1}</span>
                     <div class="min-w-0">
                       <p class="font-display font-bold text-xs text-[#17231D] truncate">${escapeHtml(mem ? (mem.nickName || mem.fullName) : '—')}</p>
-                      ${mem ? `<p class="text-[10px] font-semibold truncate" style="color:${st.hex}">${escapeHtml(mem.currentTeam)}</p>` : ''}
+                      ${mem ? `<p class="text-[10px] font-semibold truncate" style="color:${st.hex}">${escapeHtml(teamAtJk)}</p>` : ''}
                     </div>
                   </div>
                 `;
@@ -30163,7 +30989,7 @@
       const lines = [`HASIL ${t.title.toUpperCase()} — TOP ${t.targetTop}`, ""];
       topIds.forEach((id, i) => {
         const m = members.find(x => x.id === id);
-        if (m) lines.push(`#${i + 1} ${m.nickName || m.fullName} (${m.currentTeam})${i === 0 ? " ★ JUARA / CENTER" : ""}`);
+        if (m) lines.push(`#${i + 1} ${m.nickName || m.fullName} (${getMemberTeamAtDate(m, t.date)})${i === 0 ? " ★ JUARA / CENTER" : ""}`);
       });
       copyTextToClipboardSafe(lines.join("\n"), `Hasil Top ${t.targetTop} berhasil disalin!`);
     }
