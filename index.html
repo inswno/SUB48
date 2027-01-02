@@ -19621,11 +19621,13 @@
         ];
       }
       if (preset === "birthday") {
+        const allCnt = getActiveSub48MemberCount() || 16;
+        const mkBdaySub48 = (code) => ({ ...mkSong(code, "", allCnt), teamLabel: "SUB48", _bdaySub48Default: true });
         return [
           mkSong("M00", "Overture Anniversary ver.", 0),
-          mkSong("M01", "", 16), mkSong("M02", "", 16), mkSong("M03", "", 16),
+          mkBdaySub48("M01"), mkBdaySub48("M02"), mkBdaySub48("M03"),
           mkDiv("MC"),
-          mkSong("M04", "", 5), mkSong("M05", "", 4),
+          mkBdaySub48("M04"), mkBdaySub48("M05"),
           mkDiv("MC"),
           mkSong("M06", "", 16), mkSong("M07", "", 16),
           mkDiv("ENC"),
@@ -21320,12 +21322,12 @@
                         ? `<span class="block text-[9px] leading-tight text-[#7D6550] font-semibold truncate">${escapeHtml(tr.rhMeta.label)}</span>`
                         : "";
                       const displayTeamLbl = getEventTrackTeamLabel(tr, ev);
-                      const teamBadgeStyle = displayTeamLbl ? getTeamStyle(displayTeamLbl) : null;
+                      const teamPalette = displayTeamLbl ? getEventTeamBadgePalette(displayTeamLbl) : null;
                       const jmlBadgeContent = displayTeamLbl || (count || "+");
                       const jmlBadgeClass = displayTeamLbl
                         ? "border border-black/10 hover:brightness-95"
                         : (validIds.length ? (srcArg === 'birthday' ? 'bg-[#FDEEF3] text-[#8C1642] hover:bg-[#FADBE7]' : (isRhCard ? 'bg-[#FBF3EB] text-[#633610] hover:bg-[#F4E3D1]' : 'bg-[#EAF6EF] text-[#1D6A40] hover:bg-[#D7EFE1]')) : 'bg-[#F1F5F3] text-[#5D7267] hover:bg-[#E4EDE8]');
-                      const jmlBadgeStyleAttr = teamBadgeStyle ? ` style="background:${teamBadgeStyle.soft}; color:${teamBadgeStyle.hex};"` : "";
+                      const jmlBadgeStyleAttr = teamPalette ? ` style="background:${teamPalette.bg}; color:${teamPalette.text};"` : "";
                       return `
                         <div class="grid grid-cols-[52px_minmax(0,1fr)_96px_64px] items-center px-3 py-2 hover:bg-[#F9FCFA] transition-colors ${isRhCard && rhRankNum === 1 ? 'bg-[#FFFBF0]' : (isFirstCode ? 'bg-[#F4FBF7]' : '')}">
                           <span class="text-center text-[10.5px] ${rhCodeClass}"${isFirstCode ? ' title="First Performance Single (Senbatsu)"' : ''}>${escapeHtml(tr.code)}</span>
@@ -21335,7 +21337,7 @@
                           </div>
                           <div class="px-1 text-[10.5px] font-semibold text-center truncate" title="${escapeHtml(cTitle)}">${cHtml}</div>
                           <div class="flex items-center justify-center">
-                            <button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[28px] max-w-[62px] px-1.5 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap truncate ${jmlBadgeClass}"${jmlBadgeStyleAttr} title="Klik untuk atur Center &amp; Partisipan${displayTeamLbl && count ? ` (${displayTeamLbl} · ${count} member)` : ''}">${escapeHtml(String(jmlBadgeContent))}</button>
+                            <button type="button" onclick="openEventBlockingModal('${ev.id}', '${tr.id}', '${srcArg}')" class="min-w-[28px] max-w-[62px] px-1.5 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap truncate ${jmlBadgeClass}"${jmlBadgeStyleAttr} title="Klik untuk atur Center &amp; Partisipan${displayTeamLbl ? (displayTeamLbl === 'SUB48' ? ` (Seluruh member SUB48 · ${count || getActiveSub48MemberCount()} member)` : (count ? ` (${displayTeamLbl} · ${count} member)` : ` (${displayTeamLbl})`)) : ''}">${escapeHtml(String(jmlBadgeContent))}</button>
                           </div>
                         </div>
                       `;
@@ -22338,10 +22340,35 @@
     }
 
     const EVENT_TEAM_LABELS = ["Team S", "Team U", "Team B", "Trainee"];
+    const BIRTHDAY_SUB48_DEFAULT_CODES = new Set(["M01", "M02", "M03", "M04", "M05"]);
+
+    function getActiveSub48MemberCount() {
+      return (Array.isArray(members) ? members : []).filter(m => m && isActiveMember(m)).length;
+    }
+
+    function getEventTeamBadgePalette(label) {
+      const norm = normalizeEventTeamLabelValue(label);
+      if (norm === "SUB48") return { bg: "#E6F7F0", text: "#007B4E" };
+      if (norm === "Team S") return { bg: "#EAF6EF", text: "#2E8B57" };
+      if (norm === "Team U") return { bg: "#FDEEF3", text: "#F33A6A" };
+      if (norm === "Team B") return { bg: "#ECEFFA", text: "#111E6C" };
+      if (norm === "Trainee") return { bg: "#ECEEEF", text: "#353839" };
+      return null;
+    }
+
+    function isBirthdaySub48DefaultTrackCode(code) {
+      return BIRTHDAY_SUB48_DEFAULT_CODES.has(String(code || "").trim().toUpperCase());
+    }
+
+    function isEventEditorBirthdayCategory() {
+      const catEl = document.querySelector('#modal-body input[name="category"], #modal-body select[name="category"], form input[name="category"], form select[name="category"]');
+      return String(catEl?.value || "").trim().toLowerCase() === "birthday";
+    }
 
     function normalizeEventTeamLabelValue(raw) {
       const s = String(raw || "").trim().toLowerCase().replace(/\s+/g, " ");
       if (!s) return "";
+      if (s === "sub48" || s === "sub 48" || s === "all" || s === "all member" || s === "semua") return "SUB48";
       if (s === "team s" || s === "tim s") return "Team S";
       if (s === "team u" || s === "tim u") return "Team U";
       if (s === "team b" || s === "tim b") return "Team B";
@@ -23153,9 +23180,10 @@
         }
       }
 
-      // 2. Auto-fill Participant Count (Jml) — Team name for team setlist/coupling songs, number otherwise
+      // 2. Auto-fill Participant Count (Jml) — keep Birthday M01-M05 default SUB48 untouched unless user edits manually
+      const keepBdaySub48Default = Boolean(countInput && countInput.getAttribute("data-bday-sub48-default") === "1" && normalizeEventTeamLabelValue(countInput.value) === "SUB48");
       const autoTeamLabel = (!hasEvPool && found.teamLabel) ? found.teamLabel : "";
-      if (countInput && (autoTeamLabel || targetCount > 0)) {
+      if (countInput && !keepBdaySub48Default && (autoTeamLabel || targetCount > 0)) {
         const curVal = String(countInput.value || "").trim();
         const canOverwriteCount = curVal === ""
           || countInput.getAttribute("data-count-autofilled") === "1"
@@ -23295,13 +23323,15 @@
       const rawCnt = tr.participantsCount;
       const numericCntVal = (rawCnt === undefined || rawCnt === null || rawCnt === "" || Number(rawCnt) === 0) ? "" : String(rawCnt);
       const songMetaFound = (!isOv && tr.title) ? lookupOriginalSongCenters(tr.title) : null;
+      const isBdaySub48Def = !isOv && Boolean(tr._bdaySub48Default || (normalizeEventTeamLabelValue(tr.teamLabel) === "SUB48" && isBirthdaySub48DefaultTrackCode(tr.code)));
       const initialTeamLbl = !isOv
         ? (normalizeEventTeamLabelValue(tr.teamLabel) || (songMetaFound?.teamLabel && (!numericCntVal || Number(numericCntVal) === songMetaFound.participantsCount) ? songMetaFound.teamLabel : ""))
         : "";
+      const effTeamCntVal = initialTeamLbl === "SUB48" ? String(getActiveSub48MemberCount() || numericCntVal || "") : numericCntVal;
       const countVal = isOv ? "" : (initialTeamLbl || numericCntVal);
       const songMetaText = songMetaFound
-        ? [songMetaFound.sourceLabel, songMetaFound.teamLabel || (songMetaFound.participantsCount > 0 ? `${songMetaFound.participantsCount} member` : "")].filter(Boolean).join(" · ")
-        : "";
+        ? [songMetaFound.sourceLabel, initialTeamLbl === "SUB48" ? "SUB48 (Semua Member)" : (songMetaFound.teamLabel || (songMetaFound.participantsCount > 0 ? `${songMetaFound.participantsCount} member` : ""))].filter(Boolean).join(" · ")
+        : (initialTeamLbl === "SUB48" ? `Seluruh member SUB48 (${effTeamCntVal || 0} member)` : "");
       const rhMetaAttr = (tr && tr.rhMeta && tr.rhMeta.label)
         ? ` data-rh-meta="${escapeHtml(JSON.stringify(tr.rhMeta))}"`
         : "";
@@ -23316,7 +23346,7 @@
           <div class="${ovHideClass} w-full sm:w-52 shrink-0">
             ${buildMultiCenterWidgetHtml({ scope: "event", listId: "dl-event-center", entries: centerEntries, placeholder: "+ Center...", compact: true })}
           </div>
-          <input data-field="count" type="text" value="${escapeHtml(countVal)}" placeholder="" ${initialTeamLbl && numericCntVal ? `data-team-count="${escapeHtml(numericCntVal)}"` : ''} ${tr._isDefaultCount ? 'data-count-is-default="1"' : ''} oninput="this.removeAttribute('data-count-autofilled');this.removeAttribute('data-count-is-default');if(!/team|trainee/i.test(this.value))this.removeAttribute('data-team-count')" class="${ovHideClass} w-[68px] text-[12px] font-semibold text-center border border-[#D4E2DA] rounded-lg px-1 py-1.5 tabular-nums shrink-0" title="Jumlah partisipan atau nama Team (otomatis Team untuk lagu Team setlist/coupling)" />
+          <input data-field="count" type="text" value="${escapeHtml(countVal)}" placeholder="" ${initialTeamLbl && effTeamCntVal ? `data-team-count="${escapeHtml(effTeamCntVal)}"` : ''} ${isBdaySub48Def ? 'data-bday-sub48-default="1"' : ''} ${tr._isDefaultCount && !isBdaySub48Def ? 'data-count-is-default="1"' : ''} oninput="this.removeAttribute('data-count-autofilled');this.removeAttribute('data-count-is-default');this.removeAttribute('data-bday-sub48-default');if(!/team|trainee|sub\\s*48|all/i.test(this.value))this.removeAttribute('data-team-count')" class="${ovHideClass} w-[68px] text-[12px] font-semibold text-center border border-[#D4E2DA] rounded-lg px-1 py-1.5 tabular-nums shrink-0" title="Jumlah partisipan atau nama Team / SUB48 (seluruh member)" />
           <button type="button" onclick="removeEventEditorRow(this)" class="text-[#B91B46] text-base font-bold px-1.5 cursor-pointer shrink-0" title="Hapus">×</button>
         </div>
       `;
@@ -23512,9 +23542,16 @@
       const box = document.getElementById("ev-editor-rows");
       if (!box) return;
       const pool = getEventEditorActiveFilterPool();
+      const isBdayModal = isEventEditorBirthdayCategory();
+      const allCnt = getActiveSub48MemberCount() || 16;
       const tracks = createEventTemplateTracks(preset).map(t => {
-        if (pool && pool.hasFilter && pool.count > 0 && t.kind === "song" && !isOvertureTrack(t)) {
-          return { ...t, participantsCount: pool.count, _isDefaultCount: true };
+        if (t.kind === "song" && !isOvertureTrack(t)) {
+          if (pool && pool.hasFilter && pool.count > 0) {
+            return { ...t, participantsCount: pool.count, teamLabel: "", _isDefaultCount: true };
+          }
+          if (isBdayModal && isBirthdaySub48DefaultTrackCode(t.code)) {
+            return { ...t, participantsCount: allCnt, teamLabel: "SUB48", _bdaySub48Default: true };
+          }
         }
         return t;
       });
@@ -23658,7 +23695,10 @@
         const rawCntStr = String(countElSave?.value ?? "").trim();
         let savedTeamLabel = savePool.hasFilter ? "" : normalizeEventTeamLabelValue(rawCntStr);
         let cnt = NaN;
-        if (savedTeamLabel) {
+        if (savedTeamLabel === "SUB48") {
+          const allCnt = getActiveSub48MemberCount();
+          cnt = allCnt > 0 ? allCnt : (Number(countElSave?.getAttribute("data-team-count")) || prev?.participantsCount || NaN);
+        } else if (savedTeamLabel) {
           const dsCnt = Number(countElSave?.getAttribute("data-team-count"));
           const lookupCnt = (lookupOriginalSongCenters(title)?.participantsCount) || 0;
           cnt = Number.isFinite(dsCnt) && dsCnt > 0 ? dsCnt : (lookupCnt > 0 ? lookupCnt : (prev?.participantsCount || NaN));
@@ -23935,6 +23975,12 @@
         .filter(id => id && (!evPool.hasFilter || evPool.poolIds.has(id)));
       if (useFirstPool && !uiState.eventBlockOrder.length) {
         uiState.eventBlockOrder = [...firstInfo.orderedSenbatsuIds];
+      } else if (normalizeEventTeamLabelValue(tr.teamLabel) === "SUB48" && !uiState.eventBlockOrder.length) {
+        const allIdsOrdered = sortMembersAlphabetically(members.filter(isActiveMember)).map(m => m.id);
+        uiState.eventBlockOrder = [
+          ...existingCenterIds,
+          ...allIdsOrdered.filter(id => !existingCenterIds.includes(id))
+        ];
       } else if (evPool.hasFilter && !uiState.eventBlockOrder.length && evPool.count > 0) {
         const poolIdsOrdered = evPool.poolMembers.map(m => m.id);
         uiState.eventBlockOrder = [
