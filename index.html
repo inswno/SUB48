@@ -1291,6 +1291,75 @@
       background: linear-gradient(125deg, #92400E 0%, #B45309 55%, #D97706 100%) !important;
       box-shadow: 0 0 0 1.5px #F5B700, 0 2px 6px rgba(146, 64, 14, 0.25);
     }
+    .cal-show-chip.is-seitansai {
+      background: linear-gradient(125deg, #9F1239 0%, #E11D48 100%) !important;
+      box-shadow: 0 0 0 1.5px #FDA4AF, 0 2px 6px rgba(190, 18, 60, 0.22);
+    }
+    .agenda-sub-tab {
+      color: #465D51;
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .agenda-sub-tab:hover {
+      background: rgba(255, 255, 255, 0.72);
+      color: #0E6642;
+    }
+    .agenda-sub-tab.is-active {
+      background: linear-gradient(135deg, #00A86B 0%, #0E6642 100%);
+      color: #FFFFFF;
+      box-shadow: 0 6px 14px -5px rgba(0, 168, 107, 0.48);
+    }
+    .agenda-team-tab {
+      background: #FFFFFF;
+      border: 1px solid #D9E5DF;
+      color: #364D42;
+      transition: all 0.15s ease;
+    }
+    .agenda-team-tab:hover {
+      border-color: #B4CDC0;
+      transform: translateY(-1px);
+    }
+    .agenda-team-tab.is-active {
+      color: #FFFFFF;
+      border-color: transparent;
+      box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.38);
+    }
+    .agenda-member-pill {
+      background: #FFFFFF;
+      border: 1px solid #DFEAE4;
+      color: #203329;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease, background-color 0.14s ease;
+    }
+    .agenda-member-pill:hover {
+      border-color: #AFC9BB;
+      transform: translateY(-1px);
+      background: #F9FCFA;
+    }
+    .agenda-member-pill.is-active {
+      background: #FFFFFF;
+      box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.28);
+      transform: translateY(-1px);
+    }
+    .agenda-member-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+      gap: 8px;
+      max-height: 224px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+    .agenda-member-picker-grid::-webkit-scrollbar {
+      width: 6px;
+    }
+    .agenda-member-picker-grid::-webkit-scrollbar-thumb {
+      background: #C6D8CE;
+      border-radius: 999px;
+    }
+    .agenda-member-cal-cell {
+      min-height: 112px;
+    }
+    .agenda-member-cal-cell.is-bday {
+      background: linear-gradient(180deg, #FFF5F7 0%, #FFFFFF 60%);
+    }
     .mng-table-wrap {
       overflow-x: auto;
       border-radius: 16px;
@@ -2084,50 +2153,84 @@
             </div>
           </div>
 
-          <div id="agenda-metrics-strip" class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2.5 border-t border-[#E1EAE5] text-xs text-[#51625A] tabular-nums"></div>
-        </section>
-
-        <!-- Controls: Synced Month Navigator & Filters -->
-        <section class="glass-shell rounded-[18px] p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#EDF4F0]">
-              <button type="button" onclick="shiftScheduleMonth(-1)" class="w-8 h-8 rounded-lg bg-white/80 hover:bg-white text-[#17231D] font-bold cursor-pointer" aria-label="Bulan sebelumnya">‹</button>
-              <span id="agenda-month-label" class="font-display font-bold text-xs sm:text-sm text-[#17231D] px-3 min-w-[138px] text-center tabular-nums">Bulan</span>
-              <button type="button" onclick="shiftScheduleMonth(1)" class="w-8 h-8 rounded-lg bg-white/80 hover:bg-white text-[#17231D] font-bold cursor-pointer" aria-label="Bulan berikutnya">›</button>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E1EAE5]">
+            <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#EDF4F0]" role="tablist" aria-label="Sub menu Agenda">
+              <button
+                type="button"
+                id="agenda-subtab-all"
+                role="tab"
+                aria-selected="true"
+                onclick="setAgendaSubView('all')"
+                class="agenda-sub-tab is-active inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+                Semua Agenda
+              </button>
+              <button
+                type="button"
+                id="agenda-subtab-member"
+                role="tab"
+                aria-selected="false"
+                onclick="setAgendaSubView('member')"
+                class="agenda-sub-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                Kalender Member
+              </button>
             </div>
-            <button type="button" onclick="goScheduleToday()" class="btn-soft px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap">Bulan Ini</button>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="agenda-filter-source" onchange="setAgendaFilter('source', this.value)" class="field-input !py-1.5 !text-xs w-auto min-w-[150px] cursor-pointer" aria-label="Filter jenis agenda">
-              <option value="all">Semua Agenda</option>
-              <option value="theater">Teater</option>
-              <option value="events">Events</option>
-              <option value="mng">Meet &amp; Greet</option>
-              <option value="2shot">2SHOT</option>
-              <option value="ot">Online Talking</option>
-              <option value="birthday">Birthday</option>
-              <option value="exit">Kelulusan / Resign</option>
-              <option value="manual">Manual</option>
-            </select>
-            <select id="agenda-filter-cat" onchange="setAgendaFilter('category', this.value)" class="field-input !py-1.5 !text-xs w-auto min-w-[144px] cursor-pointer" aria-label="Filter tim teater">
-              <option value="all">Semua Tim / Kategori</option>
-              <option value="GABUNGAN">Gabungan Tim</option>
-              <option value="SUB48">SUB48 (Semua Tim)</option>
-              <option value="Team S">Team S</option>
-              <option value="Team U">Team U</option>
-              <option value="Team B">Team B</option>
-              <option value="Trainee">Trainee</option>
-            </select>
+            <div id="agenda-metrics-strip" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#51625A] tabular-nums"></div>
           </div>
         </section>
 
-        <!-- Debut Color Legend & Birthday Strip -->
-        <div id="agenda-debut-legend" class="hidden"></div>
-        <div id="agenda-birthday-strip"></div>
+        <!-- Sub-view 1: Semua Agenda (100% preserved) -->
+        <div id="agenda-all-wrap" class="flex flex-col gap-3">
+          <!-- Controls: Synced Month Navigator & Filters -->
+          <section class="glass-shell rounded-[18px] p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#EDF4F0]">
+                <button type="button" onclick="shiftScheduleMonth(-1)" class="w-8 h-8 rounded-lg bg-white/80 hover:bg-white text-[#17231D] font-bold cursor-pointer" aria-label="Bulan sebelumnya">‹</button>
+                <span id="agenda-month-label" class="font-display font-bold text-xs sm:text-sm text-[#17231D] px-3 min-w-[138px] text-center tabular-nums">Bulan</span>
+                <button type="button" onclick="shiftScheduleMonth(1)" class="w-8 h-8 rounded-lg bg-white/80 hover:bg-white text-[#17231D] font-bold cursor-pointer" aria-label="Bulan berikutnya">›</button>
+              </div>
+              <button type="button" onclick="goScheduleToday()" class="btn-soft px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap">Bulan Ini</button>
+            </div>
 
-        <!-- Unified Agenda Viewport -->
-        <section id="agenda-viewport" class="min-h-[300px]"></section>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="agenda-filter-source" onchange="setAgendaFilter('source', this.value)" class="field-input !py-1.5 !text-xs w-auto min-w-[150px] cursor-pointer" aria-label="Filter jenis agenda">
+                <option value="all">Semua Agenda</option>
+                <option value="theater">Teater</option>
+                <option value="events">Events</option>
+                <option value="mng">Meet &amp; Greet</option>
+                <option value="2shot">2SHOT</option>
+                <option value="ot">Online Talking</option>
+                <option value="birthday">Birthday</option>
+                <option value="exit">Kelulusan / Resign</option>
+                <option value="manual">Manual</option>
+              </select>
+              <select id="agenda-filter-cat" onchange="setAgendaFilter('category', this.value)" class="field-input !py-1.5 !text-xs w-auto min-w-[144px] cursor-pointer" aria-label="Filter tim teater">
+                <option value="all">Semua Tim / Kategori</option>
+                <option value="GABUNGAN">Gabungan Tim</option>
+                <option value="SUB48">SUB48 (Semua Tim)</option>
+                <option value="Team S">Team S</option>
+                <option value="Team U">Team U</option>
+                <option value="Team B">Team B</option>
+                <option value="Trainee">Trainee</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- Debut Color Legend & Birthday Strip -->
+          <div id="agenda-debut-legend" class="hidden"></div>
+          <div id="agenda-birthday-strip"></div>
+
+          <!-- Unified Agenda Viewport -->
+          <section id="agenda-viewport" class="min-h-[300px]"></section>
+        </div>
+
+        <!-- Sub-view 2: Kalender Member (Team Sub-Menu -> Member Picker -> Calendar) -->
+        <div id="agenda-member-cal-wrap" class="hidden flex-col gap-3">
+          <div id="agenda-member-cal-viewport" class="flex flex-col gap-3 min-h-[300px]"></div>
+        </div>
       </div>
 
       <!-- ================================================================= -->
@@ -4668,8 +4771,12 @@
       scheduleFilterCat: "all",
       scheduleFilterType: "all",
       // AGENDA state (shares scheduleYear & scheduleMonth with Jadwal)
+      agendaSubView: "all", // all | member
       agendaFilterSource: "all", // all | theater | events | mng | 2shot | ot | birthday | exit | manual
       agendaFilterCat: "all",
+      agendaMemberTeam: "SUB48", // SUB48 | Team S | Team U | Team B | Trainee
+      agendaMemberId: "",
+      agendaMemberSearch: "",
       // EVENTS state
       eventsSubMenu: "events", // events | mng | sousenkyo | janken | request_hour
       eventsSearch: "",
@@ -19621,6 +19728,32 @@
       const lbl = document.getElementById("agenda-month-label");
       if (lbl) lbl.textContent = `${monthName} ${y}`;
 
+      const subView = uiState.agendaSubView === "member" ? "member" : "all";
+      const tabAll = document.getElementById("agenda-subtab-all");
+      const tabMember = document.getElementById("agenda-subtab-member");
+      const wrapAll = document.getElementById("agenda-all-wrap");
+      const wrapMember = document.getElementById("agenda-member-cal-wrap");
+      if (tabAll) {
+        tabAll.classList.toggle("is-active", subView === "all");
+        tabAll.setAttribute("aria-selected", subView === "all" ? "true" : "false");
+      }
+      if (tabMember) {
+        tabMember.classList.toggle("is-active", subView === "member");
+        tabMember.setAttribute("aria-selected", subView === "member" ? "true" : "false");
+      }
+      if (wrapAll) {
+        wrapAll.classList.toggle("hidden", subView !== "all");
+        wrapAll.classList.toggle("flex", subView === "all");
+      }
+      if (wrapMember) {
+        wrapMember.classList.toggle("hidden", subView !== "member");
+        wrapMember.classList.toggle("flex", subView === "member");
+      }
+      if (subView === "member") {
+        if (typeof renderAgendaMemberCalendar === "function") renderAgendaMemberCalendar();
+        return;
+      }
+
       const srcSel = document.getElementById("agenda-filter-source");
       if (srcSel && srcSel.value !== (uiState.agendaFilterSource || "all")) {
         srcSel.value = uiState.agendaFilterSource || "all";
@@ -20057,6 +20190,1021 @@
         label: "Urungkan",
         onClick: undoDeleteManualAgenda
       });
+    }
+
+    // =========================================================================
+    // AGENDA SUB-MENU: KALENDER MEMBER (SUB48 | Team S | Team U | Team B | Trainee)
+    // =========================================================================
+    const AGENDA_MEMBER_TEAMS = ["SUB48", "Team S", "Team U", "Team B", "Trainee"];
+    let _agendaMemberActivitiesCache = new Map();
+
+    function setAgendaSubView(subView) {
+      uiState.agendaSubView = subView === "member" ? "member" : "all";
+      renderAgenda();
+    }
+
+    function setAgendaMemberTeam(team) {
+      const normalized = AGENDA_MEMBER_TEAMS.includes(team) ? team : "SUB48";
+      uiState.agendaMemberTeam = normalized;
+      uiState.agendaMemberSearch = "";
+      const teamMembers = getAgendaTeamActiveMembers(normalized);
+      if (!teamMembers.some(m => m.id === uiState.agendaMemberId)) {
+        uiState.agendaMemberId = teamMembers[0]?.id || "";
+      }
+      renderAgendaMemberCalendar();
+    }
+
+    function selectAgendaMember(memberId) {
+      if (!memberId) return;
+      uiState.agendaMemberId = memberId;
+      renderAgendaMemberCalendar();
+    }
+
+    function setAgendaMemberSearch(val) {
+      uiState.agendaMemberSearch = String(val || "");
+      renderAgendaMemberCalendar();
+      const inp = document.getElementById("agenda-member-search-input");
+      if (inp) {
+        inp.focus();
+        const len = inp.value.length;
+        try { inp.setSelectionRange(len, len); } catch (_) {}
+      }
+    }
+
+    function getAgendaMemberDobInfo(member) {
+      const raw = String(member?.dob || "").trim();
+      if (!raw) return null;
+      let day = 0, month = 0;
+      const dmy = raw.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?$/);
+      if (dmy) {
+        day = Number(dmy[1]);
+        month = Number(dmy[2]);
+      } else {
+        const ymd = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (ymd) {
+          month = Number(ymd[2]);
+          day = Number(ymd[3]);
+        }
+      }
+      if (!day || !month || month < 1 || month > 12 || day < 1 || day > 31) return null;
+      const mShort = (SCHEDULE_MONTHS_ID[month - 1] || "").slice(0, 3);
+      return { day, monthIdx: month - 1, label: `${day} ${mShort}` };
+    }
+
+    function getMemberTeamAtDate(member, isoDate) {
+      if (!member) return "";
+      const fallback = String(member.currentTeam || "");
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return fallback;
+      const hist = Array.isArray(member.teamHistory) ? member.teamHistory : [];
+      const dated = [];
+      let undatedInitial = "";
+      hist.forEach(h => {
+        if (!h || !h.team) return;
+        const t = String(h.team).trim();
+        const dIso = formatDateToInputISO(h.date || "");
+        if (dIso && /^\d{4}-\d{2}-\d{2}$/.test(dIso)) {
+          dated.push({ date: dIso, team: t });
+        } else if (!undatedInitial) {
+          undatedInitial = t;
+        }
+      });
+      if (!dated.length) return fallback;
+      dated.sort((a, b) => a.date.localeCompare(b.date));
+      let activeTeam = undatedInitial || "";
+      for (const h of dated) {
+        if (h.date <= isoDate) {
+          if (h.team !== "Graduated") activeTeam = h.team;
+        } else {
+          break;
+        }
+      }
+      if (activeTeam) return activeTeam;
+      return fallback === "Graduated" ? (getMemberPrevActiveTeam(member) || "") : fallback;
+    }
+
+    function isMemberActiveOnDate(member, isoDate) {
+      if (!member || !isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return true;
+      const joinIso = formatDateToInputISO(member.joinDate || "");
+      if (joinIso && /^\d{4}-\d{2}-\d{2}$/.test(joinIso) && isoDate < joinIso) return false;
+      const exitIso = formatDateToInputISO(member.gradDate || "");
+      if (exitIso && /^\d{4}-\d{2}-\d{2}$/.test(exitIso) && isoDate > exitIso) return false;
+      return true;
+    }
+
+    function getAgendaTeamActiveMembers(teamKey) {
+      const memList = (typeof members !== "undefined" && Array.isArray(members)) ? members : [];
+      const active = memList.filter(m => m && !m.gradDate && m.currentTeam !== "Graduated");
+      const filtered = (!teamKey || teamKey === "SUB48")
+        ? active
+        : active.filter(m => normalizeTeamName(m.currentTeam) === teamKey || String(m.currentTeam || "") === teamKey);
+      const teamOrder = { "Team S": 1, "Team U": 2, "Team B": 3, "Trainee": 4 };
+      return filtered.sort((a, b) => {
+        if (teamKey === "SUB48") {
+          const tA = teamOrder[a.currentTeam] || 9;
+          const tB = teamOrder[b.currentTeam] || 9;
+          if (tA !== tB) return tA - tB;
+        }
+        const capA = (a.isSub48Captain ? 0 : (a.isTeamCaptain ? 1 : (a.isCenter ? 2 : 3)));
+        const capB = (b.isSub48Captain ? 0 : (b.isTeamCaptain ? 1 : (b.isCenter ? 2 : 3)));
+        if (capA !== capB) return capA - capB;
+        return String(a.nickName || a.fullName || "").localeCompare(String(b.nickName || b.fullName || ""), "id");
+      });
+    }
+
+    function getAgendaTeamAccentHex(teamKey) {
+      if (teamKey === "SUB48") return "#00A86B";
+      const st = getTheaterCategoryStyle(teamKey);
+      return (st && st.hex) ? st.hex : "#00A86B";
+    }
+
+    function parseAgendaEventStartTime(ev) {
+      const rng = (typeof getConcertEventTimeRange === "function") ? getConcertEventTimeRange(ev) : null;
+      const sortTime = (rng && !rng.isFullDay && Number.isFinite(rng.start))
+        ? `${String(Math.floor(rng.start / 60)).padStart(2, "0")}:${String(rng.start % 60).padStart(2, "0")}`
+        : String(ev?.startTime || "00:00").trim();
+      const timeLabel = ev?.startTime
+        ? formatAgendaStartTimeOnly(ev.startTime)
+        : (rng && !rng.isFullDay ? sortTime : "Seharian");
+      return { sortTime: sortTime || "00:00", timeLabel };
+    }
+
+    function matchMemberToEventTracks(member, ev, isoDate) {
+      const tracks = Array.isArray(ev?.tracks) ? ev.tracks : [];
+      const memberTeamAtDate = getMemberTeamAtDate(member, isoDate);
+      const isActive = isMemberActiveOnDate(member, isoDate);
+      const memberGenNorm = (typeof normalizeEventGenValue === "function") ? normalizeEventGenValue(member?.gen) : String(member?.gen || "").trim();
+      const isDebutMatch = Boolean(ev?.isDebut && isActive && ev?.debutGen &&
+        ((typeof normalizeEventGenValue === "function" ? normalizeEventGenValue(ev.debutGen) : String(ev.debutGen).trim()) === memberGenNorm));
+      const isTeamEventMatch = Boolean(ev?.isTeamEvent && isActive && ev?.targetTeam &&
+        normalizeTeamName(ev.targetTeam) === normalizeTeamName(memberTeamAtDate));
+
+      const matchedTracks = [];
+      let isCenterAny = false;
+
+      tracks.forEach(tr => {
+        if (!tr || tr.kind !== "song" || (typeof isOvertureTrack === "function" && isOvertureTrack(tr))) return;
+        const blocking = Array.isArray(tr.blockingOrder) ? tr.blockingOrder.map(String).filter(Boolean) : [];
+        const centerIds = Array.isArray(tr.centerMemberIds) && tr.centerMemberIds.length
+          ? tr.centerMemberIds.map(String)
+          : (tr.centerMemberId ? [String(tr.centerMemberId)] : []);
+        const isCenter = centerIds.includes(member.id);
+        const blockIdx = blocking.indexOf(member.id);
+        const lblTeam = (typeof getEventTrackTeamLabel === "function")
+          ? getEventTrackTeamLabel(tr, ev)
+          : ((typeof normalizeEventTeamLabelValue === "function") ? normalizeEventTeamLabelValue(tr.teamLabel) : String(tr.teamLabel || "").trim());
+        const rawPart = String(tr.participantsCount || "").trim().toUpperCase();
+        const isAllSub48 = isActive && (lblTeam === "SUB48" || rawPart === "SUB48");
+        const isOwnTeamSong = isActive && lblTeam && lblTeam !== "SUB48" && normalizeTeamName(lblTeam) === normalizeTeamName(memberTeamAtDate);
+
+        if (isCenter || blockIdx >= 0 || isAllSub48 || isOwnTeamSong) {
+          if (isCenter) isCenterAny = true;
+          const roles = [];
+          if (isCenter) roles.push("Center");
+          if (blockIdx >= 0) roles.push(`Pos #${blockIdx + 1}`);
+          if (!roles.length && isAllSub48) roles.push("SUB48");
+          if (!roles.length && isOwnTeamSong) roles.push(memberTeamAtDate);
+          matchedTracks.push({
+            code: String(tr.code || "").trim(),
+            title: String(tr.title || "Lagu").trim(),
+            roleLabel: roles.join(" · "),
+            isCenter
+          });
+        }
+      });
+
+      if (!matchedTracks.length && !isDebutMatch && !isTeamEventMatch) {
+        return null;
+      }
+      return { matchedTracks, isCenterAny, isDebutMatch, isTeamEventMatch, memberTeamAtDate };
+    }
+
+    function collectMemberMonthlyActivities(member, year, monthZeroBased, ctxOpt = null) {
+      const monthPrefix = `${year}-${String(monthZeroBased + 1).padStart(2, "0")}`;
+      if (!member || !member.id) {
+        return { items: [], counts: { total: 0, theater: 0, seitansai: 0, events: 0, mng: 0, "2shot": 0, ot: 0, birthday: 0, exit: 0, manual: 0 }, birthdayDay: null };
+      }
+
+      const schList = (typeof theaterSchedules !== "undefined" && Array.isArray(theaterSchedules)) ? theaterSchedules : [];
+      const evList = (typeof eventsList !== "undefined" && Array.isArray(eventsList)) ? eventsList : [];
+      const mngList = (typeof mngEvents !== "undefined" && Array.isArray(mngEvents)) ? mngEvents : [];
+      const bdEvList = (typeof birthdayEventsList !== "undefined" && Array.isArray(birthdayEventsList)) ? birthdayEventsList : [];
+      const bdMngList = (typeof birthdayMngEvents !== "undefined" && Array.isArray(birthdayMngEvents)) ? birthdayMngEvents : [];
+      const manList = (typeof manualAgendas !== "undefined" && Array.isArray(manualAgendas)) ? manualAgendas : [];
+
+      const debutMap = ctxOpt?.debutMap || computeTheaterDebutMap(schList);
+      const milestoneMap = ctxOpt?.milestoneMap || getTheaterScheduleMilestoneMap(schList);
+      const firstDayMap = ctxOpt?.firstDayMap || buildSetlistFirstDayMap(schList);
+
+      const items = [];
+
+      // 1. Theater Shows
+      schList.forEach(s => {
+        if (!s || !String(s.date || "").startsWith(monthPrefix)) return;
+        const lineup = Array.isArray(s.lineupMemberIds) ? s.lineupMemberIds.map(String) : [];
+        const isSeitansaiSelf = s.showType === "Seitansai" && String(s.seitansaiMemberId || "") === member.id;
+        if (!lineup.includes(member.id) && !isSeitansaiSelf) return;
+
+        const cat = getScheduleDisplayCat(s);
+        const title = getScheduleDisplayTitle(s);
+        const chipBg = getScheduleChipBackground(s);
+        const teamShort = getScheduleTeamSummary(s, true);
+        const teamFull = getScheduleTeamSummary(s, false);
+        const debutByMem = debutMap.get(s.id);
+        const debutInfo = debutByMem ? debutByMem.get(member.id) : null;
+        const msInfo = milestoneMap.get(s.id) || null;
+        const selfMs = (msInfo && Array.isArray(msInfo.memberMilestones))
+          ? msInfo.memberMilestones.find(mm => mm.memberId === member.id) || null
+          : null;
+        const isAnyMilestone = Boolean(selfMs || msInfo?.isTheaterMilestone);
+        const isFirstDay = isScheduleShowOnSetlistFirstDay(s, firstDayMap);
+        const linePos = lineup.indexOf(member.id);
+
+        const tags = [];
+        if (isSeitansaiSelf) tags.push("Seitansai");
+        if (selfMs) tags.push(`Show ke-${selfMs.count}`);
+        else if (msInfo?.isTheaterMilestone) tags.push(msInfo.theaterNote || "Milestone Teater");
+        if (debutInfo) tags.push(debutInfo.isFirstEver ? "Debut Teater" : (debutInfo.isFirstSetlist ? "Debut Setlist" : "Debut Tim"));
+        if (isFirstDay && s.blockingLineupType) tags.push(`Bloking ${getLineupTypeShort(s.blockingLineupType)}`);
+        if (!isSeitansaiSelf && s.showType && s.showType !== "Reguler") tags.push(s.showType);
+
+        items.push({
+          key: `mem:sch:${s.id}:${member.id}`,
+          sourceType: "theater",
+          date: String(s.date).trim(),
+          sortTime: String(s.time || "19:00").trim(),
+          timeLabel: String(s.time || "19:00").trim(),
+          chipBg,
+          chipClass: selfMs || msInfo?.isTheaterMilestone ? "is-milestone" : (isSeitansaiSelf ? "is-seitansai" : ""),
+          chipTitle: `${s.time || "19:00"} · ${isSeitansaiSelf ? "Seitansai" : teamShort}`,
+          chipSub: selfMs ? `★ ${formatOrdinalSuffixEn(selfMs.count)} Show` : (isSeitansaiSelf ? `Seitansai · ${title}` : (debutInfo ? `◆ ${title}` : title)),
+          title,
+          venue: "SUB48 Theater",
+          subtitle: `${teamFull}${s.showType && s.showType !== "Reguler" ? ` · ${s.showType}` : ""}${linePos >= 0 ? ` · Lineup #${linePos + 1}` : ""}`,
+          tags,
+          isSelfSeitansai: isSeitansaiSelf,
+          isSelfMilestone: Boolean(selfMs),
+          isTheaterMilestone: Boolean(msInfo?.isTheaterMilestone),
+          debutInfo,
+          msInfo,
+          selfMs,
+          raw: s
+        });
+      });
+
+      // 2. Events (concerts, debut stages, team events)
+      evList.forEach(ev => {
+        if (!ev) return;
+        const dIso = formatDateToInputISO(ev.date || "");
+        if (!dIso || !dIso.startsWith(monthPrefix)) return;
+        const match = matchMemberToEventTracks(member, ev, dIso);
+        if (!match) return;
+        const tInfo = parseAgendaEventStartTime(ev);
+        const st = getAgendaSourceStyle("events");
+        const tags = [];
+        if (match.isDebutMatch) tags.push(`Debut Gen ${ev.debutGen}`);
+        if (match.isTeamEventMatch) tags.push(`Event ${ev.targetTeam}`);
+        if (match.isCenterAny) tags.push("Center");
+        if (match.matchedTracks.length) tags.push(`${match.matchedTracks.length} Lagu`);
+        items.push({
+          key: `mem:evt:${ev.id}:${member.id}`,
+          sourceType: "events",
+          date: dIso,
+          sortTime: tInfo.sortTime,
+          timeLabel: tInfo.timeLabel,
+          chipBg: st.bg,
+          chipClass: "",
+          chipTitle: `${tInfo.timeLabel === "Seharian" ? "Event" : tInfo.timeLabel} · Events`,
+          chipSub: match.isDebutMatch ? `★ ${ev.title || "Debut Stage"}` : (ev.title || "Events"),
+          title: ev.title || "Events",
+          venue: ev.venue || "",
+          subtitle: tags.join(" · ") || "Partisipasi Event",
+          tags,
+          matchedTracks: match.matchedTracks,
+          isCenterAny: match.isCenterAny,
+          raw: ev
+        });
+      });
+
+      // 3. Birthday Concerts
+      bdEvList.forEach(ev => {
+        if (!ev) return;
+        const dIso = formatDateToInputISO(ev.date || "");
+        if (!dIso || !dIso.startsWith(monthPrefix)) return;
+        const match = matchMemberToEventTracks(member, ev, dIso);
+        if (!match) return;
+        const tInfo = parseAgendaEventStartTime(ev);
+        const st = getAgendaSourceStyle("birthday");
+        const tags = ["Birthday Concert"];
+        if (match.isCenterAny) tags.push("Center");
+        if (match.matchedTracks.length) tags.push(`${match.matchedTracks.length} Lagu`);
+        items.push({
+          key: `mem:bday:${ev.id}:${member.id}`,
+          sourceType: "birthday",
+          date: dIso,
+          sortTime: tInfo.sortTime,
+          timeLabel: tInfo.timeLabel,
+          chipBg: st.bg,
+          chipClass: "",
+          chipTitle: `${tInfo.timeLabel === "Seharian" ? "Bday" : tInfo.timeLabel} · Birthday`,
+          chipSub: ev.title || "Birthday Concert",
+          title: ev.title || "Birthday Concert",
+          venue: ev.venue || "",
+          subtitle: tags.join(" · "),
+          tags,
+          matchedTracks: match.matchedTracks,
+          isCenterAny: match.isCenterAny,
+          isBirthdaySource: true,
+          raw: ev
+        });
+      });
+
+      // Helper for MnG / 2SHOT / Online Talking / Birthday MnG
+      const collectMngSlots = (ev, isBdaySource) => {
+        if (!ev || !ev.slots || typeof ev.slots !== "object") return;
+        const mode = String(ev.mode || "MnG");
+        const lanes = Array.isArray(ev.lanes) ? ev.lanes : [];
+        const srcType = isBdaySource ? "birthday" : (mode === "2SHOT" ? "2shot" : (mode === "Online Talking" ? "ot" : "mng"));
+        const st = getAgendaSourceStyle(srcType);
+        const shortMode = isBdaySource ? `Bday ${mode}` : (mode === "Online Talking" ? "OT" : mode);
+
+        const pushDaySlots = (dIso, daySessions, dayIdxLabel = "") => {
+          if (!dIso || !dIso.startsWith(monthPrefix)) return;
+          const sesArr = Array.isArray(daySessions) ? daySessions : [];
+          const sesMap = new Map();
+          sesArr.forEach(sx => { if (sx && sx.id) sesMap.set(String(sx.id), sx); });
+
+          const memberSessions = [];
+          Object.entries(ev.slots).forEach(([slotKey, slotVal]) => {
+            if (!slotVal || String(slotVal.memberId || "") !== member.id) return;
+            const [laneIdxStr, sesId] = String(slotKey).split("|");
+            if (!sesId || !sesMap.has(sesId)) return;
+            const sesObj = sesMap.get(sesId);
+            const laneIdx = Number(laneIdxStr);
+            const laneLabel = lanes[laneIdx] || (Number.isFinite(laneIdx) ? `${mode === "Online Talking" ? "Room" : "Jalur"} ${laneIdx + 1}` : "-");
+            const startOnly = formatAgendaStartTimeOnly(String(sesObj.time || "").split(/\s*[-–]\s*/)[0] || sesObj.time || "");
+            memberSessions.push({
+              sessionId: sesId,
+              sessionLabel: sesObj.label || sesId,
+              timeRange: sesObj.time || "-",
+              startTime: startOnly || "00:00",
+              laneLabel,
+              status: slotVal.status || "Tersedia",
+              note: slotVal.note || ""
+            });
+          });
+          if (!memberSessions.length) return;
+          memberSessions.sort((a, b) => a.startTime.localeCompare(b.startTime) || a.sessionLabel.localeCompare(b.sessionLabel, "id"));
+          const firstStart = memberSessions[0].startTime && memberSessions[0].startTime !== "-" ? memberSessions[0].startTime : "00:00";
+          const sesCountLbl = `${memberSessions.length} Sesi`;
+          const titleDisplay = dayIdxLabel ? `${ev.title || mode} (${dayIdxLabel})` : (ev.title || mode);
+
+          items.push({
+            key: `mem:mng:${isBdaySource ? "b" : "r"}:${ev.id}:${dIso}:${member.id}`,
+            sourceType: srcType,
+            mngMode: mode,
+            date: dIso,
+            sortTime: firstStart,
+            timeLabel: firstStart,
+            chipBg: st.bg,
+            chipClass: "",
+            chipTitle: `${firstStart} · ${shortMode}${dayIdxLabel ? ` ${dayIdxLabel.replace("Hari ", "H")}` : ""}`,
+            chipSub: `${sesCountLbl} · ${memberSessions[0].laneLabel}`,
+            title: titleDisplay,
+            venue: ev.venue || (mode === "Online Talking" ? "Online" : ""),
+            subtitle: `${mode} · ${sesCountLbl} (${memberSessions.map(s => s.sessionLabel).join(", ")})`,
+            tags: [isBdaySource ? `Birthday ${mode}` : mode, sesCountLbl],
+            sessions: memberSessions,
+            isBirthdaySource: isBdaySource,
+            raw: ev
+          });
+        };
+
+        if (!isBdaySource && typeof isMultiDayOtEvent === "function" && isMultiDayOtEvent(ev)) {
+          ev.days.forEach((day, dIdx) => {
+            const dIso = formatDateToInputISO(day?.date || "");
+            pushDaySlots(dIso, day?.sessions || ev.sessions, `Hari ${dIdx + 1}`);
+          });
+        } else {
+          const dIso = formatDateToInputISO(ev.date || "");
+          pushDaySlots(dIso, ev.sessions, "");
+        }
+      };
+
+      // 4. Meet & Greet / 2SHOT / Online Talking
+      mngList.forEach(ev => collectMngSlots(ev, false));
+      // 5. Birthday MnG / 2SHOT
+      bdMngList.forEach(ev => collectMngSlots(ev, true));
+
+      // 6. Member's own Graduation / Resign announcement & exit date
+      const isGrad = member.exitType === "graduate" || member.exitType === "resign" || Boolean(member.gradDate);
+      if (isGrad) {
+        const isResign = member.exitType === "resign";
+        const typeLabel = isResign ? "Resign" : "Kelulusan";
+        const hist = Array.isArray(member.teamHistory) ? member.teamHistory : [];
+        const lastGradHist = [...hist].reverse().find(h => h && h.team === "Graduated" && h.date);
+        const exitIso = formatDateToInputISO(member.gradDate || lastGradHist?.date || "");
+        const annIso = formatDateToInputISO(member.gradAnnounceDate || "");
+        const st = getAgendaSourceStyle("exit");
+        if (annIso && /^\d{4}-\d{2}-\d{2}$/.test(annIso) && annIso.startsWith(monthPrefix) && annIso !== exitIso) {
+          items.push({
+            key: `mem:exit_ann:${member.id}`,
+            sourceType: "exit",
+            date: annIso,
+            sortTime: "00:00",
+            timeLabel: "Pengumuman",
+            chipBg: st.bg,
+            chipClass: "",
+            chipTitle: "Pengumuman",
+            chipSub: `Pengumuman ${typeLabel}`,
+            title: `Pengumuman ${typeLabel}: ${member.fullName || member.nickName}`,
+            venue: "",
+            subtitle: `Status ${typeLabel}`,
+            tags: ["Pengumuman", typeLabel],
+            raw: member
+          });
+        }
+        if (exitIso && /^\d{4}-\d{2}-\d{2}$/.test(exitIso) && exitIso.startsWith(monthPrefix)) {
+          items.push({
+            key: `mem:exit:${member.id}`,
+            sourceType: "exit",
+            date: exitIso,
+            sortTime: "00:00",
+            timeLabel: typeLabel,
+            chipBg: st.bg,
+            chipClass: "",
+            chipTitle: typeLabel,
+            chipSub: `Tanggal ${typeLabel}`,
+            title: `${typeLabel}: ${member.fullName || member.nickName}`,
+            venue: "",
+            subtitle: `Resmi ${typeLabel}`,
+            tags: [typeLabel],
+            raw: member
+          });
+        }
+      }
+
+      // 7. Manual Agendas (general or matching member's team on that date)
+      manList.forEach(ag => {
+        if (!ag || !String(ag.date || "").startsWith(monthPrefix)) return;
+        const agTeam = String(ag.team || "").trim();
+        const mTeam = getMemberTeamAtDate(member, ag.date);
+        if (agTeam && normalizeTeamName(agTeam) !== normalizeTeamName(mTeam)) return;
+        const st = getAgendaSourceStyle("manual");
+        const tLabel = ag.startTime ? formatAgendaStartTimeOnly(ag.startTime) : "Seharian";
+        items.push({
+          key: `mem:man:${ag.id}:${member.id}`,
+          sourceType: "manual",
+          date: ag.date,
+          sortTime: ag.startTime || "00:00",
+          timeLabel: tLabel,
+          chipBg: st.bg,
+          chipClass: "",
+          chipTitle: `${tLabel === "Seharian" ? "Agenda" : tLabel} · ${ag.category || "Manual"}`,
+          chipSub: ag.title || "Agenda Manual",
+          title: ag.title || "Agenda Manual",
+          venue: ag.venue || "",
+          subtitle: `${ag.category || "Manual"}${agTeam ? ` · ${agTeam}` : " · Umum"}`,
+          tags: [ag.category || "Manual", agTeam || "Semua Member"],
+          notes: ag.notes || "",
+          raw: ag
+        });
+      });
+
+      const sourceOrder = { theater: 1, events: 2, birthday: 3, mng: 4, "2shot": 5, ot: 6, exit: 7, manual: 8 };
+      items.sort((a, b) => {
+        const dCmp = a.date.localeCompare(b.date);
+        if (dCmp !== 0) return dCmp;
+        const tCmp = String(a.sortTime || "00:00").localeCompare(String(b.sortTime || "00:00"));
+        if (tCmp !== 0) return tCmp;
+        return (sourceOrder[a.sourceType] || 99) - (sourceOrder[b.sourceType] || 99);
+      });
+
+      const counts = { total: items.length, theater: 0, seitansai: 0, events: 0, mng: 0, "2shot": 0, ot: 0, birthday: 0, exit: 0, manual: 0 };
+      items.forEach(it => {
+        if (counts[it.sourceType] !== undefined) counts[it.sourceType]++;
+        if (it.isSelfSeitansai) counts.seitansai++;
+      });
+
+      const dobInfo = getAgendaMemberDobInfo(member);
+      const birthdayDay = (dobInfo && dobInfo.monthIdx === monthZeroBased) ? dobInfo.day : null;
+      return { items, counts, birthdayDay, dobInfo };
+    }
+
+    function openAgendaMemberActivityModal(activityKey) {
+      const it = _agendaMemberActivitiesCache.get(activityKey);
+      if (!it) return;
+      const st = getAgendaSourceStyle(it.sourceType);
+      const dateDisp = formatShortDateID(it.date);
+
+      let bodyHtml = "";
+      let actionHtml = "";
+
+      if (it.sourceType === "theater") {
+        const s = it.raw;
+        const chipBg = getScheduleChipBackground(s);
+        const notes = String(s.notes || "").trim();
+        bodyHtml = `
+          <div class="rounded-2xl p-4 text-white shadow-sm" style="background:${it.isSelfMilestone || it.isTheaterMilestone ? 'linear-gradient(125deg,#92400E 0%,#D97706 100%)' : (it.isSelfSeitansai ? 'linear-gradient(125deg,#9F1239 0%,#E11D48 100%)' : chipBg)}">
+            <div class="text-[11px] font-bold uppercase tracking-wider opacity-90">${escapeHtml(dateDisp)} · ${escapeHtml(it.timeLabel)} WIB</div>
+            <div class="font-display font-extrabold text-lg leading-snug mt-0.5">${escapeHtml(it.title)}</div>
+            <div class="text-xs opacity-95 mt-1">${escapeHtml(it.subtitle)}</div>
+          </div>
+          ${it.tags.length ? `<div class="flex flex-wrap gap-1.5 mt-3">${it.tags.map(t => `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#EDF6F1] text-[#0E6642] border border-[#CFE4D8]">${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+          ${notes ? `<div class="mt-3 p-3 rounded-xl bg-[#F7FBF9] border border-[#E1EAE5] text-xs text-[#3C5247]"><strong>Catatan:</strong> ${escapeHtml(notes)}</div>` : ""}
+          <div class="mt-3 p-3 rounded-xl bg-[#F7FBF9] border border-[#E1EAE5] text-xs text-[#3C5247] flex flex-wrap gap-x-4 gap-y-1">
+            <span><strong>Venue:</strong> SUB48 Theater</span>
+            ${it.msInfo?.showNumber ? `<span><strong>Show Teater ke-:</strong> ${it.msInfo.showNumber}</span>` : ""}
+            <span><strong>Jumlah Lineup:</strong> ${Array.isArray(s.lineupMemberIds) ? s.lineupMemberIds.length : 0} member</span>
+          </div>
+        `;
+        actionHtml = `<button type="button" onclick="closeModal();openScheduleModal('${escapeHtml(s.id)}')" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Edit Show Teater</button>`;
+      } else if (it.sourceType === "events" || (it.sourceType === "birthday" && !it.sessions)) {
+        const tracks = Array.isArray(it.matchedTracks) ? it.matchedTracks : [];
+        bodyHtml = `
+          <div class="rounded-2xl p-4 text-white shadow-sm" style="background:${it.chipBg}">
+            <div class="text-[11px] font-bold uppercase tracking-wider opacity-90">${escapeHtml(dateDisp)} · ${escapeHtml(it.timeLabel)}${it.timeLabel !== "Seharian" ? " WIB" : ""}</div>
+            <div class="font-display font-extrabold text-lg leading-snug mt-0.5">${escapeHtml(it.title)}</div>
+            <div class="text-xs opacity-95 mt-1">${escapeHtml(it.venue || "Venue belum diisi")}</div>
+          </div>
+          ${it.tags.length ? `<div class="flex flex-wrap gap-1.5 mt-3">${it.tags.map(t => `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold" style="background:${st.badgeBg};color:${st.badgeText};border:1px solid ${st.badgeBorder}">${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+          ${tracks.length ? `
+            <div class="mt-3 rounded-xl border border-[#E1EAE5] overflow-hidden">
+              <div class="px-3 py-2 bg-[#F4F9F6] text-[11px] font-bold text-[#3C5247] uppercase tracking-wider">Lagu yang Diikuti (${tracks.length})</div>
+              <div class="divide-y divide-[#EAF1EC] max-h-60 overflow-y-auto">
+                ${tracks.map(tr => `
+                  <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0 flex items-center gap-2">
+                      <span class="font-mono font-bold text-[#5A7266] shrink-0">${escapeHtml(tr.code || "-")}</span>
+                      <span class="font-semibold text-[#17231D] truncate">${escapeHtml(tr.title)}</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${tr.isCenter ? 'bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]' : 'bg-[#EDF6F1] text-[#0E6642]'}">${escapeHtml(tr.roleLabel)}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : `<div class="mt-3 p-3 rounded-xl bg-[#F7FBF9] border border-[#E1EAE5] text-xs text-[#4C6257]">Member tercatat berpartisipasi pada event ini.</div>`}
+        `;
+        const jumpTarget = it.isBirthdaySource ? "birthday" : "events";
+        actionHtml = `<button type="button" onclick="closeModal();switchMenu('${jumpTarget}');${it.isBirthdaySource ? "if(typeof setBirthdaySubMenu==='function')setBirthdaySubMenu('concert');" : "if(typeof setEventsSubMenu==='function')setEventsSubMenu('events');"}" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Buka di ${it.isBirthdaySource ? "Birthday" : "Events"}</button>`;
+      } else if (Array.isArray(it.sessions) && it.sessions.length) {
+        bodyHtml = `
+          <div class="rounded-2xl p-4 text-white shadow-sm" style="background:${it.chipBg}">
+            <div class="text-[11px] font-bold uppercase tracking-wider opacity-90">${escapeHtml(dateDisp)} · Mulai ${escapeHtml(it.timeLabel)} WIB</div>
+            <div class="font-display font-extrabold text-lg leading-snug mt-0.5">${escapeHtml(it.title)}</div>
+            <div class="text-xs opacity-95 mt-1">${escapeHtml(it.venue || (it.mngMode === "Online Talking" ? "Online" : "-"))}</div>
+          </div>
+          <div class="mt-3 rounded-xl border border-[#E1EAE5] overflow-hidden">
+            <table class="w-full text-xs">
+              <thead class="bg-[#F4F9F6] text-[#4C6257] text-[10px] uppercase tracking-wider">
+                <tr>
+                  <th class="text-left px-3 py-2 font-bold">Sesi</th>
+                  <th class="text-left px-3 py-2 font-bold">Waktu</th>
+                  <th class="text-left px-3 py-2 font-bold">${it.mngMode === "Online Talking" ? "Room" : "Jalur"}</th>
+                  <th class="text-left px-3 py-2 font-bold">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#EAF1EC]">
+                ${it.sessions.map(sx => `
+                  <tr>
+                    <td class="px-3 py-2 font-bold text-[#17231D]">${escapeHtml(sx.sessionLabel)}</td>
+                    <td class="px-3 py-2 text-[#42574C] tabular-nums whitespace-nowrap">${escapeHtml(sx.timeRange)}</td>
+                    <td class="px-3 py-2 text-[#42574C]">${escapeHtml(sx.laneLabel)}</td>
+                    <td class="px-3 py-2">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${/sold|habis/i.test(sx.status) ? 'bg-[#FEE2E2] text-[#991B1B]' : 'bg-[#E7F7EF] text-[#0E6642]'}">${escapeHtml(sx.status)}</span>
+                      ${sx.note ? `<div class="text-[10px] text-[#6B7E74] mt-0.5">${escapeHtml(sx.note)}</div>` : ""}
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        const jumpMenu = it.isBirthdaySource ? "birthday" : "events";
+        actionHtml = `<button type="button" onclick="closeModal();switchMenu('${jumpMenu}');${it.isBirthdaySource ? "if(typeof setBirthdaySubMenu==='function')setBirthdaySubMenu('mng');" : "if(typeof setEventsSubMenu==='function')setEventsSubMenu('mng');"}" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Buka di ${it.isBirthdaySource ? "Birthday MnG" : "Meet & Greet"}</button>`;
+      } else {
+        bodyHtml = `
+          <div class="rounded-2xl p-4 text-white shadow-sm" style="background:${it.chipBg}">
+            <div class="text-[11px] font-bold uppercase tracking-wider opacity-90">${escapeHtml(dateDisp)} · ${escapeHtml(it.timeLabel)}</div>
+            <div class="font-display font-extrabold text-lg leading-snug mt-0.5">${escapeHtml(it.title)}</div>
+            <div class="text-xs opacity-95 mt-1">${escapeHtml(it.subtitle || "")}</div>
+          </div>
+          ${it.venue ? `<div class="mt-3 p-3 rounded-xl bg-[#F7FBF9] border border-[#E1EAE5] text-xs text-[#3C5247]"><strong>Lokasi:</strong> ${escapeHtml(it.venue)}</div>` : ""}
+          ${it.notes ? `<div class="mt-3 p-3 rounded-xl bg-[#F7FBF9] border border-[#E1EAE5] text-xs text-[#3C5247]"><strong>Catatan:</strong> ${escapeHtml(it.notes)}</div>` : ""}
+        `;
+        if (it.sourceType === "manual" && it.raw?.id) {
+          actionHtml = `<button type="button" onclick="closeModal();openManualAgendaModal('${escapeHtml(it.raw.id)}')" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Edit Agenda</button>`;
+        }
+      }
+
+      openModal(
+        st.label,
+        `${dateDisp} · Detail Jadwal Member`,
+        `
+          <div>
+            ${bodyHtml}
+            <div class="flex flex-wrap items-center justify-end gap-2 mt-4 pt-3 border-t border-[#E1EAE5]">
+              <button type="button" onclick="closeModal()" class="btn-soft px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">Tutup</button>
+              ${actionHtml}
+            </div>
+          </div>
+        `,
+        "max-w-xl"
+      );
+    }
+
+    function copyMemberMonthlyAgendaText(memberId) {
+      const member = (Array.isArray(members) ? members : []).find(m => m && m.id === memberId);
+      if (!member) return;
+      const y = uiState.scheduleYear;
+      const m = uiState.scheduleMonth;
+      const monthName = SCHEDULE_MONTHS_ID[m] || "";
+      const data = collectMemberMonthlyActivities(member, y, m);
+      const lines = [
+        `JADWAL ${String(member.fullName || member.nickName).toUpperCase()} (${member.currentTeam})`,
+        `Periode: ${monthName} ${y}`,
+        `Total Kegiatan: ${data.counts.total}`,
+        ""
+      ];
+      if (!data.items.length) {
+        lines.push("(Belum ada jadwal tercatat pada bulan ini)");
+      } else {
+        data.items.forEach(it => {
+          const dayParts = String(it.date || "").split("-").map(Number);
+          const dayName = (dayParts.length === 3 && dayParts.every(Number.isFinite))
+            ? (["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][new Date(dayParts[0], dayParts[1] - 1, dayParts[2]).getDay()] || "")
+            : "";
+          const dNum = String(it.date || "").slice(8, 10);
+          const tStr = it.timeLabel && it.timeLabel !== "Seharian" ? `${it.timeLabel} WIB` : "Seharian";
+          lines.push(`• ${dayName}, ${dNum} ${monthName.slice(0, 3)} ${y} | ${tStr} — ${it.title} [${it.subtitle}]`);
+        });
+      }
+      copyTextToClipboardSafe(lines.join("\n"), `Jadwal ${member.nickName || member.fullName} (${monthName} ${y}) disalin!`);
+    }
+
+    function renderAgendaMemberCalendar() {
+      const viewport = document.getElementById("agenda-member-cal-viewport");
+      if (!viewport) return;
+
+      const y = uiState.scheduleYear;
+      const m = uiState.scheduleMonth;
+      const monthName = SCHEDULE_MONTHS_ID[m] || "";
+      const selectedTeam = AGENDA_MEMBER_TEAMS.includes(uiState.agendaMemberTeam) ? uiState.agendaMemberTeam : "SUB48";
+      uiState.agendaMemberTeam = selectedTeam;
+
+      // Precompute shared theater maps once for fast member count badges!
+      const schList = (typeof theaterSchedules !== "undefined" && Array.isArray(theaterSchedules)) ? theaterSchedules : [];
+      const sharedCtx = {
+        debutMap: computeTheaterDebutMap(schList),
+        milestoneMap: getTheaterScheduleMilestoneMap(schList),
+        firstDayMap: buildSetlistFirstDayMap(schList)
+      };
+
+      const teamCounts = {};
+      AGENDA_MEMBER_TEAMS.forEach(t => {
+        teamCounts[t] = getAgendaTeamActiveMembers(t).length;
+      });
+
+      const teamMembersAll = getAgendaTeamActiveMembers(selectedTeam);
+      const searchQ = String(uiState.agendaMemberSearch || "").trim().toLowerCase();
+      const teamMembersFiltered = searchQ
+        ? teamMembersAll.filter(mem =>
+            String(mem.fullName || "").toLowerCase().includes(searchQ) ||
+            String(mem.nickName || "").toLowerCase().includes(searchQ) ||
+            String(mem.currentTeam || "").toLowerCase().includes(searchQ)
+          )
+        : teamMembersAll;
+
+      let selectedMember = teamMembersAll.find(mem => mem.id === uiState.agendaMemberId) || null;
+      if (!selectedMember && teamMembersAll.length > 0) {
+        selectedMember = teamMembersAll[0];
+        uiState.agendaMemberId = selectedMember.id;
+      }
+
+      // Compute monthly activity counts for all members in selected team so picker shows real badges!
+      const memberDataMap = new Map();
+      let busyMembersCount = 0;
+      teamMembersAll.forEach(mem => {
+        const res = collectMemberMonthlyActivities(mem, y, m, sharedCtx);
+        memberDataMap.set(mem.id, res);
+        if (res.counts.total > 0) busyMembersCount++;
+      });
+
+      const teamAccent = getAgendaTeamAccentHex(selectedTeam);
+
+      // Update top header metrics strip with selected member summary
+      const metricsEl = document.getElementById("agenda-metrics-strip");
+      if (metricsEl) {
+        if (selectedMember) {
+          const selData = memberDataMap.get(selectedMember.id);
+          const c = selData?.counts || { total: 0, theater: 0, seitansai: 0, events: 0, mng: 0, "2shot": 0, ot: 0, birthday: 0 };
+          const mItems = [
+            { label: `${selectedMember.nickName || selectedMember.fullName}`, value: `${c.total} jadwal`, color: getTeamStyle(selectedMember.currentTeam).hex },
+            { label: "Teater", value: c.theater, color: "#00A86B" },
+            { label: "Events", value: c.events, color: "#2563EB" },
+            { label: "MnG / 2SHOT / OT", value: c.mng + c["2shot"] + c.ot, color: "#0F766E" },
+            { label: "Birthday", value: c.birthday, color: "#BE123C" }
+          ];
+          metricsEl.innerHTML = mItems.map(mi =>
+            `<span>${escapeHtml(mi.label)} <strong style="color:${mi.color}">${escapeHtml(String(mi.value))}</strong></span>`
+          ).join('<span class="text-[#C7D6CE]" aria-hidden="true">·</span>');
+        } else {
+          metricsEl.innerHTML = `<span>${escapeHtml(selectedTeam)} <strong>0 member</strong></span>`;
+        }
+      }
+
+      // 1. Team sub-menu tabs + Member Picker card
+      const pickerCardHtml = `
+        <section class="glass-shell rounded-[20px] p-3.5 sm:p-4 flex flex-col gap-3">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Pilih Tim">
+              ${AGENDA_MEMBER_TEAMS.map(t => {
+                const isAct = t === selectedTeam;
+                const hex = getAgendaTeamAccentHex(t);
+                const cnt = teamCounts[t] || 0;
+                return `
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="${isAct ? "true" : "false"}"
+                    onclick="setAgendaMemberTeam('${t}')"
+                    class="agenda-team-tab ${isAct ? "is-active" : ""} inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer"
+                    style="${isAct ? `background:${hex};` : ""}"
+                  >
+                    ${!isAct ? `<span class="w-2 h-2 rounded-full shrink-0" style="background:${hex}"></span>` : ""}
+                    <span>${escapeHtml(t)}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${isAct ? "bg-white/25 text-white" : "bg-[#EEF4F0] text-[#4C6257]"}">${cnt}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+            <div class="relative w-full sm:w-60 shrink-0">
+              <svg class="w-3.5 h-3.5 text-[#7B9186] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+              <input
+                type="text"
+                id="agenda-member-search-input"
+                value="${escapeHtml(uiState.agendaMemberSearch || "")}"
+                oninput="setAgendaMemberSearch(this.value)"
+                placeholder="Cari member di ${escapeHtml(selectedTeam)}..."
+                class="field-input !py-1.5 !pl-8 !pr-3 !text-xs w-full"
+              />
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-[#E4EDE8] flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#556B60]">
+              <span class="font-bold text-[#1B2F25]">Pilih Member — ${escapeHtml(selectedTeam)}</span>
+              <span class="tabular-nums"><strong class="text-[#0E6642]">${busyMembersCount}</strong> dari <strong>${teamMembersAll.length}</strong> member punya kegiatan di ${escapeHtml(monthName)} ${y}</span>
+            </div>
+
+            ${teamMembersAll.length === 0 ? `
+              <div class="rounded-2xl border border-dashed border-[#CBDAD1] bg-[#F7FBF9] p-6 text-center">
+                <p class="font-display font-bold text-sm text-[#294034]">Belum ada member aktif di ${escapeHtml(selectedTeam)}</p>
+                <p class="text-xs text-[#5E7469] mt-1">Pilih tim lain seperti SUB48, Team S, Team U, atau Trainee untuk melihat kalender kegiatan member.</p>
+              </div>
+            ` : (teamMembersFiltered.length === 0 ? `
+              <div class="rounded-2xl border border-dashed border-[#CBDAD1] bg-[#F7FBF9] p-5 text-center text-xs text-[#5E7469]">
+                Tidak ada member yang cocok dengan pencarian "<strong>${escapeHtml(uiState.agendaMemberSearch || "")}</strong>".
+              </div>
+            ` : `
+              <div class="agenda-member-picker-grid">
+                ${teamMembersFiltered.map(mem => {
+                  const isSel = selectedMember && mem.id === selectedMember.id;
+                  const memSt = getTeamStyle(mem.currentTeam);
+                  const mData = memberDataMap.get(mem.id);
+                  const tot = mData ? mData.counts.total : 0;
+                  const isBdayMonth = Boolean(mData && mData.birthdayDay);
+                  return `
+                    <button
+                      type="button"
+                      onclick="selectAgendaMember('${mem.id}')"
+                      class="agenda-member-pill ${isSel ? "is-active" : ""} rounded-xl p-2 flex items-center gap-2 text-left cursor-pointer min-w-0"
+                      style="${isSel ? `border-color:${memSt.hex}; box-shadow: 0 0 0 1.5px ${memSt.hex}, 0 8px 18px -8px rgba(15,23,42,0.28);` : ""}"
+                    >
+                      <div class="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center font-display font-extrabold text-[10px] text-white shadow-sm" style="background-color:${memSt.hex};">
+                        <span class="truncate max-w-[28px] leading-none">${escapeHtml((mem.nickName || mem.fullName || "?").slice(0, 3).toUpperCase())}</span>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1 min-w-0">
+                          <span class="text-xs font-bold text-[#17231D] truncate">${escapeHtml(mem.nickName || mem.fullName)}</span>
+                          ${isBdayMonth ? `<span class="text-[9px] text-[#BE123C] font-extrabold shrink-0" title="Ulang tahun bulan ini">●</span>` : ""}
+                        </div>
+                        <div class="flex items-center justify-between gap-1 mt-0.5">
+                          <span class="text-[10px] font-medium truncate" style="color:${memSt.hex}">${escapeHtml(selectedTeam === "SUB48" ? mem.currentTeam : `Gen ${mem.gen || "-"}`)}</span>
+                          <span class="px-1.5 py-[1px] rounded-full text-[9.5px] font-extrabold tabular-nums shrink-0 ${tot > 0 ? "bg-[#E7F7EF] text-[#0E6642]" : "bg-[#F1F5F3] text-[#83968C]"}">${tot}</span>
+                        </div>
+                      </div>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            `)}
+          </div>
+        </section>
+      `;
+
+      if (!selectedMember) {
+        viewport.innerHTML = pickerCardHtml;
+        return;
+      }
+
+      // 2. Selected member activity data & cache for modal clicks
+      const selData = memberDataMap.get(selectedMember.id) || { items: [], counts: { total: 0, theater: 0, seitansai: 0, events: 0, mng: 0, "2shot": 0, ot: 0, birthday: 0, exit: 0, manual: 0 }, birthdayDay: null, dobInfo: null };
+      _agendaMemberActivitiesCache = new Map();
+      selData.items.forEach(it => _agendaMemberActivitiesCache.set(it.key, it));
+
+      const memTeamStyle = getTeamStyle(selectedMember.currentTeam);
+
+      // Profile & synced month navigator card
+      const profileNavHtml = `
+        <section class="glass-shell rounded-[20px] p-3.5 sm:p-4 flex flex-col gap-3">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${renderAvatar(selectedMember, "min-w-[66px] px-2.5 h-12 text-xs")}
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <h2 class="font-display font-extrabold text-base sm:text-lg text-[#17231D] leading-tight truncate">${escapeHtml(selectedMember.fullName || selectedMember.nickName)}</h2>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white shrink-0" style="background:${memTeamStyle.hex}">${escapeHtml(selectedMember.currentTeam)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EEF4F0] text-[#455C50] shrink-0">Gen ${escapeHtml(String(selectedMember.gen || "-"))}</span>
+                  ${selectedMember.isSub48Captain ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] shrink-0">Kapten SUB48</span>` : ""}
+                  ${selectedMember.isTeamCaptain ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E7F7EF] text-[#0E6642] border border-[#B9E3CD] shrink-0">Kapten ${escapeHtml(selectedMember.currentTeam)}</span>` : ""}
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#566C61] mt-0.5">
+                  <span>Panggilan: <strong class="text-[#1F342A]">${escapeHtml(selectedMember.nickName || "-")}</strong></span>
+                  ${selData.dobInfo ? `<span>Lahir: <strong class="${selData.birthdayDay ? "text-[#BE123C]" : "text-[#1F342A]"}">${escapeHtml(selData.dobInfo.label)}${selData.birthdayDay ? " · Bulan Ultah" : ""}</strong></span>` : ""}
+                  ${selectedMember.joinDate ? `<span>Bergabung: <strong class="text-[#1F342A]">${escapeHtml(selectedMember.joinDate)}</strong></span>` : ""}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[#EDF4F0]">
+                <button type="button" onclick="shiftScheduleMonth(-1)" class="w-8 h-8 rounded-lg bg-white/80 hover:bg-white text-[#17231D] font-bold cursor-pointer" aria-label="Bulan sebelumnya">‹</button>
+                <span class="font-display font-bold text-xs sm:text-sm text-[#17231D] px-3 min-w-[132px] text-center tabular-nums">${escapeHtml(monthName)} ${y}</span>
+                <button type="button" onclick="shiftScheduleMonth(1)" class="w-8 h-8 rounded-lg bg-white/80 hover:bg-white text-[#17231D] font-bold cursor-pointer" aria-label="Bulan berikutnya">›</button>
+              </div>
+              <button type="button" onclick="goScheduleToday()" class="btn-soft px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap">Bulan Ini</button>
+              <button type="button" onclick="copyMemberMonthlyAgendaText('${selectedMember.id}')" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                Salin Jadwal
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-[#E1EAE5] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#51625A] tabular-nums">
+            <span>Total <strong class="text-[#17231D]">${selData.counts.total}</strong></span>
+            <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
+            <span>Teater <strong style="color:#00A86B">${selData.counts.theater}</strong></span>
+            ${selData.counts.seitansai > 0 ? `<span class="text-[#C7D6CE]" aria-hidden="true">·</span><span>Seitansai <strong style="color:#BE123C">${selData.counts.seitansai}</strong></span>` : ""}
+            <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
+            <span>Events <strong style="color:#2563EB">${selData.counts.events}</strong></span>
+            <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
+            <span>MnG <strong style="color:#0F766E">${selData.counts.mng}</strong></span>
+            <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
+            <span>2SHOT <strong style="color:#0369A1">${selData.counts["2shot"]}</strong></span>
+            <span class="text-[#C7D6CE]" aria-hidden="true">·</span>
+            <span>OT <strong style="color:#6D28D9">${selData.counts.ot}</strong></span>
+            ${selData.counts.birthday > 0 ? `<span class="text-[#C7D6CE]" aria-hidden="true">·</span><span>Birthday <strong style="color:#BE123C">${selData.counts.birthday}</strong></span>` : ""}
+            ${selData.counts.manual > 0 ? `<span class="text-[#C7D6CE]" aria-hidden="true">·</span><span>Manual <strong style="color:#B45309">${selData.counts.manual}</strong></span>` : ""}
+          </div>
+        </section>
+      `;
+
+      // 3. Calendar Grid (reusing exact .cal-grid / .cal-dow / .cal-cell / .cal-show-chip)
+      const firstDay = new Date(y, m, 1);
+      const startDow = (firstDay.getDay() + 6) % 7; // Mon=0 .. Sun=6
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const prevDays = new Date(y, m, 0).getDate();
+      const todayIso = getEffectiveReferenceDateIso();
+
+      const byDate = new Map();
+      selData.items.forEach(it => {
+        if (!byDate.has(it.date)) byDate.set(it.date, []);
+        byDate.get(it.date).push(it);
+      });
+
+      const cells = [];
+      const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+      for (let i = 0; i < totalCells; i++) {
+        let cellDate;
+        let isOther = false;
+        if (i < startDow) {
+          cellDate = new Date(y, m - 1, prevDays - startDow + 1 + i);
+          isOther = true;
+        } else if (i >= startDow + daysInMonth) {
+          cellDate = new Date(y, m + 1, i - (startDow + daysInMonth) + 1);
+          isOther = true;
+        } else {
+          cellDate = new Date(y, m, i - startDow + 1);
+        }
+        const iso = toISODateLocal(cellDate);
+        const isToday = iso === todayIso;
+        const isBdayCell = !isOther && selData.birthdayDay && cellDate.getDate() === selData.birthdayDay;
+        const dayItems = byDate.get(iso) || [];
+
+        cells.push(`
+          <div class="cal-cell agenda-member-cal-cell ${isOther ? "is-other-month" : ""} ${isToday ? "is-today" : ""} ${isBdayCell ? "is-bday" : ""}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold tabular-nums leading-none w-5 h-5 rounded-md flex items-center justify-center ${isToday ? "bg-[#00A86B] text-white" : (isBdayCell ? "bg-[#BE123C] text-white" : "text-[#364C41]")}">${cellDate.getDate()}</span>
+              ${isBdayCell ? `<span class="px-1.5 py-[1px] rounded-full text-[8.5px] font-extrabold bg-[#FFE4E9] text-[#BE123C] border border-[#FECDD3] truncate">HBD</span>` : (dayItems.length > 1 ? `<span class="text-[9px] font-bold text-[#6E8479] tabular-nums">${dayItems.length}</span>` : "")}
+            </div>
+            <div class="flex flex-col gap-1 min-w-0">
+              ${dayItems.map(it => {
+                const useSpecialClass = Boolean(it.chipClass);
+                return `
+                  <button
+                    type="button"
+                    onclick="openAgendaMemberActivityModal('${escapeHtml(it.key)}')"
+                    class="cal-show-chip ${it.chipClass || ""}"
+                    style="${useSpecialClass ? "" : `background:${it.chipBg};`}"
+                    title="${escapeHtml(`${it.timeLabel} — ${it.title} (${it.subtitle})`)}"
+                  >
+                    <span class="font-bold tabular-nums truncate">${escapeHtml(it.chipTitle)}</span>
+                    <span class="opacity-95 truncate font-medium">${escapeHtml(it.chipSub)}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `);
+      }
+
+      const calendarCardHtml = `
+        <section class="glass-shell rounded-[22px] p-3 sm:p-4 overflow-x-auto">
+          <div class="cal-grid min-w-[720px]">
+            ${DOW_NAMES_SHORT_ID.map(d => `<div class="cal-dow">${d}</div>`).join("")}
+            ${cells.join("")}
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11px] text-[#5A6F64]">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#00A86B"></span>Teater</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:linear-gradient(125deg,#9F1239,#E11D48)"></span>Seitansai</span>
+            <span class="inline-flex items-center gap-1.5 font-semibold text-[#92400E]"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:linear-gradient(125deg,#92400E,#D97706);box-shadow:0 0 0 1px #F5B700"></span>★ Milestone</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#2563EB"></span>Events</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#0F766E"></span>Meet &amp; Greet</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#0284C7"></span>2SHOT</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#7C3AED"></span>Online Talking</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#E11D48"></span>Birthday</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#D97706"></span>Manual</span>
+          </div>
+        </section>
+      `;
+
+      // 4. Compact chronological list below calendar
+      const listHtml = `
+        <section class="glass-shell rounded-[22px] overflow-hidden">
+          <div class="px-4 py-3 border-b border-[#E4EDE8] flex flex-wrap items-center justify-between gap-2 bg-[#F7FBF9]">
+            <h3 class="font-display font-bold text-sm text-[#17231D]">Daftar Kegiatan ${escapeHtml(selectedMember.nickName || selectedMember.fullName)} — ${escapeHtml(monthName)} ${y}</h3>
+            <span class="text-[11px] font-semibold text-[#5A7065] tabular-nums">${selData.items.length} kegiatan · klik baris untuk detail</span>
+          </div>
+          ${selData.items.length === 0 ? `
+            <div class="p-8 text-center">
+              <p class="font-display font-bold text-sm text-[#294034]">Belum ada jadwal untuk ${escapeHtml(selectedMember.nickName || selectedMember.fullName)} pada ${escapeHtml(monthName)} ${y}</p>
+              <p class="text-xs text-[#5E7469] mt-1">Gunakan tombol ‹ atau › di atas untuk berpindah ke bulan lain, atau pilih member lain dari daftar tim.</p>
+            </div>
+          ` : `
+            <div class="divide-y divide-[#E7EFEA]">
+              ${selData.items.map(it => {
+                const st = getAgendaSourceStyle(it.sourceType);
+                const monShort = (SCHEDULE_MONTHS_ID[Number(it.date.slice(5, 7)) - 1] || "").slice(0, 3);
+                const dayNum = it.date.slice(8, 10);
+                const dp = String(it.date || "").split("-").map(Number);
+                const dayName = (dp.length === 3 && dp.every(Number.isFinite))
+                  ? (["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][new Date(dp[0], dp[1] - 1, dp[2]).getDay()] || "")
+                  : "";
+                const boxBg = it.isSelfMilestone || it.isTheaterMilestone
+                  ? "linear-gradient(125deg,#92400E 0%,#D97706 100%)"
+                  : (it.isSelfSeitansai ? "linear-gradient(125deg,#9F1239 0%,#E11D48 100%)" : it.chipBg);
+                return `
+                  <button
+                    type="button"
+                    onclick="openAgendaMemberActivityModal('${escapeHtml(it.key)}')"
+                    class="w-full text-left px-4 py-3 flex items-center gap-3.5 hover:bg-[#F6FBF8] transition-colors cursor-pointer"
+                  >
+                    <div class="w-12 shrink-0 text-center flex flex-col items-center">
+                      <div class="w-12 rounded-xl py-1.5 text-white font-display font-extrabold leading-tight shadow-sm" style="background:${boxBg}">
+                        <div class="text-base tabular-nums leading-none">${escapeHtml(dayNum)}</div>
+                        <div class="text-[9px] uppercase tracking-wider opacity-95 mt-0.5">${escapeHtml(monShort)}</div>
+                      </div>
+                      <div class="text-[10px] font-bold tabular-nums mt-1 leading-tight" style="color:${st.badgeText}">${escapeHtml(it.timeLabel)}</div>
+                      <div class="text-[9px] font-semibold uppercase tracking-wide mt-0.5 opacity-85" style="color:${st.badgeText}">${escapeHtml(dayName)}</div>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background:${st.badgeBg};color:${st.badgeText};border:1px solid ${st.badgeBorder}">${escapeHtml(st.label)}</span>
+                        ${it.tags.slice(0, 3).map(t => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F0F5F2] text-[#3F574B]">${escapeHtml(t)}</span>`).join("")}
+                      </div>
+                      <div class="font-display font-bold text-sm text-[#17231D] mt-1 truncate">${escapeHtml(it.title)}</div>
+                      <div class="text-[11px] text-[#586E63] mt-0.5 truncate">${escapeHtml(it.subtitle)}${it.venue ? ` · ${escapeHtml(it.venue)}` : ""}</div>
+                    </div>
+                    <svg class="w-4 h-4 text-[#93A89D] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          `}
+        </section>
+      `;
+
+      viewport.innerHTML = pickerCardHtml + profileNavHtml + calendarCardHtml + listHtml;
     }
 
     // =========================================================================
