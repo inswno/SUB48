@@ -20530,14 +20530,20 @@
       const quotaSummaryText = sskInfo.isSskSingle
         ? `Kuota SSK: Senbatsu <strong class="text-[#0C6442]">2 sesi</strong> · Non-Senbatsu <strong class="text-[#5A6F64]">1 sesi</strong> · Member Rank <strong class="text-[#B91B46]">+1 sesi</strong> (${quotaStats.senbatsuSlots} slot SB · ${quotaStats.nonSenbatsuSlots} slot Non-SB · ${quotaStats.rankedSlots || 0} slot Rank)`
         : `Kuota: Senbatsu <strong class="text-[#0C6442]">2 sesi</strong> (${quotaStats.senbatsuSlots} slot) · Non-Senbatsu <strong class="text-[#5A6F64]">1 sesi</strong> (${quotaStats.nonSenbatsuSlots} slot)`;
-      const quotaLineHtml = quotaStats.release
+      const quotaLineHtml = quotaStats.isBirthdayTop16
         ? `<p class="text-[10.5px] text-[#556B60] mt-0.5 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span>Acuan: <strong class="text-[#17231D]">${escapeHtml(quotaStats.release.type)} "${escapeHtml(quotaStats.release.title)}"</strong>${sskInfo.isSskSingle ? ` <strong class="text-[#B91B46]">(SSK)</strong>` : ''}${quotaStats.isAuto ? (isMngMode && quotaStats.release.type === 'Single' ? ' (single utama otomatis)' : ' (terdekat otomatis)') : ''}</span>
-            <span aria-hidden="true">·</span>
-            <span>${quotaSummaryText}</span>
+            <span>Aturan Birthday ${escapeHtml(selected.mode)}: <strong class="text-[#B91B46]">Top 16 Populer SUB48</strong> <strong class="text-[#0C6442]">2 sesi</strong> (${quotaStats.top16Slots} slot) · Lainnya <strong class="text-[#5A6F64]">1 sesi</strong> (${quotaStats.otherSlots} slot)</span>
+            <span aria-hidden="true">·</span><span class="text-[#6B505B]">Tanpa aturan Senbatsu · Lintas Team/Trainee</span>
             <span aria-hidden="true">·</span><span class="text-[#1E4B94] font-semibold">Jalur tetap · Jeda 1 sesi (≥2 sesi)</span>
           </p>`
-        : `<p class="text-[10.5px] text-[#1E4B94] font-semibold mt-0.5">Aturan ${escapeHtml(selected.mode)}: jalur/room tetap per member · jeda 1 sesi bagi member dengan ≥2 sesi</p>`;
+        : (quotaStats.release
+          ? `<p class="text-[10.5px] text-[#556B60] mt-0.5 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span>Acuan: <strong class="text-[#17231D]">${escapeHtml(quotaStats.release.type)} "${escapeHtml(quotaStats.release.title)}"</strong>${sskInfo.isSskSingle ? ` <strong class="text-[#B91B46]">(SSK)</strong>` : ''}${quotaStats.isAuto ? (isMngMode && quotaStats.release.type === 'Single' ? ' (single utama otomatis)' : ' (terdekat otomatis)') : ''}</span>
+              <span aria-hidden="true">·</span>
+              <span>${quotaSummaryText}</span>
+              <span aria-hidden="true">·</span><span class="text-[#1E4B94] font-semibold">Jalur tetap · Jeda 1 sesi (≥2 sesi)</span>
+            </p>`
+          : `<p class="text-[10.5px] text-[#1E4B94] font-semibold mt-0.5">Aturan ${escapeHtml(selected.mode)}: jalur/room tetap per member · jeda 1 sesi bagi member dengan ≥2 sesi</p>`);
 
       // Multi-day JKT48 VC-style layout exclusively for Online Talking (2SHOT & MnG untouched!)
       if (isMultiDayOtEvent(selected)) {
@@ -24769,7 +24775,146 @@
       };
     }
 
+    function isBirthdayTop16Rule(ev, source = "events") {
+      if (source !== "birthday" || !ev) return false;
+      const mode = String(ev.mode || "").trim().toLowerCase();
+      return mode === "2shot" || mode === "2-shot" || mode === "mng" || mode === "meet & greet";
+    }
+
+    function computeSub48TopPopularMembers(limit = 16, opts = {}) {
+      const cutoffDate = String(opts.cutoffDate || "").trim();
+      const excludeEventId = String(opts.excludeEventId || "").trim();
+      const activePool = (members || []).filter(m => m && isActiveMember(m));
+      const activeIds = new Set(activePool.map(m => m.id));
+
+      const soCounts = new Map();
+      const slotCounts = new Map();
+      const mngPools = [
+        Array.isArray(mngEvents) ? mngEvents : [],
+        Array.isArray(birthdayMngEvents) ? birthdayMngEvents : []
+      ];
+      mngPools.forEach(list => {
+        list.forEach(e => {
+          if (!e || (excludeEventId && e.id === excludeEventId)) return;
+          if (cutoffDate && e.date && String(e.date).trim() > cutoffDate) return;
+          Object.values(e.slots || {}).forEach(v => {
+            if (!v || !v.memberId || !activeIds.has(v.memberId)) return;
+            slotCounts.set(v.memberId, (slotCounts.get(v.memberId) || 0) + 1);
+            if (v.status === "Sold Out") soCounts.set(v.memberId, (soCounts.get(v.memberId) || 0) + 1);
+          });
+        });
+      });
+
+      const sbCounts = new Map();
+      const mainCenterCounts = new Map();
+      const couplingCenterCounts = new Map();
+      (Array.isArray(releases) ? releases : []).forEach(rel => {
+        if (!rel) return;
+        const rIso = typeof formatDateToInputISO === "function" ? formatDateToInputISO(rel.releaseDate || "") : "";
+        if (cutoffDate && rIso && rIso > cutoffDate) return;
+        const mainIds = Array.isArray(rel?.mainSong?.memberIds) ? rel.mainSong.memberIds : [];
+        mainIds.forEach(id => { if (activeIds.has(id)) sbCounts.set(id, (sbCounts.get(id) || 0) + 1); });
+        const mcIds = Array.isArray(rel?.mainSong?.centerMemberIds) && rel.mainSong.centerMemberIds.length
+          ? rel.mainSong.centerMemberIds
+          : (rel?.mainSong?.centerMemberId ? [rel.mainSong.centerMemberId] : []);
+        mcIds.forEach(id => { if (activeIds.has(id)) mainCenterCounts.set(id, (mainCenterCounts.get(id) || 0) + 1); });
+        (Array.isArray(rel?.couplingSongs) ? rel.couplingSongs : []).forEach(cs => {
+          const ccIds = Array.isArray(cs?.centerMemberIds) && cs.centerMemberIds.length
+            ? cs.centerMemberIds
+            : (cs?.centerMemberId ? [cs.centerMemberId] : []);
+          ccIds.forEach(id => { if (activeIds.has(id)) couplingCenterCounts.set(id, (couplingCenterCounts.get(id) || 0) + 1); });
+        });
+      });
+
+      const sskBestRank = new Map();
+      (Array.isArray(sousenkyoList) ? sousenkyoList : []).forEach(ed => {
+        if (!ed) return;
+        if (cutoffDate && ed.date && String(ed.date).trim() > cutoffDate) return;
+        (Array.isArray(ed.entries) ? ed.entries : []).forEach(en => {
+          const rk = Number(en?.rank);
+          if (!en?.memberId || !activeIds.has(en.memberId) || !Number.isFinite(rk) || rk <= 0) return;
+          if (!sskBestRank.has(en.memberId) || rk < sskBestRank.get(en.memberId)) {
+            sskBestRank.set(en.memberId, rk);
+          }
+        });
+      });
+
+      const thCounts = new Map();
+      (Array.isArray(theaterSchedules) ? theaterSchedules : []).forEach(sch => {
+        if (!sch) return;
+        if (cutoffDate && sch.date && String(sch.date).trim() > cutoffDate) return;
+        (Array.isArray(sch.lineupMemberIds) ? sch.lineupMemberIds : []).forEach(id => {
+          if (activeIds.has(id)) thCounts.set(id, (thCounts.get(id) || 0) + 1);
+        });
+      });
+
+      // Score across ALL active SUB48 members regardless of Team or Trainee
+      const scored = activePool.map(m => {
+        const so = soCounts.get(m.id) || 0;
+        const slots = slotCounts.get(m.id) || 0;
+        const sb = sbCounts.get(m.id) || 0;
+        const mc = mainCenterCounts.get(m.id) || 0;
+        const cc = couplingCenterCounts.get(m.id) || 0;
+        const th = thCounts.get(m.id) || 0;
+        const sr = sskBestRank.get(m.id) || 0;
+        const sskPts = sr > 0 ? (sr <= 16 ? (17 - sr) * 2 : Math.max(1, 22 - sr)) : 0;
+        const score = so * 4 + mc * 12 + sb * 5 + cc * 4 + sskPts + th * 0.25;
+        return { member: m, score, so, slots, sb, sr };
+      }).sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        if (b.so !== a.so) return b.so - a.so;
+        if (b.sb !== a.sb) return b.sb - a.sb;
+        return (a.member.nickName || a.member.fullName).localeCompare(b.member.nickName || b.member.fullName, "id");
+      });
+
+      const effLimit = Math.max(1, Math.min(limit, scored.length));
+      const topSet = new Set();
+      const rankMap = new Map();
+      scored.forEach((item, idx) => {
+        const rk = idx + 1;
+        rankMap.set(item.member.id, rk);
+        if (rk <= effLimit) topSet.add(item.member.id);
+      });
+      return { topSet, rankMap, ranked: scored };
+    }
+
     function computeMngQuotaStats(ev, source = "events") {
+      if (isBirthdayTop16Rule(ev, source)) {
+        const top16Info = computeSub48TopPopularMembers(16, { cutoffDate: ev?.date || "", excludeEventId: ev?.id || "" });
+        let top16Slots = 0;
+        let otherSlots = 0;
+        const uniqTop = new Set();
+        const uniqOther = new Set();
+        Object.values(ev?.slots || {}).forEach(s => {
+          if (!s || !s.memberId || !members.some(m => m.id === s.memberId)) return;
+          if (top16Info.topSet.has(s.memberId)) {
+            top16Slots++;
+            uniqTop.add(s.memberId);
+          } else {
+            otherSlots++;
+            uniqOther.add(s.memberId);
+          }
+        });
+        return {
+          isBirthdayTop16: true,
+          top16Set: top16Info.topSet,
+          top16RankMap: top16Info.rankMap,
+          top16Slots,
+          otherSlots,
+          uniqueTop16: uniqTop.size,
+          uniqueOther: uniqOther.size,
+          release: null,
+          isAuto: false,
+          senbatsuSet: new Set(),
+          sskInfo: { isSskSingle: false, edition: null, editionTitle: "", rankedSet: new Set(), rankMap: new Map() },
+          senbatsuSlots: 0,
+          nonSenbatsuSlots: 0,
+          rankedSlots: 0,
+          totalFilled: top16Slots + otherSlots,
+          uniqueSenbatsu: 0,
+          uniqueNonSenbatsu: 0
+        };
+      }
       const { release, isAuto } = getResolvedMngRelease(ev, source);
       const senbatsuSet = getReleaseSenbatsuMemberIdSet(release);
       const sskInfo = getSskRankedMemberInfoForRelease(release);
@@ -24792,6 +24937,7 @@
         }
       });
       return {
+        isBirthdayTop16: false,
         release,
         isAuto,
         senbatsuSet,
@@ -25403,16 +25549,18 @@
       const sesDate = getMngSessionDate(ev, sesId);
       const isMngMode = ev.mode === "Meet & Greet";
       const homeLaneMap = getMngMemberHomeLaneMap(ev, key);
-      const { release: syncedRel } = getResolvedMngRelease(ev, store.source);
-      const senbatsuSet = getReleaseSenbatsuMemberIdSet(syncedRel);
-      const sskInfo = getSskRankedMemberInfoForRelease(syncedRel);
+      const isBdayTop16 = isBirthdayTop16Rule(ev, store.source);
+      const top16Info = isBdayTop16 ? computeSub48TopPopularMembers(16, { cutoffDate: ev?.date || "", excludeEventId: ev?.id || "" }) : null;
+      const { release: syncedRel } = isBdayTop16 ? { release: null } : getResolvedMngRelease(ev, store.source);
+      const senbatsuSet = isBdayTop16 ? new Set() : getReleaseSenbatsuMemberIdSet(syncedRel);
+      const sskInfo = isBdayTop16 ? { isSskSingle: false, rankMap: new Map() } : getSskRankedMemberInfoForRelease(syncedRel);
       openModal(
         `${ev.lanes[laneIdx] || 'Jalur'} · ${ses.label} (${ses.time})${sesDate && isMultiDayOtEvent(ev) ? ` · ${formatShortDateID(sesDate)}` : ""}`,
         "Member yang sedang tampil Teater (durasi 3 jam) atau bentrok sesi lain di hari yang sama dikunci otomatis agar tidak double jadwal.",
         `
           <form onsubmit="handleSaveMngSlot(event, '${evId}', ${laneIdx}, '${escapeHtml(sesId)}', '${store.source}')" class="space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Pilih Member Aktif (Urut Abjad A–Z${syncedRel ? ` · acuan ${escapeHtml(syncedRel.title)}${sskInfo.isSskSingle ? ' (SSK)' : ''}` : ''})</label>
+              <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Pilih Member Aktif (Urut Abjad A–Z${isBdayTop16 ? ' · Birthday Top 16 Populer SUB48 = 2 sesi' : (syncedRel ? ` · acuan ${escapeHtml(syncedRel.title)}${sskInfo.isSskSingle ? ' (SSK)' : ''}` : '')})</label>
               <select id="mng-slot-member-select" name="memberId" onchange="updateMngSlotConflictHint()" class="field-input cursor-pointer">
                 <option value="">— Kosongkan Slot —</option>
                 ${activeMembers.map(m => {
@@ -25431,7 +25579,10 @@
                   const otherSummary = others.map(o => `${o.sessionLabel} ${o.sessionTime}`).join(", ");
                   const isLockedHard = (thConflicts.length > 0 || ccConflicts.length > 0) && cur.memberId !== m.id;
                   const sskRank = sskInfo.isSskSingle ? (sskInfo.rankMap.get(m.id) || 0) : 0;
-                  const senTag = syncedRel ? (senbatsuSet.has(m.id) ? " · ★Senbatsu" : " · Non-SB") : "";
+                  const popRank = isBdayTop16 ? (top16Info.rankMap.get(m.id) || 0) : 0;
+                  const senTag = isBdayTop16
+                    ? (top16Info.topSet.has(m.id) ? ` · ★Top16 #${popRank} (2 sesi)` : " · 1 sesi")
+                    : (syncedRel ? (senbatsuSet.has(m.id) ? " · ★Senbatsu" : " · Non-SB") : "");
                   const rankTag = sskRank > 0 ? ` · Rank #${sskRank} (+1)` : "";
                   const labelExtra = thConflicts.length
                     ? ` [Teater: ${thConflicts[0].timeRange} · ${thConflicts[0].eventTitle}]`
@@ -25567,15 +25718,19 @@
       if (!ev.slots) ev.slots = {};
 
       const isMngMode = ev.mode === "Meet & Greet";
-      // Count how many slots each member already has + enforce fixed session cap:
-      // Senbatsu = 2 sessions, Non-Senbatsu = 1 session; on SSK single, ranked members get +1 session.
-      // Any member with >=2 sessions stays in the SAME lane/room with a 1-session break between sessions.
-      const { release: syncedRel, isAuto: isAutoRel } = getResolvedMngRelease(ev, source);
-      const senbatsuSet = getReleaseSenbatsuMemberIdSet(syncedRel);
-      const hasSenbatsuQuota = senbatsuSet.size > 0;
-      const sskInfo = getSskRankedMemberInfoForRelease(syncedRel);
-      const isSskSingle = Boolean(sskInfo.isSskSingle);
+      const isBdayTop16 = isBirthdayTop16Rule(ev, source);
+      // Birthday 2SHOT & MnG: Senbatsu 2-slot rule DOES NOT apply.
+      // Instead, overall Top 16 most popular SUB48 members (team/trainee agnostic) get 2 sessions, others get 1 session.
+      // Regular Events MnG/2SHOT/OT keeps Senbatsu = 2 sessions, Non-Senbatsu = 1 session (+1 for SSK ranked).
+      const top16Info = isBdayTop16 ? computeSub48TopPopularMembers(16, { cutoffDate: ev?.date || "", excludeEventId: ev?.id || "" }) : null;
+      const top16Set = isBdayTop16 ? top16Info.topSet : new Set();
+      const { release: syncedRel, isAuto: isAutoRel } = isBdayTop16 ? { release: null, isAuto: false } : getResolvedMngRelease(ev, source);
+      const senbatsuSet = isBdayTop16 ? new Set() : getReleaseSenbatsuMemberIdSet(syncedRel);
+      const hasSenbatsuQuota = !isBdayTop16 && senbatsuSet.size > 0;
+      const sskInfo = isBdayTop16 ? { isSskSingle: false, rankedSet: new Set() } : getSskRankedMemberInfoForRelease(syncedRel);
+      const isSskSingle = !isBdayTop16 && Boolean(sskInfo.isSskSingle);
       const getMemberSessionCap = (m) => {
+        if (isBdayTop16) return top16Set.has(m.id) ? 2 : 1;
         if (!hasSenbatsuQuota && !isSskSingle) return Number.POSITIVE_INFINITY;
         const base = hasSenbatsuQuota ? (senbatsuSet.has(m.id) ? 2 : 1) : 1;
         const sskBonus = (isSskSingle && sskInfo.rankedSet.has(m.id)) ? 1 : 0;
@@ -25585,6 +25740,8 @@
       let senbatsuAssigned = 0;
       let nonSenbatsuAssigned = 0;
       let rankedAssigned = 0;
+      let top16Assigned = 0;
+      let otherBdayAssigned = 0;
       const memberHomeLane = new Map();
       const memberDaySessionIndices = new Map();
 
@@ -25618,7 +25775,10 @@
           if (!slot || !slot.memberId) continue;
           const mid = slot.memberId;
           assignedCounts.set(mid, (assignedCounts.get(mid) || 0) + 1);
-          if (hasSenbatsuQuota) {
+          if (isBdayTop16) {
+            if (top16Set.has(mid)) top16Assigned++;
+            else otherBdayAssigned++;
+          } else if (hasSenbatsuQuota) {
             if (senbatsuSet.has(mid)) senbatsuAssigned++;
             else nonSenbatsuAssigned++;
           }
@@ -25670,7 +25830,7 @@
         return sameDayMaxNonAdj + futureDaysMax;
       };
       const isUrgentCapMember = (m, itemIdx, dKey, curSesIdx) => {
-        if (!hasSenbatsuQuota && !isSskSingle) return 0;
+        if (!isBdayTop16 && !hasSenbatsuQuota && !isSskSingle) return 0;
         const remCap = Math.max(0, getMemberSessionCap(m) - (assignedCounts.get(m.id) || 0));
         if (remCap <= 1) return 0;
         const maxCanFit = getRemainingSlotsForMember(m, itemIdx, dKey, curSesIdx);
@@ -25799,7 +25959,10 @@
             if (!memberHomeLane.has(chosen.id)) memberHomeLane.set(chosen.id, li);
             recordMemberDaySes(chosen.id, dKey, ses.id);
             recordSesMix(chosen);
-            if (hasSenbatsuQuota) {
+            if (isBdayTop16) {
+              if (top16Set.has(chosen.id)) top16Assigned++;
+              else otherBdayAssigned++;
+            } else if (hasSenbatsuQuota) {
               if (senbatsuSet.has(chosen.id)) senbatsuAssigned++;
               else nonSenbatsuAssigned++;
             }
@@ -25812,16 +25975,18 @@
       }
       store.save();
       store.render();
-      const quotaNote = isSskSingle
-        ? ` · Kuota SSK (${senbatsuAssigned} slot SB · ${nonSenbatsuAssigned} slot Non-SB · ${rankedAssigned} slot Rank +1 · acuan ${syncedRel.type} "${syncedRel.title}"${isAutoRel ? ' otomatis' : ''})`
-        : (hasSenbatsuQuota
-          ? ` · Kuota Senbatsu 2 sesi / Non-Senbatsu 1 sesi (${senbatsuAssigned} slot Senbatsu · ${nonSenbatsuAssigned} slot Non-Senbatsu · acuan ${syncedRel.type} "${syncedRel.title}"${isAutoRel ? (isMngMode && syncedRel.type === 'Single' ? ' utama' : ' terdekat') : ''})`
-          : "");
+      const quotaNote = isBdayTop16
+        ? ` · Birthday Top 16 Populer SUB48 = 2 sesi / lainnya 1 sesi (${top16Assigned} slot Top 16 · ${otherBdayAssigned} slot lainnya · tanpa aturan Senbatsu)`
+        : (isSskSingle
+          ? ` · Kuota SSK (${senbatsuAssigned} slot SB · ${nonSenbatsuAssigned} slot Non-SB · ${rankedAssigned} slot Rank +1 · acuan ${syncedRel.type} "${syncedRel.title}"${isAutoRel ? ' otomatis' : ''})`
+          : (hasSenbatsuQuota
+            ? ` · Kuota Senbatsu 2 sesi / Non-Senbatsu 1 sesi (${senbatsuAssigned} slot Senbatsu · ${nonSenbatsuAssigned} slot Non-Senbatsu · acuan ${syncedRel.type} "${syncedRel.title}"${isAutoRel ? (isMngMode && syncedRel.type === 'Single' ? ' utama' : ' terdekat') : ''})`
+            : ""));
       const ruleNote = ` · Acak campur Team/Trainee/Gen · Jalur tetap & jeda 1 sesi`;
       showToast(
         filled > 0
           ? `${filled} slot terisi otomatis${ruleNote}${quotaNote}${unfilled > 0 ? ` (${unfilled} slot dibiarkan kosong)` : ""}.`
-          : (unfilled > 0 ? `Tidak ada member kosong yang memenuhi aturan (bebas Teater/Event${hasSenbatsuQuota ? ", batas sesi" : ""}${isSskSingle ? " SSK" : ""}, jalur tetap & jeda 1 sesi) untuk ${unfilled} slot.` : "Semua slot sudah terisi."),
+          : (unfilled > 0 ? `Tidak ada member kosong yang memenuhi aturan (bebas Teater/Event${isBdayTop16 ? ", Top 16 2 sesi" : (hasSenbatsuQuota ? ", batas sesi" : "")}${isSskSingle ? " SSK" : ""}, jalur tetap & jeda 1 sesi) untuk ${unfilled} slot.` : "Semua slot sudah terisi."),
         filled > 0 ? "success" : "info"
       );
     }
