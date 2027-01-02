@@ -13366,15 +13366,29 @@
       sl.senshuurakuDate = formatted;
       sl.isInactive = Boolean(formatted);
       saveTheaterSetlists();
+      const syncRes = typeof syncTheaterSetlistDatesToSchedules === "function"
+        ? syncTheaterSetlistDatesToSchedules(sl.id)
+        : { updated: 0, shonichiCount: 0, senshuurakuCount: 0, revertedCount: 0, outOfRangeCount: 0 };
+      if (syncRes.updated > 0) {
+        if (typeof syncTheaterScheduleMilestones === "function") syncTheaterScheduleMilestones(theaterSchedules);
+        if (typeof saveTheaterSchedules === "function") saveTheaterSchedules();
+      }
       syncCenterHistoryToMembers();
       saveMembers();
       renderMembers();
       renderSenbatsu();
       renderTheater();
+      if (typeof renderSchedule === "function") renderSchedule();
+      if (typeof renderAgenda === "function") renderAgenda();
+      const extraParts = [];
+      if (syncRes.senshuurakuCount > 0) extraParts.push(`${syncRes.senshuurakuCount} show ditandai Senshuuraku`);
+      if (syncRes.revertedCount > 0) extraParts.push(`${syncRes.revertedCount} show lama dikembalikan ke Reguler`);
+      if (syncRes.outOfRangeCount > 0) extraParts.push(`${syncRes.outOfRangeCount} jadwal di luar rentang Shonichi–Senshuuraku`);
+      const extraNote = extraParts.length ? ` · ${extraParts.join(", ")}` : "";
       showToast(
         sl.isInactive
-          ? `Senshuuraku "${sl.code || sl.title}" diset (${formatted}) — setlist otomatis NONAKTIF.`
-          : `Tanggal Senshuuraku "${sl.code || sl.title}" dihapus — setlist kembali AKTIF.`,
+          ? `Senshuuraku "${sl.code || sl.title}" diset (${formatted}) — setlist otomatis NONAKTIF${extraNote}.`
+          : `Tanggal Senshuuraku "${sl.code || sl.title}" dihapus — setlist kembali AKTIF${extraNote}.`,
         sl.isInactive ? "warning" : "success"
       );
     }
@@ -15200,13 +15214,30 @@
 
       uiState.theaterCategory = category;
       saveTheaterSetlists();
+      const schSync = typeof syncTheaterSetlistDatesToSchedules === "function"
+        ? syncTheaterSetlistDatesToSchedules(record.id)
+        : { updated: 0, shonichiCount: 0, senshuurakuCount: 0, revertedCount: 0, outOfRangeCount: 0 };
+      if (schSync.updated > 0) {
+        if (typeof syncTheaterScheduleMilestones === "function") syncTheaterScheduleMilestones(theaterSchedules);
+        if (typeof saveTheaterSchedules === "function") saveTheaterSchedules();
+      }
       syncCenterHistoryToMembers();
       saveMembers();
       closeModal();
       renderMembers();
       renderSenbatsu();
       renderTheater();
-      showToast(`Setlist "${code || title}" (${category}) berhasil disimpan & disinkronkan.`, "success");
+      if (typeof renderSchedule === "function") renderSchedule();
+      if (typeof renderAgenda === "function") renderAgenda();
+      const syncParts = [];
+      if (schSync.shonichiCount > 0) syncParts.push(`${schSync.shonichiCount} Shonichi`);
+      if (schSync.senshuurakuCount > 0) syncParts.push(`${schSync.senshuurakuCount} Senshuuraku`);
+      if (schSync.revertedCount > 0) syncParts.push(`${schSync.revertedCount} kembali Reguler`);
+      if (schSync.outOfRangeCount > 0) syncParts.push(`peringatan: ${schSync.outOfRangeCount} jadwal di luar rentang tanggal`);
+      showToast(
+        `Setlist "${code || title}" (${category}) berhasil disimpan & disinkronkan${syncParts.length ? ` (${syncParts.join(", ")})` : ""}.`,
+        schSync.outOfRangeCount > 0 ? "warning" : "success"
+      );
     }
 
     let _lastDeletedTheaterSetlist = null;
@@ -15667,6 +15698,87 @@
         });
       });
       return counts;
+    }
+
+    function getSetlistDateBoundsIso(sl) {
+      if (!sl) return { premiereIso: "", senshuurakuIso: "" };
+      return {
+        premiereIso: formatDateToInputISO(sl.premiereDate || ""),
+        senshuurakuIso: formatDateToInputISO(sl.senshuurakuDate || "")
+      };
+    }
+
+    function isSetlistActiveOnDate(sl, dateIso) {
+      if (!sl) return false;
+      const iso = normalizeConflictDateKey(dateIso || "");
+      if (!iso) return !sl.isInactive;
+      const { premiereIso, senshuurakuIso } = getSetlistDateBoundsIso(sl);
+      if (premiereIso && iso < premiereIso) return false;
+      if (senshuurakuIso && iso > senshuurakuIso) return false;
+      return true;
+    }
+
+    function syncTheaterSetlistDatesToSchedules(targetSetlistId = "") {
+      if (!Array.isArray(theaterSchedules) || !Array.isArray(theaterSetlists)) {
+        return { updated: 0, shonichiCount: 0, senshuurakuCount: 0, revertedCount: 0, outOfRangeCount: 0 };
+      }
+      const slMap = new Map();
+      theaterSetlists.forEach(sl => {
+        if (sl && sl.id) slMap.set(sl.id, sl);
+      });
+      let updated = 0;
+      let shonichiCount = 0;
+      let senshuurakuCount = 0;
+      let revertedCount = 0;
+      let outOfRangeCount = 0;
+
+      theaterSchedules.forEach(s => {
+        if (!s || !s.setlistId) return;
+        if (targetSetlistId && s.setlistId !== targetSetlistId) return;
+        const sl = slMap.get(s.setlistId);
+        if (!sl) return;
+        const showIso = normalizeConflictDateKey(s.date || "");
+        const { premiereIso, senshuurakuIso } = getSetlistDateBoundsIso(sl);
+
+        if ((premiereIso && showIso && showIso < premiereIso) || (senshuurakuIso && showIso && showIso > senshuurakuIso)) {
+          outOfRangeCount++;
+        }
+
+        const nextTitle = sl.title || s.setlistTitle;
+        const nextCat = sl.category || s.category;
+        if (s.setlistTitle !== nextTitle) { s.setlistTitle = nextTitle; updated++; }
+        if (s.category !== nextCat) { s.category = nextCat; updated++; }
+
+        const isGrad = isGraduationScheduleShow(s);
+        const isSeit = isSeitansaiScheduleShow(s);
+        const isMile = s.showType === "Spesial" || hasMilestoneNoteOnShow(s);
+
+        if (senshuurakuIso && showIso === senshuurakuIso) {
+          if (!isGrad && !isSeit && s.showType !== "Senshuuraku") {
+            s.showType = "Senshuuraku";
+            senshuurakuCount++;
+            updated++;
+          }
+        } else if (premiereIso && showIso === premiereIso) {
+          if (!isGrad && !isSeit && !isMile && s.showType !== "Shonichi") {
+            s.showType = "Shonichi";
+            shonichiCount++;
+            updated++;
+          }
+        } else {
+          if (s.showType === "Shonichi" && (!premiereIso || showIso !== premiereIso)) {
+            s.showType = "Reguler";
+            revertedCount++;
+            updated++;
+          } else if (s.showType === "Senshuuraku" && (!senshuurakuIso || showIso !== senshuurakuIso)) {
+            s.showType = "Reguler";
+            revertedCount++;
+            updated++;
+          }
+        }
+      });
+
+      return { updated, shonichiCount, senshuurakuCount, revertedCount, outOfRangeCount };
     }
 
     function toISODateLocal(dateObj) {
@@ -16687,7 +16799,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-[#3C4E45] mb-1">Setlist Teater</label>
-                <select id="sch-setlist-select" name="setlistId" onchange="syncScheduleTeamsFromSetlist(false); refreshScheduleBlockingTypeOptions(); applyScheduleModalTeamFilter(); updateScheduleModalLineupCount();" class="field-input cursor-pointer">
+                <select id="sch-setlist-select" name="setlistId" onchange="syncScheduleTeamsFromSetlist(false); refreshScheduleBlockingTypeOptions(); applyScheduleModalTeamFilter(); updateScheduleModalLineupCount(); renderScheduleModalTimeConflictState();" class="field-input cursor-pointer">
                   ${theaterSetlists.map(sl => `
                     <option value="${escapeHtml(sl.id)}" ${setlistVal === sl.id ? "selected" : ""}>
                       [${escapeHtml(sl.category)}] ${escapeHtml(sl.title)} (${getTheaterSetlistTargetCount(sl)})${sl.isInactive ? " (Nonaktif)" : ""}
@@ -16849,8 +16961,31 @@
       const sameDayEventsCount = dateVal && timeVal
         ? members.filter(m => isActiveMember(m) && findMemberMngConflictsForTheater(m.id, dateVal, timeVal).length > 0).length
         : 0;
+      const slSelEl = document.getElementById("sch-setlist-select");
+      const slCur = slSelEl ? theaterSetlists.find(x => x.id === slSelEl.value) : null;
+      const { premiereIso: curPremIso, senshuurakuIso: curSensIso } = getSetlistDateBoundsIso(slCur);
+      const isBeforeShonichi = Boolean(slCur && dateVal && curPremIso && dateVal < curPremIso);
+      const isAfterSenshuuraku = Boolean(slCur && dateVal && curSensIso && dateVal > curSensIso);
+      const showTypeSelEl = formEl ? formEl.querySelector('select[name="showType"]') : null;
+      if (showTypeSelEl && slCur && dateVal && !editId) {
+        if (curSensIso && dateVal === curSensIso && showTypeSelEl.value === "Reguler") {
+          showTypeSelEl.value = "Senshuuraku";
+        } else if (curPremIso && dateVal === curPremIso && showTypeSelEl.value === "Reguler") {
+          showTypeSelEl.value = "Shonichi";
+        }
+      }
 
-      if (otherActivityConflicts.length > 0) {
+      if (isBeforeShonichi) {
+        hintEl.className = "text-[10.5px] font-semibold text-[#B91B46] bg-[#FFF1F5] border border-[#F3B2C2] rounded-xl px-2.5 py-1.5 tabular-nums";
+        hintEl.textContent = `⚠ Sebelum tanggal Shonichi ${slCur.title} (${formatShortDateID(curPremIso)}). Tidak dapat membuat jadwal sebelum Shonichi.`;
+        timeEl.classList.add("border-[#E11D48]", "bg-[#FFF5F7]");
+        _schHasTimeConflict = true;
+      } else if (isAfterSenshuuraku) {
+        hintEl.className = "text-[10.5px] font-semibold text-[#B91B46] bg-[#FFF1F5] border border-[#F3B2C2] rounded-xl px-2.5 py-1.5 tabular-nums";
+        hintEl.textContent = `⚠ Setelah tanggal Senshuuraku ${slCur.title} (${formatShortDateID(curSensIso)}). Tidak dapat membuat jadwal setelah Senshuuraku.`;
+        timeEl.classList.add("border-[#E11D48]", "bg-[#FFF5F7]");
+        _schHasTimeConflict = true;
+      } else if (otherActivityConflicts.length > 0) {
         const listTxt = otherActivityConflicts.map(c => c.label).join(", ");
         hintEl.className = "text-[10.5px] font-semibold text-[#B91B46] bg-[#FFF1F5] border border-[#F3B2C2] rounded-xl px-2.5 py-1.5 tabular-nums";
         hintEl.textContent = `⚠ Tanggal/jam bentrok dengan kegiatan lain: ${listTxt}. Tidak dapat membuat jadwal Teater di waktu ini.`;
@@ -17528,6 +17663,17 @@
       const sl = theaterSetlists.find(s => s.id === setlistId);
       const dateVal = String(fd.get("date") || "").trim();
       const timeVal = String(fd.get("time") || "19:00").trim();
+      const { premiereIso: slPremiereIso, senshuurakuIso: slSenshuurakuIso } = getSetlistDateBoundsIso(sl);
+      if (sl && dateVal && slPremiereIso && dateVal < slPremiereIso) {
+        showToast(`Tidak dapat menyimpan! Jadwal tidak boleh sebelum tanggal Shonichi ${sl.title} (${formatShortDateID(slPremiereIso)}).`, "error");
+        renderScheduleModalTimeConflictState();
+        return;
+      }
+      if (sl && dateVal && slSenshuurakuIso && dateVal > slSenshuurakuIso) {
+        showToast(`Tidak dapat menyimpan! Jadwal tidak boleh setelah tanggal Senshuuraku ${sl.title} (${formatShortDateID(slSenshuurakuIso)}).`, "error");
+        renderScheduleModalTimeConflictState();
+        return;
+      }
       let skippedUnblockedCount = 0;
       const lineupMemberIds = fd.getAll("lineupIds").map(String).filter(mid => {
         if (sl && !setlistHasMemberInBlocking(sl, mid)) {
@@ -17578,13 +17724,18 @@
         renderScheduleModalBlockingStates();
         return;
       }
-      const showTypeVal = String(fd.get("showType") || "Reguler");
+      let showTypeVal = String(fd.get("showType") || "Reguler");
       const seitansaiMemberId = String(fd.get("seitansaiMemberId") || "");
       const notesVal = String(fd.get("notes") || "");
       const isTraineeShow = schModalSelectedTeams.length === 1 && schModalSelectedTeams[0] === "Trainee";
       const hasSeitIntent = showTypeVal === "Seitansai" || Boolean(seitansaiMemberId) || /\bseitansai\b/i.test(notesVal);
       const hasGradIntent = isGraduationScheduleShow({ showType: showTypeVal, notes: notesVal });
       const hasMilestoneIntent = showTypeVal === "Spesial" || hasMilestoneNoteOnShow({ notes: notesVal });
+      if (slSenshuurakuIso && dateVal === slSenshuurakuIso && !hasGradIntent && !hasSeitIntent) {
+        showTypeVal = "Senshuuraku";
+      } else if (slPremiereIso && dateVal === slPremiereIso && !hasGradIntent && !hasSeitIntent && !hasMilestoneIntent) {
+        showTypeVal = "Shonichi";
+      }
       const intentFlags = [
         hasMilestoneIntent ? "Special Milestone" : "",
         hasGradIntent ? "Graduation" : "",
@@ -18027,8 +18178,16 @@
     function openAutoGenerateScheduleModal() {
       const y = uiState.scheduleYear;
       const m = uiState.scheduleMonth;
+      const monthStartIso = `${y}-${String(m + 1).padStart(2, "0")}-01`;
+      const monthEndIso = `${y}-${String(m + 1).padStart(2, "0")}-${String(new Date(y, m + 1, 0).getDate()).padStart(2, "0")}`;
+      const eligibleForMonth = theaterSetlists.filter(s => {
+        const { premiereIso, senshuurakuIso } = getSetlistDateBoundsIso(s);
+        if (premiereIso && premiereIso > monthEndIso) return false;
+        if (senshuurakuIso && senshuurakuIso < monthStartIso) return false;
+        return true;
+      });
       const activeSetlists = theaterSetlists.filter(s => !s.isInactive);
-      const pool = activeSetlists.length ? activeSetlists : theaterSetlists;
+      const pool = eligibleForMonth.length ? eligibleForMonth : (activeSetlists.length ? activeSetlists : theaterSetlists);
 
       openModal(
         "Generate Jadwal Bulanan Otomatis",
@@ -18076,13 +18235,24 @@
             <div class="space-y-2">
               <p class="text-xs font-bold text-[#17231D]">Setlist yang Dirotasi (${pool.length} tersedia)</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto p-1">
-                ${pool.map(sl => `
+                ${pool.map(sl => {
+                  const { premiereIso, senshuurakuIso } = getSetlistDateBoundsIso(sl);
+                  const dateBadges = [];
+                  if (premiereIso && premiereIso >= monthStartIso && premiereIso <= monthEndIso) {
+                    dateBadges.push(`<span class="text-[9.5px] font-bold text-[#0C6442] shrink-0">Shonichi ${escapeHtml(formatShortDateID(premiereIso).slice(0, 6))}</span>`);
+                  }
+                  if (senshuurakuIso && senshuurakuIso >= monthStartIso && senshuurakuIso <= monthEndIso) {
+                    dateBadges.push(`<span class="text-[9.5px] font-bold text-[#B91B46] shrink-0">Senshuuraku ${escapeHtml(formatShortDateID(senshuurakuIso).slice(0, 6))}</span>`);
+                  }
+                  return `
                   <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl border border-[#E2ECE6] bg-white text-xs cursor-pointer">
                     <input type="checkbox" name="setlistIds" value="${escapeHtml(sl.id)}" checked onchange="refreshAutoGenBlockingOptions()" class="accent-[#00A86B]" />
-                    <span class="font-bold" style="color:${getTheaterCategoryStyle(sl.category).hex}">${escapeHtml(sl.category)}</span>
-                    <span class="truncate text-[#17231D]">${escapeHtml(sl.title)}</span>
+                    <span class="font-bold shrink-0" style="color:${getTheaterCategoryStyle(sl.category).hex}">${escapeHtml(sl.category)}</span>
+                    <span class="truncate text-[#17231D] flex-1">${escapeHtml(sl.title)}</span>
+                    ${dateBadges.join("")}
                   </label>
-                `).join("")}
+                `;
+                }).join("")}
               </div>
             </div>
 
@@ -18350,57 +18520,90 @@
           }
           const isWeekend = dow === 6 || dow === 0;
           const note = (isWeekend && time === "14:00") ? "Show Siang" : "";
-          candidateSlots.push({ iso, d, dow, time, isWeekend, note, sl: null });
+          candidateSlots.push({ iso, d, dow, time, isWeekend, note, sl: null, forcedShowType: "" });
         });
       }
 
-      // 2. Assign setlists truly randomly (shuffled bags, no repeating pattern or back-to-back duplicates when pool > 1)
+      // 2. Assign setlists respecting Shonichi & Senshuuraku bounds per date (NEVER before Shonichi or after Senshuuraku)
+      const monthEndIso = `${y}-${String(m + 1).padStart(2, "0")}-${String(daysInMonth).padStart(2, "0")}`;
+      const monthStartIso = `${y}-${String(m + 1).padStart(2, "0")}-01`;
+      let skippedDateBounds = 0;
+
+      // 2a. Pin exact Shonichi & Senshuuraku dates inside this month (prefer 18:30 / latest show on that day)
+      pool.forEach(sl => {
+        const { premiereIso, senshuurakuIso } = getSetlistDateBoundsIso(sl);
+        if (senshuurakuIso && senshuurakuIso >= monthStartIso && senshuurakuIso <= monthEndIso) {
+          const daySlots = candidateSlots.filter(cs => cs.iso === senshuurakuIso && !cs.forcedShowType).sort((a, b) => b.time.localeCompare(a.time));
+          if (daySlots.length) {
+            daySlots[0].sl = sl;
+            daySlots[0].forcedShowType = "Senshuuraku";
+          }
+        }
+        if (premiereIso && premiereIso >= monthStartIso && premiereIso <= monthEndIso) {
+          const daySlots = candidateSlots.filter(cs => cs.iso === premiereIso && !cs.forcedShowType).sort((a, b) => b.time.localeCompare(a.time));
+          if (daySlots.length) {
+            daySlots[0].sl = sl;
+            daySlots[0].forcedShowType = "Shonichi";
+          }
+        }
+      });
+
+      // 2b. Assign remaining slots randomly only from setlists active on that specific date
       let bag = [];
       let prevSlId = "";
       let prevDate = "";
       const drawRandomSetlist = (iso) => {
+        const eligPool = pool.filter(sl => isSetlistActiveOnDate(sl, iso));
+        if (!eligPool.length) return null;
+        if (eligPool.length === 1) return eligPool[0];
         if (!bag.length) bag = shuffleLocal(pool);
-        if (pool.length > 1) {
-          const validIdxs = [];
-          bag.forEach((item, idx) => {
-            if (item.id !== prevSlId || iso !== prevDate) {
-              if (item.id !== prevSlId) validIdxs.push(idx);
-            }
-          });
-          if (validIdxs.length > 0) {
-            const pickPos = validIdxs[Math.floor(Math.random() * validIdxs.length)];
-            return bag.splice(pickPos, 1)[0];
+        const eligIds = new Set(eligPool.map(x => x.id));
+        const validInBag = [];
+        bag.forEach((item, idx) => {
+          if (eligIds.has(item.id) && (item.id !== prevSlId || iso !== prevDate)) {
+            if (item.id !== prevSlId) validInBag.push(idx);
           }
-          // Try picking from a fresh pool item different from prevSlId
-          const altPool = pool.filter(item => item.id !== prevSlId);
-          if (altPool.length > 0 && bag.length === 1 && bag[0].id === prevSlId) {
-            bag = shuffleLocal(pool);
-            const altIdx = bag.findIndex(item => item.id !== prevSlId);
-            if (altIdx >= 0) return bag.splice(altIdx, 1)[0];
-          }
+        });
+        if (validInBag.length > 0) {
+          return bag.splice(validInBag[Math.floor(Math.random() * validInBag.length)], 1)[0];
         }
-        return bag.pop();
+        const altElig = eligPool.filter(item => item.id !== prevSlId);
+        if (altElig.length > 0) {
+          return altElig[Math.floor(Math.random() * altElig.length)];
+        }
+        return eligPool[Math.floor(Math.random() * eligPool.length)];
       };
 
-      // Assign in shuffled slot order for maximum non-patterned randomness
-      const shuffledSlotOrder = shuffleLocal(candidateSlots.map((_, idx) => idx));
-      shuffledSlotOrder.forEach(idx => {
+      const unassignedIdxs = shuffleLocal(
+        candidateSlots.map((cs, idx) => (cs.sl ? -1 : idx)).filter(idx => idx >= 0)
+      );
+      unassignedIdxs.forEach(idx => {
         const slot = candidateSlots[idx];
         const chosen = drawRandomSetlist(slot.iso);
+        if (!chosen) {
+          skippedDateBounds++;
+          return;
+        }
         slot.sl = chosen;
         prevSlId = chosen.id;
         prevDate = slot.iso;
       });
+      for (let k = candidateSlots.length - 1; k >= 0; k--) {
+        if (!candidateSlots[k].sl) candidateSlots.splice(k, 1);
+      }
 
-      // Avoid identical back-to-back setlists chronologically when pool > 1
+      // Avoid identical back-to-back setlists chronologically while respecting Shonichi/Senshuuraku bounds & pinned slots
       if (pool.length > 1) {
         for (let i = 1; i < candidateSlots.length; i++) {
+          if (candidateSlots[i].forcedShowType) continue;
           if (candidateSlots[i].sl.id === candidateSlots[i - 1].sl.id) {
             const swapCandidates = [];
             for (let j = 0; j < candidateSlots.length; j++) {
-              if (j === i || j === i - 1) continue;
+              if (j === i || j === i - 1 || candidateSlots[j].forcedShowType) continue;
               const cand = candidateSlots[j].sl;
               if (cand.id === candidateSlots[i].sl.id) continue;
+              if (!isSetlistActiveOnDate(cand, candidateSlots[i].iso)) continue;
+              if (!isSetlistActiveOnDate(candidateSlots[i].sl, candidateSlots[j].iso)) continue;
               if (j > 0 && candidateSlots[j - 1].sl.id === candidateSlots[i].sl.id) continue;
               if (j + 1 < candidateSlots.length && candidateSlots[j + 1].sl.id === candidateSlots[i].sl.id) continue;
               if (i + 1 < candidateSlots.length && candidateSlots[i + 1].sl.id === cand.id) continue;
@@ -18416,28 +18619,30 @@
         }
       }
 
-      // 3. Enforce Trainee weekend time preference: prioritize 14:00 (~75%) and keep ~25% at 18:30
+      // 3. Enforce Trainee weekend time preference: prioritize 14:00 (~75%) and keep ~25% at 18:30 (respecting bounds & pinned slots)
       const hasTraineePool = pool.some(isTraineeSetlist);
       const hasNonTraineePool = pool.some(sl => !isTraineeSetlist(sl));
       let traineeWeekend1400 = 0;
       let traineeWeekend1830 = 0;
 
       if (hasTraineePool && hasNonTraineePool) {
-        const wkSlots1400 = candidateSlots.filter(s => s.isWeekend && s.time === "14:00");
-        const wkSlots1830 = candidateSlots.filter(s => s.isWeekend && s.time === "18:30");
+        const wkSlots1400 = candidateSlots.filter(s => s.isWeekend && s.time === "14:00" && !s.forcedShowType);
+        const wkSlots1830 = candidateSlots.filter(s => s.isWeekend && s.time === "18:30" && !s.forcedShowType);
         if (wkSlots1400.length > 0 && wkSlots1830.length > 0) {
           const allTrWk = candidateSlots.filter(s => s.isWeekend && (s.time === "14:00" || s.time === "18:30") && isTraineeSetlist(s.sl));
           const totalTrWk = allTrWk.length;
           if (totalTrWk > 0) {
             let target1830 = 0;
             if (totalTrWk <= 2) {
-              // Probabilistic rounding so small counts average exactly 25% across runs
               const raw = totalTrWk * 0.25;
               const fl = Math.floor(raw);
               target1830 = fl + (Math.random() < (raw - fl) ? 1 : 0);
             } else {
               target1830 = Math.round(totalTrWk * 0.25);
             }
+            const canSwapSlots = (a, b) => !a.forcedShowType && !b.forcedShowType
+              && isSetlistActiveOnDate(a.sl, b.iso)
+              && isSetlistActiveOnDate(b.sl, a.iso);
 
             const maxSwapGuard = candidateSlots.length * 4;
             let guard = 0;
@@ -18447,8 +18652,10 @@
               const nonTr1400 = wkSlots1400.filter(s => !isTraineeSetlist(s.sl));
               if (!nonTr1400.length) break;
               const src = tr1830[Math.floor(Math.random() * tr1830.length)];
-              const sameDayNonTr = nonTr1400.filter(s => s.iso === src.iso);
-              const dstPool = sameDayNonTr.length ? sameDayNonTr : nonTr1400;
+              const compat = nonTr1400.filter(d => canSwapSlots(src, d));
+              if (!compat.length) break;
+              const sameDayNonTr = compat.filter(s => s.iso === src.iso);
+              const dstPool = sameDayNonTr.length ? sameDayNonTr : compat;
               const dst = dstPool[Math.floor(Math.random() * dstPool.length)];
               const tmp = src.sl;
               src.sl = dst.sl;
@@ -18462,8 +18669,10 @@
               const nonTr1830 = wkSlots1830.filter(s => !isTraineeSetlist(s.sl));
               if (!tr1400.length || !nonTr1830.length) break;
               const src = tr1400[Math.floor(Math.random() * tr1400.length)];
-              const sameDayNonTr = nonTr1830.filter(s => s.iso === src.iso);
-              const dstPool = sameDayNonTr.length ? sameDayNonTr : nonTr1830;
+              const compat = nonTr1830.filter(d => canSwapSlots(src, d));
+              if (!compat.length) break;
+              const sameDayNonTr = compat.filter(s => s.iso === src.iso);
+              const dstPool = sameDayNonTr.length ? sameDayNonTr : compat;
               const dst = dstPool[Math.floor(Math.random() * dstPool.length)];
               const tmp = src.sl;
               src.sl = dst.sl;
@@ -18526,7 +18735,7 @@
           performingTeams,
           teamPresetId: usedPresetId,
           setlistTitle: sl.title,
-          showType: "Reguler",
+          showType: slot.forcedShowType || "Reguler",
           seitansaiMemberId: "",
           blockingLineupType: chosenBlockingType,
           lineupMemberIds,
@@ -18536,7 +18745,8 @@
         created.push(rec);
       });
 
-      // Tandai milestone (100, 500, 1000, 1500+) sebelum & sesudah deteksi Seitansai
+      // Sinkronkan tanggal Shonichi/Senshuuraku & tandai milestone (100, 500, 1000, 1500+)
+      syncTheaterSetlistDatesToSchedules();
       syncTheaterScheduleMilestones(theaterSchedules);
 
       let skippedSeitansaiNoTeam = [];
@@ -18564,11 +18774,14 @@
       const evSkipNote = skippedEventConflicts > 0
         ? ` · ${skippedEventConflicts} slot dikosongkan (Events H-2..H+1 / Birthday H-5..H+5)${evSkipList.length ? ` [${evSkipList.slice(0, 3).join(", ")}${evSkipList.length > 3 ? ` +${evSkipList.length - 3}` : ""}]` : ""}`
         : "";
+      const boundNote = skippedDateBounds > 0
+        ? ` · ${skippedDateBounds} slot dilewati (di luar rentang Shonichi–Senshuuraku)`
+        : "";
       const noTeamNote = skippedSeitansaiNoTeam.length > 0
         ? ` · Seitansai dilewati (tim tanpa jadwal show): ${skippedSeitansaiNoTeam.join(", ")}`
         : "";
       showToast(
-        `${created.length} jadwal show acak dibuat untuk ${SCHEDULE_MONTHS_ID[m]} ${y}${blkNote}${trNote}${evSkipNote}${skippedTimeConflicts > 0 ? ` (${skippedTimeConflicts} slot dilewati karena bentrok durasi 3 jam)` : ""}${newMilestones.length ? ` · ★ ${newMilestones.map(h => h.milestoneNote).join(", ")}` : ""}${noTeamNote}.`,
+        `${created.length} jadwal show acak dibuat untuk ${SCHEDULE_MONTHS_ID[m]} ${y}${blkNote}${trNote}${evSkipNote}${boundNote}${skippedTimeConflicts > 0 ? ` (${skippedTimeConflicts} slot dilewati karena bentrok durasi 3 jam)` : ""}${newMilestones.length ? ` · ★ ${newMilestones.map(h => h.milestoneNote).join(", ")}` : ""}${noTeamNote}.`,
         "success"
       );
     }
@@ -18707,15 +18920,16 @@
           }
         }
 
-        // Priority 3: Create a brand new 18:30 show strictly using member's OWN team setlist,
+        // Priority 3: Create a brand new 18:30 show strictly using member's OWN team setlist active on that date,
         // only when that team actually has scheduled shows and slot will NOT be a milestone show
-        if (allowCreateNew && ownActiveSetlist && (!requireExistingTeamSchedule || hasTeamScheduleInMonth(iso))) {
+        const ownSetlistOnDate = theaterSetlists.find(s => normalizeTeamName(s.category) === memberTeam && isSetlistActiveOnDate(s, iso)) || null;
+        if (allowCreateNew && ownSetlistOnDate && (!requireExistingTeamSchedule || hasTeamScheduleInMonth(iso))) {
           if (findScheduleTimeConflicts(iso, TARGET_TIME).length === 0) {
             const projNum = getProjectedTheaterShowNumber(iso, TARGET_TIME);
             if (!isTheaterMilestoneNumber(projNum)) {
               const memBefore = getMemberAppearanceCountsBefore([mObj.id], iso, TARGET_TIME, theaterSchedules);
               if (((memBefore.get(mObj.id) || 0) + 1) % 100 !== 0) {
-                return { action: "create", iso, setlist: ownActiveSetlist };
+                return { action: "create", iso, setlist: ownSetlistOnDate };
               }
             }
           }
